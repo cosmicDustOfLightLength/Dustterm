@@ -1,0 +1,23 @@
+schema_version=1
+id="snippet.builtin.core.dns_lookup"
+catalog_version="1.0.0"
+pack="core"
+category="network"
+sort_order=130
+title="DNS lookup"
+description="Look up the DNS address records of a host"
+template="dig +short {{ host }}"
+command_spec="dig"
+scope="ssh"
+platforms=["linux","macos"]
+shells=["bash","zsh"]
+capabilities=["dig"]
+tags=["network","dns"]
+risk="inspect"
+duration="instant"
+default_action="insert"
+variables=[{name="host",label="Host name",description="DNS name to look up",kind="host",required=true,render_strategy="shell_arg"}]
+owner="dustterm"
+tested_version="BIND 9.20"
+updated_at="2026-07-13"
+source={name="BIND dig manual",url="https://bind9.readthedocs.io/en/latest/manpages.html#dig-dns-lookup-utility"}

@@ -1,0 +1,1065 @@
+//! Server overview, resources and processes.
+
+mod format;
+mod plot;
+mod resources;
+
+pub(in crate::features::operations) use super::super::state::ServerNetworkFilter;
+use super::super::state::{
+    SectionPhase, ServerInfoMetricSample, ServerInfoPanel, network_rate_label,
+};
+use super::super::{OperationsView, ServerInfoRefreshInterval};
+use super::localized_text;
+use crate::theme::ThemeTokens;
+pub(in crate::features::operations) use format::ServerProcessSort;
+pub(super) use format::operations_target_label;
+#[allow(unused_imports)]
+pub(super) use format::preferred_host_display_name;
+use format::{
+    dynamic_rate_max, memory_pair, network_peak_label, percent, percentage_label,
+    server_bytes_label, server_disk_percent, server_gpu_utilization, server_header_primary_title,
+    server_header_status_tooltip, server_header_target_tooltip, server_load_pair_label,
+    server_memory_percent, server_panel_control_state, server_refresh_disabled, server_root_disk,
+    server_sampling_color, server_sampling_status, server_section_page, server_system_summary,
+    server_timestamp_label, server_uptime_label, should_render_server_feedback,
+};
+use gpui_kit::{
+    ClickEvent, Context, ElementId, IntoElement, SharedString,
+    assets::IconName,
+    component::{
+        ActiveTheme, Disableable, Icon, Selectable,
+        button::{Button, ButtonVariants},
+        collapsible::Collapsible,
+        menu::{DropdownMenu as _, PopupMenuItem},
+        tooltip::Tooltip,
+    },
+    div,
+    prelude::*,
+    px, relative,
+};
+use dustterm_domain::operations::{ServerInfoSnapshot, ServerInfoTarget};
+use plot::{
+    SERVER_METRIC_PLOT_HEIGHT_PX, ServerHistoryPlotSpec, ServerMetricTileData, ServerPlotUnit,
+    has_plottable_series, server_history_plot, server_metric_pair, server_metric_tile,
+    server_percentage_meter,
+};
+use resources::server_resource_line;
+
+const HEADER_STATUS_DOT_SIZE_PX: f32 = 7.0;
+
+impl OperationsView {
+    pub(super) fn render_server(
+        &self,
+        theme: ThemeTokens,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        let snapshot = self.server.data().cloned();
+        let data_opacity = self.fixed_data_entrance_opacity();
+        let show_empty_state = should_render_server_feedback(&self.server);
+        let target = snapshot
+            .as_ref()
+            .map_or(&self.server_info_target, |snapshot| &snapshot.target);
+
+        let mut body = div()
+            .w_full()
+            .flex()
+            .flex_col()
+            .gap(theme.metrics.gap * 1.25)
+            .child(self.render_server_header(snapshot.as_ref(), target, theme, cx));
+
+        if show_empty_state {
+            body = body.child(self.render_server_empty_state(theme, cx));
+        } else if let Some(snapshot) = snapshot {
+            let data = match self.server_info_panel {
+                ServerInfoPanel::Overview => self
+                    .render_server_overview(&snapshot, theme, cx)
+                    .into_any_element(),
+                ServerInfoPanel::Resources => self
+                    .render_server_resources(&snapshot, theme, cx)
+                    .into_any_element(),
+                ServerInfoPanel::Processes => self
+                    .render_server_processes(&snapshot, theme, cx)
+                    .into_any_element(),
+            };
+            body = body.child(
+                div()
+                    .w_full()
+                    .when(data_opacity < 1.0, |data| data.opacity(data_opacity))
+                    .child(data),
+            );
+        }
+
+        server_section_page(
+            body,
+            theme,
+            self.compact_layout,
+            self.section_selection.is_fixed(),
+        )
+    }
+
+    fn render_server_header(
+        &self,
+        snapshot: Option<&ServerInfoSnapshot>,
+        target: &ServerInfoTarget,
+        theme: ThemeTokens,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        let phase = self.server.phase();
+        let target_available = self.operation_target_available();
+        let background_refreshing = self.server_background_refreshing();
+        let paused_after_failures = self.server_refresh_interval
+            != ServerInfoRefreshInterval::Manual
+            && super::super::actions::server_monitor_paused_after_failures(
+                self.server_consecutive_failures,
+            );
+        let mono_font = cx.theme().mono_font_family.clone();
+
+        let primary_title = server_header_primary_title(
+            target,
+            snapshot,
+            &self.host_display_names,
+            &self.host_subtitles,
+            target_available,
+        );
+        let target_tooltip = server_header_target_tooltip(
+            target,
+            snapshot,
+            &self.host_display_names,
+            &self.host_subtitles,
+            target_available,
+        );
+        let target_accessible_label = target_tooltip.clone();
+
+        let sampling_status = if target_available {
+            server_sampling_status(
+                phase,
+                self.server_refresh_interval,
+                background_refreshing,
+                paused_after_failures,
+            )
+        } else {
+            crate::locale::text("Target unavailable")
+        };
+        let status_indicator_color = if target_available {
+            server_sampling_color(
+                theme,
+                phase,
+                self.server_refresh_interval,
+                background_refreshing,
+                paused_after_failures,
+            )
+        } else {
+            theme.monitor_error
+        };
+        let status_text_color =
+            if !target_available || (phase == SectionPhase::Failed && !paused_after_failures) {
+                theme.monitor_error
+            } else {
+                theme.muted
+            };
+        let sampled_at = snapshot.and_then(|snapshot| snapshot.sample_times.fast_at_unix_ms);
+        let timestamp_text = sampled_at.map(|ts| server_timestamp_label(Some(ts)));
+        let status_tooltip = server_header_status_tooltip(
+            phase,
+            self.server_refresh_interval,
+            target_available,
+            self.server.error(),
+            sampled_at,
+            background_refreshing,
+            paused_after_failures,
+        );
+
+        let foreground_loading = phase == SectionPhase::Loading && !background_refreshing;
+        let refresh = Button::new("operations-server-refresh")
+            .compact()
+            .ghost()
+            .w(theme.metrics.control_height)
+            .h(theme.metrics.control_height)
+            .icon(IconName::RefreshCw)
+            .loading_icon(IconName::RefreshCw)
+            .loading(foreground_loading)
+            .accessibility_label(crate::locale::text("Refresh server info"))
+            .tooltip(crate::locale::text("Refresh server info"))
+            .disabled(server_refresh_disabled(
+                phase,
+                target_available,
+                background_refreshing,
+            ))
+            .on_click(cx.listener(|view, _: &ClickEvent, _, cx| view.load_server(cx)));
+
+        let title_row = div()
+            .w_full()
+            .flex()
+            .items_center()
+            .justify_between()
+            .gap(theme.metrics.gap)
+            .child(
+                div()
+                    .id("operations-server-target-label")
+                    .min_w_0()
+                    .flex_1()
+                    .flex()
+                    .items_center()
+                    .gap(theme.metrics.gap)
+                    .tooltip(move |window, cx| {
+                        Tooltip::new(target_tooltip.clone()).build(window, cx)
+                    })
+                    .aria_label(target_accessible_label)
+                    .child(
+                        Icon::new(IconName::Activity)
+                            .text_color(theme.accent)
+                            .size(theme.metrics.icon_size),
+                    )
+                    .child(
+                        div()
+                            .min_w_0()
+                            .flex_1()
+                            .text_size(theme.text_sm)
+                            .line_height(relative(1.4))
+                            .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                            .text_color(theme.foreground)
+                            .truncate()
+                            .child(primary_title),
+                    ),
+            )
+            .child(refresh);
+
+        let status_row = div()
+            .w_full()
+            .h(theme.metrics.control_height)
+            .mt(theme.metrics.gap * 0.5)
+            .flex()
+            .items_center()
+            .justify_between()
+            .gap(theme.metrics.gap)
+            .child(
+                div()
+                    .id("operations-server-sampling-status")
+                    .min_w_0()
+                    .flex_1()
+                    .flex()
+                    .items_center()
+                    .gap(theme.metrics.gap * 0.75)
+                    .tooltip(move |window, cx| {
+                        Tooltip::new(status_tooltip.clone()).build(window, cx)
+                    })
+                    .child(
+                        div()
+                            .size(px(HEADER_STATUS_DOT_SIZE_PX))
+                            .flex_shrink_0()
+                            .rounded_full()
+                            .bg(status_indicator_color),
+                    )
+                    .child(
+                        div()
+                            .min_w_0()
+                            .flex_shrink_1()
+                            .text_size(theme.text_xs)
+                            .line_height(relative(1.4))
+                            .text_color(status_text_color)
+                            .truncate()
+                            .child(sampling_status),
+                    )
+                    .when_some(timestamp_text, |row, time| {
+                        row.child(
+                            div()
+                                .id("operations-server-last-updated")
+                                .flex_shrink_0()
+                                .font_family(mono_font)
+                                .text_size(theme.text_xs)
+                                .line_height(relative(1.4))
+                                .text_color(theme.muted)
+                                .child(format!("· {time}")),
+                        )
+                    }),
+            )
+            .child(self.render_server_refresh_intervals(theme, cx));
+
+        crate::ui_surface::panel_header(theme)
+            .id("operations-server-header")
+            .w_full()
+            .flex_col()
+            .items_stretch()
+            .gap_0()
+            .px_0()
+            .pt_0()
+            .pb(theme.metrics.gap * 1.25)
+            .child(title_row)
+            .child(status_row)
+            .child(
+                div()
+                    .w_full()
+                    .mt(theme.metrics.gap)
+                    .flex()
+                    .items_center()
+                    .child(self.render_server_tabs(theme, cx)),
+            )
+    }
+
+    fn render_server_empty_state(
+        &self,
+        theme: ThemeTokens,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        let target_available = self.operation_target_available();
+        let phase = self.server.phase();
+
+        let (icon, title, detail, action_label) = if !target_available {
+            (
+                IconName::Activity,
+                crate::locale::text("Target unavailable"),
+                Some(crate::locale::text(
+                    "Select an SSH host or switch to an active terminal to monitor this target.",
+                )),
+                None,
+            )
+        } else {
+            match phase {
+                SectionPhase::Loading => (
+                    IconName::Activity,
+                    crate::locale::text("Collecting system metrics…"),
+                    Some(crate::locale::text(
+                        "Live trends and resource details will appear after the first sample.",
+                    )),
+                    None,
+                ),
+                SectionPhase::Failed => {
+                    let reason = self
+                        .server
+                        .error()
+                        .map(str::trim)
+                        .filter(|text| !text.is_empty())
+                        .map(|text| SharedString::from(text.to_owned()))
+                        .unwrap_or_else(|| {
+                            crate::locale::text("Unable to collect system metrics for this target.")
+                        });
+                    (
+                        IconName::CircleAlert,
+                        crate::locale::text("Failed to load system metrics"),
+                        Some(reason),
+                        Some(crate::locale::text("Retry")),
+                    )
+                }
+                SectionPhase::Cancelled => (
+                    IconName::Activity,
+                    crate::locale::text("Sampling cancelled"),
+                    Some(crate::locale::text(
+                        "You can retry collecting system metrics for this target.",
+                    )),
+                    Some(crate::locale::text("Retry")),
+                ),
+                SectionPhase::NotLoaded | SectionPhase::Ready => (
+                    IconName::Activity,
+                    crate::locale::text("Waiting for first sample"),
+                    Some(crate::locale::text(
+                        "Sample CPU, memory, disk, and network metrics now.",
+                    )),
+                    Some(crate::locale::text("Sample now")),
+                ),
+            }
+        };
+
+        let mut empty = crate::ui_surface::panel_empty_state(theme, icon, title, detail)
+            .id("operations-server-empty-state")
+            .rounded(theme.radius)
+            .border_1()
+            .border_color(theme.tool_panel_border)
+            .bg(theme.content_surface());
+
+        if let Some(label) = action_label {
+            empty = empty.child(
+                Button::new("operations-server-empty-retry")
+                    .compact()
+                    .outline()
+                    .h(theme.metrics.control_height)
+                    .icon(IconName::RefreshCw)
+                    .label(label)
+                    .on_click(cx.listener(|view, _: &ClickEvent, _, cx| view.load_server(cx))),
+            );
+        }
+
+        empty
+    }
+
+    fn render_server_overview(
+        &self,
+        snapshot: &ServerInfoSnapshot,
+        theme: ThemeTokens,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        let mono_font = cx.theme().mono_font_family.clone();
+        let has_accelerators = !snapshot.gpus.is_empty() || !snapshot.npus.is_empty();
+
+        div()
+            .id("operations-server-overview-content")
+            .debug_selector(|| "operations-server-overview-content".to_owned())
+            .w_full()
+            .flex()
+            .flex_col()
+            .gap(theme.metrics.gap * 1.5)
+            .child(self.render_server_history(snapshot, theme, mono_font.clone()))
+            .child(render_overview_storage_and_uptime(
+                snapshot,
+                theme,
+                mono_font.clone(),
+            ))
+            .when(has_accelerators, |body| {
+                body.child(self.render_overview_accelerators(snapshot, theme, mono_font.clone()))
+            })
+            .child(self.render_server_system_details(snapshot, theme, mono_font, cx))
+    }
+
+    fn render_server_history(
+        &self,
+        snapshot: &ServerInfoSnapshot,
+        theme: ThemeTokens,
+        mono_font: SharedString,
+    ) -> impl IntoElement {
+        let fast = self.server_history.samples();
+        let latest = fast.back().copied();
+        let cpu_points = fast
+            .iter()
+            .map(|sample| ServerInfoMetricSample {
+                sampled_at_unix_ms: sample.sampled_at_unix_ms,
+                value: sample.cpu_percent,
+            })
+            .collect::<Vec<_>>();
+        let memory_points = fast
+            .iter()
+            .map(|sample| ServerInfoMetricSample {
+                sampled_at_unix_ms: sample.sampled_at_unix_ms,
+                value: sample.memory_percent,
+            })
+            .collect::<Vec<_>>();
+        let receive_points = fast
+            .iter()
+            .map(|sample| ServerInfoMetricSample {
+                sampled_at_unix_ms: sample.sampled_at_unix_ms,
+                value: sample.receive_bytes_per_second,
+            })
+            .collect::<Vec<_>>();
+        let transmit_points = fast
+            .iter()
+            .map(|sample| ServerInfoMetricSample {
+                sampled_at_unix_ms: sample.sampled_at_unix_ms,
+                value: sample.transmit_bytes_per_second,
+            })
+            .collect::<Vec<_>>();
+
+        let receive_plot_max = dynamic_rate_max(&receive_points).unwrap_or(1.0);
+        let transmit_plot_max = dynamic_rate_max(&transmit_points).unwrap_or(1.0);
+        let load_pair = server_load_pair_label(&snapshot.cpu.load_average);
+        let mem_pair = memory_pair(snapshot.memory.used_bytes, snapshot.memory.total_bytes);
+        let rx_peak = network_peak_label(&receive_points);
+        let tx_peak = network_peak_label(&transmit_points);
+
+        let cpu = server_metric_tile(
+            ServerMetricTileData {
+                id: "cpu",
+                icon: IconName::Cpu,
+                title: crate::locale::text("CPU").to_string(),
+                current: percentage_label(snapshot.cpu.usage_percent),
+                sublabel_prefix: Some(crate::locale::text("Load").to_string()),
+                sublabel_value: load_pair,
+                sublabel_tooltip: None,
+                unit: ServerPlotUnit::Percent,
+                samples: cpu_points,
+                minimum: 0.0,
+                maximum: 100.0,
+                accent: theme.accent,
+            },
+            theme,
+            mono_font.clone(),
+        );
+        let memory = server_metric_tile(
+            ServerMetricTileData {
+                id: "memory",
+                icon: IconName::MemoryStick,
+                title: crate::locale::text("Memory").to_string(),
+                current: percentage_label(server_memory_percent(&snapshot.memory)),
+                sublabel_prefix: None,
+                sublabel_value: mem_pair,
+                sublabel_tooltip: None,
+                unit: ServerPlotUnit::Percent,
+                samples: memory_points,
+                minimum: 0.0,
+                maximum: 100.0,
+                accent: theme.primary,
+            },
+            theme,
+            mono_font.clone(),
+        );
+        let receive = server_metric_tile(
+            ServerMetricTileData {
+                id: "receive",
+                icon: IconName::ArrowDown,
+                title: crate::locale::text("Receive").to_string(),
+                current: network_rate_label(
+                    latest.and_then(|sample| sample.receive_bytes_per_second),
+                ),
+                sublabel_prefix: None,
+                sublabel_value: rx_peak,
+                sublabel_tooltip: None,
+                unit: ServerPlotUnit::BytesPerSecond,
+                samples: receive_points,
+                minimum: 0.0,
+                maximum: receive_plot_max,
+                accent: theme.success,
+            },
+            theme,
+            mono_font.clone(),
+        );
+        let transmit = server_metric_tile(
+            ServerMetricTileData {
+                id: "transmit",
+                icon: IconName::ArrowUp,
+                title: crate::locale::text("Transmit").to_string(),
+                current: network_rate_label(
+                    latest.and_then(|sample| sample.transmit_bytes_per_second),
+                ),
+                sublabel_prefix: None,
+                sublabel_value: tx_peak,
+                sublabel_tooltip: None,
+                unit: ServerPlotUnit::BytesPerSecond,
+                samples: transmit_points,
+                minimum: 0.0,
+                maximum: transmit_plot_max,
+                accent: theme.warning,
+            },
+            theme,
+            mono_font,
+        );
+
+        div()
+            .w_full()
+            .flex()
+            .flex_col()
+            .rounded(theme.radius)
+            .border_1()
+            .border_color(theme.tool_panel_border)
+            .bg(theme.content_surface())
+            .child(server_metric_pair(cpu, memory, theme, false))
+            .child(server_metric_pair(receive, transmit, theme, true))
+    }
+
+    fn render_overview_accelerators(
+        &self,
+        snapshot: &ServerInfoSnapshot,
+        theme: ThemeTokens,
+        mono_font: SharedString,
+    ) -> impl IntoElement {
+        let gpu_samples = self
+            .server_history
+            .gpu_samples()
+            .iter()
+            .copied()
+            .collect::<Vec<_>>();
+        let gpu_avg = server_gpu_utilization(
+            &snapshot.gpu_probe_status,
+            snapshot.sample_times.gpu_at_unix_ms,
+            snapshot.gpus.iter().map(|gpu| gpu.utilization_percent),
+        );
+        let show_gpu_plot =
+            !snapshot.gpus.is_empty() && has_plottable_series(&gpu_samples, 0.0, 100.0);
+
+        let mut card = div()
+            .w_full()
+            .flex()
+            .flex_col()
+            .gap(theme.metrics.gap)
+            .px(theme.metrics.panel_padding)
+            .py(theme.metrics.gap * 1.25)
+            .rounded(theme.radius)
+            .border_1()
+            .border_color(theme.tool_panel_border)
+            .bg(theme.content_surface());
+
+        if !snapshot.gpus.is_empty() {
+            let gpu_trailing = gpu_avg.map_or_else(
+                || crate::locale::text(format!("{} GPUs", snapshot.gpus.len())).to_string(),
+                |avg| percentage_label(Some(avg)),
+            );
+            card = card.child(
+                div()
+                    .w_full()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap(theme.metrics.gap)
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(theme.metrics.gap)
+                            .text_size(theme.text_xs)
+                            .line_height(relative(1.4))
+                            .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                            .text_color(theme.foreground)
+                            .child(
+                                Icon::new(IconName::Gpu)
+                                    .size(theme.metrics.icon_size * 0.875)
+                                    .text_color(theme.accent),
+                            )
+                            .child(localized_text("GPU")),
+                    )
+                    .child(
+                        div()
+                            .flex_shrink_0()
+                            .font_family(mono_font.clone())
+                            .text_size(theme.text_xs)
+                            .line_height(relative(1.4))
+                            .font_weight(gpui_kit::FontWeight::MEDIUM)
+                            .text_color(theme.foreground)
+                            .child(gpu_trailing),
+                    ),
+            );
+            if show_gpu_plot {
+                card = card.child(server_history_plot(
+                    ServerHistoryPlotSpec {
+                        id: ElementId::from("operations-server-plot-overview-gpu"),
+                        series_label: crate::locale::text("GPU"),
+                        unit: ServerPlotUnit::Percent,
+                        samples: gpu_samples,
+                        minimum: 0.0,
+                        maximum: 100.0,
+                        line: theme.accent,
+                        height_px: SERVER_METRIC_PLOT_HEIGHT_PX,
+                    },
+                    theme,
+                ));
+            } else if gpu_avg.is_some() {
+                card = card.child(server_percentage_meter(gpu_avg, theme));
+            }
+            for (index, gpu) in snapshot.gpus.iter().enumerate() {
+                let model = gpu.model.as_deref().unwrap_or(&gpu.id).to_owned();
+                let value = format!(
+                    "{}{}",
+                    memory_pair(gpu.memory_used_bytes, gpu.memory_total_bytes),
+                    gpu.utilization_percent
+                        .map_or_else(String::new, |value| format!(" · {}", percent(Some(value))),),
+                );
+                let is_last = index + 1 == snapshot.gpus.len() && snapshot.npus.is_empty();
+                card = card.child(server_resource_line(
+                    format!("overview-gpu-{index}"),
+                    model,
+                    value,
+                    true,
+                    is_last,
+                    theme,
+                    mono_font.clone(),
+                ));
+            }
+        }
+
+        if !snapshot.npus.is_empty() {
+            card = card.child(
+                div()
+                    .w_full()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap(theme.metrics.gap)
+                    .when(!snapshot.gpus.is_empty(), |row| {
+                        row.pt(theme.metrics.gap * 0.5)
+                    })
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(theme.metrics.gap)
+                            .text_size(theme.text_xs)
+                            .line_height(relative(1.4))
+                            .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                            .text_color(theme.foreground)
+                            .child(
+                                Icon::new(IconName::CircuitBoard)
+                                    .size(theme.metrics.icon_size * 0.875)
+                                    .text_color(theme.accent),
+                            )
+                            .child(localized_text("NPU")),
+                    )
+                    .child(
+                        div()
+                            .flex_shrink_0()
+                            .font_family(mono_font.clone())
+                            .text_size(theme.text_xs)
+                            .line_height(relative(1.4))
+                            .text_color(theme.muted)
+                            .child(
+                                crate::locale::text(format!("{} NPUs", snapshot.npus.len()))
+                                    .to_string(),
+                            ),
+                    ),
+            );
+            for (index, npu) in snapshot.npus.iter().enumerate() {
+                let model = npu.model.as_deref().unwrap_or(&npu.id).to_owned();
+                let value = format!(
+                    "HBM {} / {} · {}",
+                    server_bytes_label(npu.hbm_used_bytes),
+                    server_bytes_label(npu.hbm_total_bytes),
+                    percent(npu.aicore_percent),
+                );
+                let is_last = index + 1 == snapshot.npus.len();
+                card = card.child(server_resource_line(
+                    format!("overview-npu-{index}"),
+                    model,
+                    value,
+                    true,
+                    is_last,
+                    theme,
+                    mono_font.clone(),
+                ));
+            }
+        }
+
+        card
+    }
+
+    fn render_server_system_details(
+        &self,
+        snapshot: &ServerInfoSnapshot,
+        theme: ThemeTokens,
+        mono_font: SharedString,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        let expanded = self.server_system_details_expanded;
+        let summary = server_system_summary(snapshot);
+        let summary_tooltip = SharedString::from(summary.clone());
+
+        let trigger = div()
+            .id("operations-server-system-details-toggle")
+            .w_full()
+            .flex()
+            .items_center()
+            .justify_between()
+            .gap(theme.metrics.gap)
+            .cursor_pointer()
+            .on_click(cx.listener(|view, _: &ClickEvent, _, cx| {
+                view.toggle_server_system_details_expanded(cx);
+            }))
+            .child(
+                div()
+                    .flex_shrink_0()
+                    .flex()
+                    .items_center()
+                    .gap(theme.metrics.gap * 0.75)
+                    .text_size(theme.text_xs)
+                    .line_height(relative(1.4))
+                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                    .text_color(theme.foreground)
+                    .child(
+                        Icon::new(if expanded {
+                            IconName::ChevronDown
+                        } else {
+                            IconName::ChevronRight
+                        })
+                        .size(theme.metrics.icon_size * 0.875)
+                        .text_color(theme.muted),
+                    )
+                    .child(localized_text("System")),
+            )
+            .child(
+                div()
+                    .id("operations-server-system-summary")
+                    .min_w_0()
+                    .flex_1()
+                    .text_right()
+                    .text_size(theme.text_xs)
+                    .line_height(relative(1.4))
+                    .text_color(theme.muted)
+                    .truncate()
+                    .tooltip(move |window, cx| {
+                        Tooltip::new(summary_tooltip.clone()).build(window, cx)
+                    })
+                    .child(summary),
+            );
+
+        let details_content = div()
+            .w_full()
+            .mt(theme.metrics.gap)
+            .pt(theme.metrics.gap * 0.5)
+            .border_t_1()
+            .border_color(theme.tool_panel_border)
+            .flex()
+            .flex_col()
+            .child(server_resource_line(
+                "sys-hostname",
+                localized_text("Hostname"),
+                snapshot.hostname.as_deref().unwrap_or("—").to_owned(),
+                false,
+                false,
+                theme,
+                mono_font.clone(),
+            ))
+            .child(server_resource_line(
+                "sys-os",
+                localized_text("OS"),
+                snapshot
+                    .operating_system
+                    .as_deref()
+                    .unwrap_or("—")
+                    .to_owned(),
+                false,
+                false,
+                theme,
+                mono_font.clone(),
+            ))
+            .child(server_resource_line(
+                "sys-arch",
+                localized_text("Architecture"),
+                snapshot.architecture.as_deref().unwrap_or("—").to_owned(),
+                true,
+                false,
+                theme,
+                mono_font.clone(),
+            ))
+            .child(server_resource_line(
+                "sys-kernel",
+                crate::locale::text("Kernel").to_string(),
+                snapshot.kernel.as_deref().unwrap_or("—").to_owned(),
+                true,
+                true,
+                theme,
+                mono_font,
+            ));
+
+        Collapsible::new()
+            .open(expanded)
+            .w_full()
+            .px(theme.metrics.panel_padding)
+            .py(theme.metrics.gap * 1.25)
+            .rounded(theme.radius)
+            .border_1()
+            .border_color(theme.tool_panel_border)
+            .bg(theme.content_surface())
+            .child(trigger)
+            .content(details_content)
+    }
+
+    fn render_server_tabs(&self, theme: ThemeTokens, cx: &mut Context<Self>) -> impl IntoElement {
+        let mut row = crate::ui_surface::segmented_tab_bar(theme).w_full();
+        for (panel, en, id) in [
+            (ServerInfoPanel::Overview, "Overview", "overview"),
+            (ServerInfoPanel::Resources, "Resources", "resources"),
+            (ServerInfoPanel::Processes, "Processes", "processes"),
+        ] {
+            let selected = self.server_info_panel == panel;
+            let button = Button::new(format!("operations-server-tab-{id}"))
+                .compact()
+                .ghost()
+                .flex_1()
+                .h(theme.metrics.control_height - px(4.0))
+                .rounded(theme.radius_sm)
+                .text_size(theme.text_xs)
+                .line_height(relative(1.4))
+                .selected(selected)
+                .when(selected, |button| {
+                    button
+                        .bg(theme.panel)
+                        .text_color(theme.foreground)
+                        .font_weight(gpui_kit::FontWeight::MEDIUM)
+                })
+                .when(!selected, |button| button.text_color(theme.muted))
+                .label(crate::locale::text(en))
+                .on_click(cx.listener(move |view, _: &ClickEvent, _, cx| {
+                    if view.server_info_panel != panel {
+                        let (network_filter, process_sort) = server_panel_control_state(
+                            view.server_info_panel,
+                            panel,
+                            view.server_network_filter,
+                            view.server_process_sort,
+                        );
+                        view.server_info_panel = panel;
+                        view.server_network_filter = network_filter;
+                        view.server_process_sort = process_sort;
+                        cx.notify();
+                    }
+                }));
+            row = row.child(button);
+        }
+        row
+    }
+
+    fn render_server_refresh_intervals(
+        &self,
+        theme: ThemeTokens,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        let selected = self.server_refresh_interval;
+        let en = selected.label();
+        let entity = cx.entity().clone();
+        Button::new("operations-server-refresh-interval-picker")
+            .debug_selector(|| "rr-system-interval".into())
+            .compact()
+            .ghost()
+            .outline()
+            .w(theme.metrics.control_height * 2.35)
+            .flex_shrink_0()
+            .h(theme.metrics.control_height)
+            .dropdown_caret(true)
+            .label(crate::locale::text(en))
+            .dropdown_menu(move |mut menu, _, _| {
+                menu = crate::ui_popup::dropdown_menu(menu);
+                for interval in ServerInfoRefreshInterval::OPTIONS {
+                    let en = interval.label();
+                    let entity = entity.clone();
+                    menu = menu.item(
+                        PopupMenuItem::new(crate::locale::text(en))
+                            .checked(interval == selected)
+                            .on_click(move |_, _, app| {
+                                entity.update(app, |view, cx| {
+                                    view.set_server_refresh_interval(interval, cx);
+                                });
+                            }),
+                    );
+                }
+                menu
+            })
+            .into_any_element()
+    }
+}
+
+fn render_overview_storage_and_uptime(
+    snapshot: &ServerInfoSnapshot,
+    theme: ThemeTokens,
+    mono_font: SharedString,
+) -> impl IntoElement {
+    let root_disk = server_root_disk(&snapshot.disks);
+    let root_percent = root_disk.and_then(server_disk_percent);
+    let root_title = root_disk.map_or_else(
+        || localized_text("Root disk"),
+        |disk| format!("{} ({})", localized_text("Root disk"), disk.mount),
+    );
+    let root_usage = root_disk.map_or_else(
+        || "—".to_owned(),
+        |disk| memory_pair(disk.used_bytes, disk.total_bytes),
+    );
+    let root_tooltip = SharedString::from(format!(
+        "{root_title} · {} · {root_usage}",
+        percentage_label(root_percent)
+    ));
+    let uptime_text = server_uptime_label(snapshot.uptime_seconds);
+
+    div()
+        .w_full()
+        .flex()
+        .flex_col()
+        .gap(theme.metrics.gap)
+        .px(theme.metrics.panel_padding)
+        .py(theme.metrics.gap * 1.25)
+        .rounded(theme.radius)
+        .border_1()
+        .border_color(theme.tool_panel_border)
+        .bg(theme.content_surface())
+        .child(
+            div()
+                .id("operations-server-overview-root-disk")
+                .w_full()
+                .flex()
+                .flex_col()
+                .gap(theme.metrics.gap * 0.75)
+                .tooltip(move |window, cx| Tooltip::new(root_tooltip.clone()).build(window, cx))
+                .child(
+                    div()
+                        .w_full()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .gap(theme.metrics.gap)
+                        .child(
+                            div()
+                                .min_w_0()
+                                .flex_1()
+                                .flex()
+                                .items_center()
+                                .gap(theme.metrics.gap * 0.75)
+                                .text_size(theme.text_xs)
+                                .line_height(relative(1.4))
+                                .text_color(theme.muted)
+                                .child(
+                                    Icon::new(IconName::HardDrive)
+                                        .size(theme.metrics.icon_size * 0.875)
+                                        .text_color(theme.accent),
+                                )
+                                .child(div().min_w_0().truncate().child(root_title)),
+                        )
+                        .child(
+                            div()
+                                .flex_shrink_0()
+                                .flex()
+                                .items_center()
+                                .gap(theme.metrics.gap * 0.75)
+                                .font_family(mono_font.clone())
+                                .text_size(theme.text_xs)
+                                .line_height(relative(1.4))
+                                .child(div().text_right().text_color(theme.muted).child(root_usage))
+                                .child(
+                                    div()
+                                        .text_right()
+                                        .font_weight(gpui_kit::FontWeight::MEDIUM)
+                                        .text_color(theme.foreground)
+                                        .child(percentage_label(root_percent)),
+                                ),
+                        ),
+                )
+                .child(server_percentage_meter(root_percent, theme)),
+        )
+        .child(
+            div()
+                .w_full()
+                .pt(theme.metrics.gap)
+                .border_t_1()
+                .border_color(theme.tool_panel_border)
+                .flex()
+                .items_center()
+                .justify_between()
+                .gap(theme.metrics.gap)
+                .child(
+                    div()
+                        .flex_shrink_0()
+                        .flex()
+                        .items_center()
+                        .gap(theme.metrics.gap * 0.75)
+                        .text_size(theme.text_xs)
+                        .line_height(relative(1.4))
+                        .text_color(theme.muted)
+                        .child(
+                            Icon::new(IconName::Clock)
+                                .size(theme.metrics.icon_size * 0.875)
+                                .text_color(theme.muted),
+                        )
+                        .child(localized_text("Uptime")),
+                )
+                .child(
+                    div()
+                        .min_w_0()
+                        .flex_1()
+                        .text_right()
+                        .font_family(mono_font)
+                        .text_size(theme.text_xs)
+                        .line_height(relative(1.4))
+                        .text_color(theme.foreground)
+                        .truncate()
+                        .child(uptime_text),
+                ),
+        )
+}
+
+#[cfg(test)]
+use super::super::state::{
+    ServerDiskFilter, ServerNetworkRole, filtered_disks, filtered_network_rates,
+    is_virtual_disk_filesystem, network_interface_role,
+};
+#[cfg(test)]
+use format::{
+    SERVER_PROCESS_DEFAULT_LIMIT, SERVER_PROCESS_EXPANDED_LIMIT, compare_server_processes,
+    server_device_count_label, server_page_title, server_process_summary_label,
+    server_processes_for_display, server_rate_label, server_ssh_endpoint_subtitle,
+    server_target_label, server_target_subtitle,
+};
+#[cfg(test)]
+use plot::{format_plot_sample_value, nearest_valid_sample_index};
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/operations_render_server.rs"]
+mod tests;

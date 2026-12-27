@@ -1,0 +1,165 @@
+//! Connected serial ports as hosts that are never saved to a file.
+
+use dustterm_domain::{
+    connections::{HostEndpoint, RemoteProtocol},
+    identity::HostId,
+    preferences::ConfigRevision,
+    sessions::SerialSessionTarget,
+};
+
+use super::{
+    SerialPortDescriptor,
+    management::{HostAuthenticationMode, HostSftpOptions, HostTerminalOptions, ManagedHost},
+};
+use crate::preferences::settings::SerialPortSettings;
+
+/// The dot keeps these identifiers apart from saved hosts, which are named by a UUID.
+const PREFIX: &str = "serial-port.";
+
+/// The identifier is stable, so an open tab and its port find each other after a restart.
+pub fn serial_port_host_id(port: &str) -> Option<HostId> {
+    let mut id = PREFIX.to_owned();
+    for byte in port.bytes() {
+        if byte.is_ascii_alphanumeric() {
+            id.push(char::from(byte));
+        } else {
+            id.push_str(&format!("_{byte:02x}"));
+        }
+    }
+    (!port.trim().is_empty())
+        .then(|| HostId::parse(&id).ok())
+        .flatten()
+}
+
+/// The port behind an identifier, or `None` for a saved host.
+pub fn serial_port_name(host_id: &HostId) -> Option<String> {
+    let mut encoded = host_id.as_str().strip_prefix(PREFIX)?.bytes();
+    let mut name = Vec::new();
+    while let Some(byte) = encoded.next() {
+        name.push(match byte {
+            b'_' => {
+                let digits = [encoded.next()?, encoded.next()?];
+                u8::from_str_radix(std::str::from_utf8(&digits).ok()?, 16).ok()?
+            }
+            byte => byte,
+        });
+    }
+    let name = String::from_utf8(name).ok()?;
+    (!name.trim().is_empty() && !name.chars().any(char::is_control)).then_some(name)
+}
+
+pub(super) fn serial_port_host(
+    host_id: &HostId,
+    settings: &SerialPortSettings,
+) -> Option<ManagedHost> {
+    let name = serial_port_name(host_id)?;
+    let speed = settings.speed_of(&name);
+    Some(ManagedHost {
+        id: host_id.clone(),
+        group_id: None,
+        name: name.clone(),
+        note: None,
+        protocol: RemoteProtocol::Serial,
+        endpoint: HostEndpoint {
+            host: name.clone(),
+            port: 0,
+            username: String::new(),
+        },
+        authentication: None,
+        authentication_mode: HostAuthenticationMode::Agent,
+        serial: Some(SerialSessionTarget {
+            baud_rate: speed,
+            ..SerialSessionTarget::new(name.into())
+        }),
+        tags: Vec::new(),
+        sort_order: 0,
+        connect_timeout_ms: 30_000,
+        keepalive_interval_ms: None,
+        terminal_options: HostTerminalOptions::default(),
+        sftp_options: HostSftpOptions {
+            enabled: false,
+            ..HostSftpOptions::default()
+        },
+        created_at: String::new(),
+        updated_at: String::new(),
+        revision: ConfigRevision::from_sha256("serial-port".to_owned()),
+    })
+}
+
+/// What is connected, such as "USB-SERIAL CH340". Windows repeats the port name in brackets.
+pub fn serial_port_description(port: &SerialPortDescriptor) -> Option<String> {
+    let text = port.product.as_deref().or(port.manufacturer.as_deref())?;
+    let text = text.replace(&format!("({})", port.name), "");
+    let text = text.trim();
+    (!text.is_empty() && !text.chars().any(char::is_control)).then(|| text.to_owned())
+}
+
+/// `COM3` before `COM16`.
+pub fn compare_serial_port_names(left: &str, right: &str) -> std::cmp::Ordering {
+    let split = |name: &str| {
+        let base = name.trim_end_matches(|character: char| character.is_ascii_digit());
+        let number = name[base.len()..].parse::<u64>().ok();
+        (base.to_owned(), number)
+    };
+    split(left)
+        .cmp(&split(right))
+        .then_with(|| left.cmp(right))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_port_and_its_identifier_lead_to_each_other() {
+        for port in ["COM16", "/dev/ttyUSB0", "/dev/cu.usb-żółty_1"] {
+            let id = serial_port_host_id(port).unwrap();
+            assert!(
+                id.as_str()
+                    .bytes()
+                    .all(|byte| byte.is_ascii_alphanumeric() || b"-_.".contains(&byte))
+            );
+            assert_eq!(serial_port_name(&id).as_deref(), Some(port));
+        }
+        assert_eq!(serial_port_host_id(" "), None);
+        assert_eq!(serial_port_name(&HostId::new()), None);
+        assert_eq!(serial_port_name(&HostId::parse("serial-port._0a").unwrap()), None);
+        assert_eq!(serial_port_name(&HostId::parse("serial-port._f").unwrap()), None);
+    }
+
+    #[test]
+    fn the_speed_of_the_port_wins_over_the_default() {
+        let mut settings = SerialPortSettings::default();
+        settings.speeds.insert("COM16".to_owned(), 9_600);
+        let speed = |port: &str| {
+            let host = serial_port_host(&serial_port_host_id(port).unwrap(), &settings).unwrap();
+            assert_eq!(host.name, port);
+            host.serial.unwrap().baud_rate
+        };
+        assert_eq!(speed("COM16"), 9_600);
+        assert_eq!(speed("COM3"), 115_200);
+    }
+
+    #[test]
+    fn descriptions_do_not_repeat_the_port() {
+        let mut port = SerialPortDescriptor {
+            name: "COM16".to_owned(),
+            manufacturer: Some("wch.cn".to_owned()),
+            product: Some("USB-SERIAL CH340 (COM16)".to_owned()),
+            vendor_id: None,
+            product_id: None,
+        };
+        assert_eq!(serial_port_description(&port).as_deref(), Some("USB-SERIAL CH340"));
+        port.product = None;
+        assert_eq!(serial_port_description(&port).as_deref(), Some("wch.cn"));
+        port.manufacturer = None;
+        assert_eq!(serial_port_description(&port), None);
+    }
+
+    #[test]
+    fn ports_are_sorted_by_number() {
+        let mut ports = ["COM16", "COM3", "/dev/ttyUSB1", "/dev/ttyACM0"];
+        ports.sort_by(|left, right| compare_serial_port_names(left, right));
+        assert_eq!(ports, ["/dev/ttyACM0", "/dev/ttyUSB1", "COM3", "COM16"]);
+    }
+}

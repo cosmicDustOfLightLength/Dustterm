@@ -1,0 +1,54 @@
+[package]
+name = "dustterm-desktop"
+default-run = "dustterm"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "dustterm"
+path = "src/main.rs"
+
+[features]
+# Development only: change the interface while the program runs, see the README.
+hot-reload = ["gpui_kit/hot-reload", "dustterm-ui/hot-reload"]
+
+[dependencies]
+async-trait.workspace = true
+gpui_kit.workspace = true
+tokio-util.workspace = true
+gpui.workspace = true
+dirs.workspace = true
+dustterm-application.workspace = true
+dustterm-domain.workspace = true
+dustterm-infrastructure.workspace = true
+dustterm-ui.workspace = true
+tokio.workspace = true
+single_application.workspace = true
+sha2.workspace = true
+sys_locale.workspace = true
+tracing.workspace = true
+tracing_appender.workspace = true
+tracing_subscriber.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[build-dependencies]
+embed-resource = "=3.0.12"
+
+# Only for the message shown when the program cannot start; Windows has its own.
+[target.'cfg(not(windows))'.dependencies]
+rfd.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = ["Win32_UI_Shell", "Win32_System_Diagnostics_Debug", "Win32_System_StationsAndDesktops", "Win32_System_DataExchange", "Win32_Graphics_Gdi", "Win32_UI_Input_KeyboardAndMouse"] }
+
+[target.'cfg(windows)'.dev-dependencies]
+windows = { workspace = true, features = ["Win32_UI_WindowsAndMessaging"] }
+

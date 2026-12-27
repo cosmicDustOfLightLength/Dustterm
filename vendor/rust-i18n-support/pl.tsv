@@ -1,0 +1,77 @@
+Attachment.Remove	Usuń
+Attachment.Retry	Ponów
+Calendar.month.April	Kwiecień
+Calendar.month.August	Sierpień
+Calendar.month.December	Grudzień
+Calendar.month.February	Luty
+Calendar.month.January	Styczeń
+Calendar.month.July	Lipiec
+Calendar.month.June	Czerwiec
+Calendar.month.March	Marzec
+Calendar.month.May	Maj
+Calendar.month.November	Listopad
+Calendar.month.October	Październik
+Calendar.month.September	Wrzesień
+Calendar.week.0	Nd
+Calendar.week.1	Pn
+Calendar.week.2	Wt
+Calendar.week.3	Śr
+Calendar.week.4	Cz
+Calendar.week.5	Pt
+Calendar.week.6	So
+ColorPicker.Alpha	Krycie
+ColorPicker.Hue	Barwa
+ColorPicker.Lightness	Jasność
+ColorPicker.Palette	Paleta
+ColorPicker.Saturation	Nasycenie
+ComboBox.empty	Brak wyników
+ComboBox.placeholder	Wybierz
+ComboBox.search_placeholder	Szukaj...
+Command.empty	Brak wyników.
+Command.placeholder	Wpisz polecenie lub szukaj...
+Copy	Kopiuj
+DatePicker.placeholder	Wybierz datę
+DatePicker.time	Godzina
+Dialog.cancel	Anuluj
+Dialog.ok	OK
+Dock.Close	Zamknij
+Dock.Collapse	Zwiń
+Dock.Expand	Rozwiń
+Dock.Unavailable Panel	Ten panel nie jest dostępny w tej wersji.
+Dock.Unnamed	Bez nazwy
+Dock.Zoom In	Powiększ
+Dock.Zoom Out	Pomniejsz
+DropdownButton.more_options	Więcej opcji
+Input.Clear	Wyczyść
+Input.Copy	Kopiuj
+Input.Cut	Wytnij
+Input.Decrement	Zmniejsz
+Input.Fold	Zwiń
+Input.Go to Definition	Przejdź do definicji
+Input.Hide Password	Ukryj hasło
+Input.Increment	Zwiększ
+Input.Learn Spelling	Dodaj do słownika
+Input.No Guesses Found	Brak podpowiedzi
+Input.Paste	Wklej
+Input.Replace	Zamień
+Input.Replace All	Zamień wszystko
+Input.Select All	Zaznacz wszystko
+Input.Show Code Actions	Pokaż akcje kodu
+Input.Show Password	Pokaż hasło
+Input.Unfold	Rozwiń
+Input.Whole Word	Całe słowo
+List.search_placeholder	Szukaj...
+Pagination.more_pages	Więcej stron
+Pagination.next	Następna
+Pagination.previous	Poprzednia
+Select.placeholder	Wybierz
+Settings.Reset All	Resetuj wszystko
+Settings.no_results	Brak pasujących ustawień
+Settings.no_results_description	Spróbuj innego słowa.
+Settings.search_placeholder	Szukaj...
+Table.SortBy	Sortuj według: %{column}
+Table.SortPriority	Sortuj według %{column}, priorytet %{priority}
+TitleBar.close	Zamknij
+TitleBar.maximize	Maksymalizuj
+TitleBar.minimize	Minimalizuj
+TitleBar.restore	Przywróć

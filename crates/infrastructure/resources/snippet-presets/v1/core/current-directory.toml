@@ -1,0 +1,22 @@
+schema_version=1
+id="snippet.builtin.core.current_directory"
+catalog_version="1.0.0"
+pack="core"
+category="files"
+sort_order=100
+title="Current directory"
+description="Show the current path and list the directory"
+template="pwd && ls -la"
+command_spec="pwd"
+scope="any"
+platforms=["linux","macos"]
+shells=["bash","zsh","fish"]
+capabilities=["pwd","ls"]
+tags=["files","daily"]
+risk="inspect"
+duration="instant"
+default_action="insert"
+owner="dustterm"
+tested_version="POSIX.1-2024"
+updated_at="2026-07-13"
+source={name="POSIX utilities",url="https://pubs.opengroup.org/onlinepubs/9799919799/"}

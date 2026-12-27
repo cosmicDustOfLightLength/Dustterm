@@ -1,0 +1,136 @@
+<div align="center">
+  <img src="resources/icons/128x128.png" width="72" height="72" alt="Dustterm icon" />
+  <h1>Dustterm</h1>
+  <p><strong>Native Rust + GPUI desktop terminal & remote workbench — multi-protocol sessions in one app.</strong></p>
+  <p>
+    <a href="#quick-start">Quick start</a> ·
+    <a href="#architecture">Architecture</a>
+  </p>
+</div>
+
+> **Dustterm is a modified version of [Kerminal](https://github.com/kongweiguang/Kerminal) 0.4.27 by kongweiguang**, changed since 27 December 2026. The license is the same as the original: GPL-3.0-or-later. The [main changes](#license) are listed below.
+
+![Dustterm main window](docs/assets/readme/workbench.png)
+
+Dustterm is a native desktop terminal workbench built with Rust, GPUI, and GPUI Kit. Run local shells, SSH, SFTP, Telnet, and serial sessions across colored tab groups, nested splits, and multiple windows; and open file transfers, container management, server monitoring and tmux from a customizable toolbar.
+
+## Quick start
+
+1. **Open a terminal or connect to a host.** Click `+` in the title bar to open a local shell, or click `+` at the bottom of the left sidebar to add SSH, SFTP, Telnet, serial, or local hosts — or import directly from `~/.ssh/config`.
+2. **Split and organize.** Split panes right or down from the pane header (right-click a split button to pick another host for the new pane). Organize tabs into colored tab groups, zoom any pane temporarily, or detach tabs into independent windows without disconnecting.
+3. **Open session tools.** Open files, containers, server monitoring, tmux, port forwarding, snippets, or command history from the right tool rail, or launch the dual-pane SFTP workspace from the top toolbar.
+
+## What you can do
+
+### Terminals & multi-protocol connections
+
+- **Unified multi-protocol workbench.** Manage local shells (profile templates), SSH, standalone SFTP, Telnet, and serial devices (with a dedicated serial toolbar, speed changes in an open session and an optional group of connected ports that fills itself). SSH supports passwords, private keys, SSH agents, configurable `known_hosts` policies, and an `~/.ssh/config` import wizard.
+- **Power-user terminal features.** Colored tab groups (preset + HSV custom colors), nested splits and Pane Zoom, multi-window zero-disconnect tab detach/merge, Vi Copy Mode, Quick Select (highlight and copy visible paths, URLs, and tokens), shell prompt jumping and copy-last-output, safe multiline paste preview, asciicast session recording, cursor-anchored command suggestions, keyword highlighting, synchronized broadcast input to selected panes, auto-reconnect, Quick Open, and Command Palette.
+
+### File transfers, built-in editor & remote ops
+
+- **SFTP workspace.** Browse current-session files in the sidebar or transfer between endpoints in the dual-pane SFTP workspace with cancel, retry, conflict handling, and transfer recovery records.
+- **Built-in native editor.** Open and edit local, SFTP, and container text/code files directly inside workspace tabs.
+- **Remote operations.** Monitor server resources and processes over SSH; manage Docker, Podman, and Compose (logs, YAML, exec shells, container files); manage tmux sessions and SSH port forwarding. Available actions depend on the connection type, remote tooling, and account permissions.
+
+### Customizable workspace & file-first configuration
+
+- **Frameless Settings workspace tab.** Settings opens as a full-height singleton workspace tab so you can switch freely with terminal tabs, preview shell changes live, and rely on automatic saving.
+- **Six-zone customizable toolbar.** Drag and reorder actions and tool buttons directly across six anchor zones (titlebar left/right, sidebar bottom-left/bottom-right, right rail upper/lower), toggle visibility, and choose each tool's panel placement (attached right, left, top, bottom, or floating window). Empty zones collapse automatically to reclaim canvas space.
+- **Themes & TOML config.** Light, dark, or system mode × 6 app palettes (Dustterm, JetBrains, Fleet, Xcode, Claude, VS Code), independent terminal color schemes with zero-dependency `.itermcolors` / `.toml` import, 3 UI density presets, window opacity and wallpaper materials, per-platform shortcuts, human-editable TOML configs, and an `XChaCha20-Poly1305` encrypted credential vault. Everything stays in the local data folder; to make a backup, close Dustterm and copy it. See the [configuration guide](crates/application/resources/config-guide.md).
+
+## Architecture
+
+Dustterm is structured as a 6-crate Rust modular monolith: `dustterm-desktop` is the single composition root owning single-instance coordination, data-migration gating, and shared runtime wiring; `dustterm-ui` orchestrates use cases through `dustterm-application`; `dustterm-domain` has zero runtime dependencies, and `dustterm-terminal` has zero I/O dependencies. Local TOML configs, SQLite WAL command history, and the `XChaCha20-Poly1305` encrypted vault coordinate access under a root `.storage.lock`.
+
+## SSH security
+
+One rule decides: a method with a known weakness is never offered, everything safe is, also when it is slow. A server cannot talk the program down to a weak method, and no setting turns one on. A server that knows weak methods only has to be updated.
+
+| | Offered |
+| --- | --- |
+| Key exchange, also safe against future quantum computers | `mlkem768x25519-sha256`, `mlkem768nistp256-sha256`, `mlkem1024nistp384-sha384` |
+| Key exchange | `curve25519-sha256`, `diffie-hellman-group-exchange-sha256` (3072 bits or more), `diffie-hellman-group14-sha256`, `ecdh-sha2-nistp256`, `ecdh-sha2-nistp384`, `ecdh-sha2-nistp521` |
+| Key exchange, safe but slow | `diffie-hellman-group16-sha512`, `diffie-hellman-group18-sha512`, `diffie-hellman-group17-sha512`, `diffie-hellman-group15-sha512` |
+| Encryption | `chacha20-poly1305@openssh.com`, `aes256-gcm@openssh.com`, `aes256-ctr`, `aes192-ctr`, `aes128-ctr`, `aes128-gcm@openssh.com` |
+| Integrity check | `hmac-sha2-512` and `hmac-sha2-256`, each also as `-etm@openssh.com` |
+| Server keys | Ed25519, ECDSA, RSA with SHA-512 or SHA-256, ML-DSA |
+
+Never offered:
+
+| Method | Why |
+| --- | --- |
+| `diffie-hellman-group1-sha1`, `diffie-hellman-group14-sha1`, `diffie-hellman-group-exchange-sha1` | SHA-1 is broken, and the 1024-bit group 1 is too small |
+| `ssh-rsa` (RSA signatures with SHA-1) | SHA-1 is broken. RSA keys themselves still work, with SHA-512 or SHA-256 |
+| `aes*-cbc`, `3des-cbc` | CBC in SSH has known attacks; 3DES also uses too small blocks |
+| `hmac-sha1`, `hmac-md5` | outdated hash functions |
+| `ssh-dss` (DSA keys) | keys of 1024 bits only |
+
+`sntrup761x25519-sha512` is safe but missing, because the library for it is not finished yet.
+
+The server key is remembered on the first connection. If it changes later, Dustterm stops and asks before it sends a password.
+
+## Is the host alive?
+
+The dot next to a saved host is green when the host answers and red when it does not. Dustterm pings it every 30 seconds. If a host does not answer pings, Dustterm tries its SSH or Telnet port without signing in, and repeats that every 5 minutes, because it leaves a line in the log of the server.
+
+## Saved passwords
+
+Saved passwords and keys are encrypted with XChaCha20-Poly1305. By default the vault key lies next to them in `secrets/vault-key.toml`, so whoever can read your data folder can read the passwords.
+
+On Windows, **Settings → Data & key → Security key** removes that file. A FIDO2 key such as a YubiKey then computes a secret after its PIN and a touch, and only that secret opens the vault. Nothing on the disk is enough to open it. Dustterm keeps the opened key in memory only and drops it after 15 minutes without use. A recovery code, shown once, opens the vault if the security key is lost. Copies of the data folder made earlier still hold the old key, so delete them.
+
+This protects a stolen disk or a copied folder. It does not protect against a program that already runs under your account while the vault is unlocked.
+
+## Build
+
+You need [rustup](https://rustup.rs); it installs the pinned Rust version by itself.
+
+- **Windows:** Visual Studio Build Tools with "Desktop development with C++".
+- **Debian / Ubuntu:**
+
+  ```bash
+  sudo apt install build-essential cmake pkg-config libfontconfig1-dev libvulkan-dev \
+    libwayland-dev libx11-dev libx11-xcb-dev libxcb-render0-dev libxcb-shape0-dev \
+    libxcb-xfixes0-dev libxcb-randr0-dev libxcb-xkb-dev libxkbcommon-dev \
+    libxkbcommon-x11-dev libegl1-mesa-dev libudev-dev
+  ```
+- **NixOS:** `nix-shell` in the project folder ([shell.nix](shell.nix)); build and start the program from that shell.
+
+```bash
+git clone https://github.com/cosmicDustOfLightLength/Dustterm.git
+cd Dustterm
+cargo build --profile fast -p dustterm-desktop   # everyday builds: target/fast/
+cargo build --release -p dustterm-desktop        # smallest program: target/release/
+```
+
+Set `DUSTTERM_CONFIG_ROOT` to use another data folder. On the first start Dustterm copies the data of Kerminal to its own folder and leaves the original as it was.
+
+### Changing the interface while the program runs
+
+Install the [Dioxus CLI 0.7.10](https://github.com/DioxusLabs/dioxus/releases/tag/v0.7.10) (`dx`), then:
+
+```sh
+dx serve --desktop --hot-patch --addr 127.0.0.1 --features hot-reload -p dustterm-desktop --bin dustterm
+```
+
+Save a file in `crates/dustterm-ui/src` or `crates/dustterm-ui/locales/pl.tsv` and the open window changes; terminals stay connected. Start the program again after adding a field to a struct or changing code that runs once at start. Normal builds contain none of this.
+
+Tests: `cargo test --workspace`.
+
+### Windows installer and portable version
+
+GitHub builds both, see [release.yml](.github/workflows/release.yml):
+
+- **Actions > Release > Run workflow** makes a trial build; the files are attached to the run.
+- **Pushing a tag** such as `v0.1.0`, equal to the version in `Cargo.toml`, publishes a release with the `.msi`, the portable `.zip` and their SHA-256 sums.
+
+The installer needs administrator rights and keeps the data in `%USERPROFILE%\.dustterm`. The portable version needs no installation: it keeps its data in the folder `dustterm-data` next to `dustterm.exe`. Anyone who copies that folder also has the key to the saved passwords, so look after it.
+
+## License
+
+Copyright (C) 2026 kongweiguang and Kerminal contributors. Changes copyright (C) 2026 cosmicDustOfLightLength.
+
+Based on [Kerminal](https://github.com/kongweiguang/Kerminal) 0.4.27, commit `4e497cc`. Main changes: new name, icon and data folder; English and Polish interface; AI agents, MCP, plugins, settings sync, RDP, ZMODEM, jump hosts, proxies and automatic updates removed; server keys checked before connecting; weak SSH methods removed; optional security key for saved passwords. Dustterm is a separate project, so please do not report its problems to the author of Kerminal.
+
+Dustterm is licensed under **GPL-3.0-or-later** and comes with no warranty. [License](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)

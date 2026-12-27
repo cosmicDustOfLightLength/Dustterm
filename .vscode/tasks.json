@@ -1,0 +1,26 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Dustterm: build (fast)",
+      "type": "shell",
+      "command": "cargo build --profile fast -p dustterm-desktop",
+      "problemMatcher": "$rustc",
+      "group": { "kind": "build", "isDefault": true }
+    },
+    {
+      "label": "Dustterm: build (release)",
+      "type": "shell",
+      "command": "cargo build --release -p dustterm-desktop",
+      "problemMatcher": "$rustc",
+      "group": "build"
+    },
+    {
+      "label": "Dustterm: run (fast)",
+      "type": "shell",
+      "command": "cargo run --profile fast -p dustterm-desktop",
+      "problemMatcher": "$rustc",
+      "group": "test"
+    }
+  ]
+}

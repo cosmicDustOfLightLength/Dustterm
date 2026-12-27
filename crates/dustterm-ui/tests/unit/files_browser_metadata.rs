@@ -1,0 +1,159 @@
+
+use super::*;
+
+fn entry(endpoint: FileEndpoint, modified: Option<&str>) -> FileEntry {
+    FileEntry {
+        endpoint,
+        name: "sample.txt".to_owned(),
+        kind: FileEntryKind::File,
+        size: Some(64),
+        modified: modified.map(str::to_owned),
+        permissions: None,
+        is_hidden: false,
+        raw: None,
+    }
+}
+
+fn expected_local_modified(timestamp: DateTime<Utc>) -> String {
+    let local = timestamp.with_timezone(&Local);
+    if local.year() == Local::now().year() {
+        local.format("%m-%d %H:%M").to_string()
+    } else {
+        local.format("%Y-%m-%d").to_string()
+    }
+}
+
+#[test]
+fn dock_width_keeps_size_and_modified_columns() {
+    for width in [400., 480., 500., 520., 539.] {
+        let columns = FileTableColumns::for_width(px(width));
+        assert!(columns.size);
+        assert!(columns.modified);
+        assert!(!columns.permissions);
+    }
+}
+
+#[test]
+fn narrow_width_reduces_metadata_before_name_space() {
+    for width in [0., 220., 240., 319.] {
+        let columns = FileTableColumns::for_width(px(width));
+        assert!(!columns.size);
+        assert!(!columns.modified);
+        assert!(!columns.permissions);
+    }
+    for width in [320., 399.] {
+        let columns = FileTableColumns::for_width(px(width));
+        assert!(!columns.size);
+        assert!(columns.modified);
+        assert!(!columns.permissions);
+    }
+    let columns = FileTableColumns::for_width(px(400.));
+    assert!(columns.size);
+    assert!(columns.modified);
+    assert!(!columns.permissions);
+}
+
+#[test]
+fn right_dock_width_keeps_permission_column_reachable() {
+    for width in [540., 600., 640., 670., 680.] {
+        let columns = FileTableColumns::for_width(px(width));
+        assert!(columns.size && columns.modified && columns.permissions);
+    }
+    for width in [400., 500., 539.] {
+        let columns = FileTableColumns::for_width(px(width));
+        assert!(columns.size && columns.modified && !columns.permissions);
+    }
+}
+
+#[test]
+fn endpoint_timestamp_units_project_the_same_local_time() {
+    let local = entry(
+        FileEndpoint::Local {
+            path: PathBuf::from("sample.txt"),
+        },
+        Some("1700000000123456789"),
+    );
+    let remote = entry(
+        FileEndpoint::remote(dustterm_domain::identity::HostId::new(), "/sample.txt").unwrap(),
+        Some("1700000000123456789"),
+    );
+    let container = entry(
+        FileEndpoint::Container {
+            host_id: None,
+            runtime: dustterm_domain::files::ContainerRuntime::Docker,
+            container_id: "test-container".to_owned(),
+            path: RemotePath::parse_container("/sample.txt").unwrap(),
+        },
+        Some("1700000000"),
+    );
+    for value in [local, remote, container] {
+        let timestamp = file_modified_timestamp(&value).unwrap();
+        assert_eq!(
+            format_file_modified(&value),
+            expected_local_modified(timestamp)
+        );
+        assert_eq!(
+            format_file_modified_tooltip(&value),
+            timestamp
+                .with_timezone(&Local)
+                .format("%Y-%m-%d %H:%M")
+                .to_string()
+        );
+    }
+}
+
+#[test]
+fn invalid_or_out_of_range_metadata_never_fabricates_a_date() {
+    for modified in [None, Some(""), Some("invalid"), Some("i128 overflow")] {
+        let value = entry(
+            FileEndpoint::Local {
+                path: PathBuf::from("sample.txt"),
+            },
+            modified,
+        );
+        assert_eq!(format_file_modified(&value), "—");
+    }
+    for raw in ["0", "951782400000000001"] {
+        let value = entry(
+            FileEndpoint::Local {
+                path: PathBuf::from("sample.txt"),
+            },
+            Some(raw),
+        );
+        assert_eq!(
+            format_file_modified(&value),
+            expected_local_modified(file_modified_timestamp(&value).unwrap())
+        );
+    }
+    for raw in [
+        "253402300800000000000",
+        "170141183460469231731687303715884105727",
+        "170141183460469231731687303715884105728",
+    ] {
+        let value = entry(
+            FileEndpoint::Local {
+                path: PathBuf::from("sample.txt"),
+            },
+            Some(raw),
+        );
+        assert_eq!(format_file_modified(&value), "—");
+    }
+}
+
+#[test]
+fn symbolic_permissions_show_entry_type_and_special_bits() {
+    use dustterm_domain::files::FileEntryKind;
+
+    assert_eq!(
+        crate::features::files::permissions::format_posix_mode(FileEntryKind::Directory, 0o755),
+        "drwxr-xr-x"
+    );
+    assert_eq!(
+        crate::features::files::permissions::format_posix_mode(FileEntryKind::File, 0o4755),
+        "-rwsr-xr-x"
+    );
+    assert_eq!(
+        crate::features::files::permissions::format_posix_mode(FileEntryKind::Symlink, 0o777),
+        "lrwxrwxrwx"
+    );
+}

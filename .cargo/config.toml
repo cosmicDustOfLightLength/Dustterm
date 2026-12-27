@@ -1,0 +1,7 @@
+# Link the MSVC runtime statically, so the program also starts on a fresh Windows
+# without the Visual C++ Redistributable (VCRUNTIME140.dll, error 0xC0000135).
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+[target.aarch64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

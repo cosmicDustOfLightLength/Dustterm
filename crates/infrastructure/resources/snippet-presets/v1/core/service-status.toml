@@ -1,0 +1,23 @@
+schema_version=1
+id="snippet.builtin.core.service_status"
+catalog_version="1.0.0"
+pack="core"
+category="service"
+sort_order=110
+title="Service status"
+description="Show the status of a systemd service"
+template="systemctl status {{ service }} --no-pager"
+command_spec="systemctl"
+scope="ssh"
+platforms=["linux"]
+shells=["bash","zsh"]
+capabilities=["systemctl"]
+tags=["service","systemd"]
+risk="inspect"
+duration="instant"
+default_action="insert"
+variables=[{name="service",label="Service",description="Name of the systemd unit",kind="service",required=true,render_strategy="shell_arg"}]
+owner="dustterm"
+tested_version="systemd 257"
+updated_at="2026-07-13"
+source={name="systemctl manual",url="https://www.freedesktop.org/software/systemd/man/latest/systemctl.html"}

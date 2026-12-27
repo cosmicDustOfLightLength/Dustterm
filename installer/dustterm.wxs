@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Windows installer (WiX 3). Built by package.ps1. The UpgradeCode must never change. -->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="Dustterm" Language="1033" Version="$(var.Version)"
+           Manufacturer="cosmicDustOfLightLength" UpgradeCode="6E0B5B1C-9A43-4C0E-8B0F-6C1B7D2F54A1">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine"
+             Description="Dustterm $(var.Version)" />
+    <MajorUpgrade AllowSameVersionUpgrades="yes" Schedule="afterInstallInitialize"
+                  DowngradeErrorMessage="A newer version of Dustterm is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="dustterm.exe" SourceFile="$(var.Root)/resources/icons/icon.ico" />
+    <Property Id="ARPPRODUCTICON" Value="dustterm.exe" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/cosmicDustOfLightLength/Dustterm" />
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFiles64Folder">
+        <Directory Id="INSTALLDIR" Name="Dustterm">
+          <Component Id="Program" Guid="B0C5E6E4-1F0E-4E63-9D7B-2A6A7E3C9F11" Win64="yes">
+            <File Id="Program" Source="$(var.Files)/dustterm.exe" KeyPath="yes">
+              <Shortcut Id="StartMenu" Directory="ProgramMenuFolder" Name="Dustterm"
+                        WorkingDirectory="INSTALLDIR" Icon="dustterm.exe" Advertise="yes" />
+            </File>
+          </Component>
+          <Component Id="Documents" Guid="2F6F1E6D-6C2B-4B0C-A5B5-0E6A2C5D8E37" Win64="yes">
+            <File Id="License" Source="$(var.Files)/LICENSE.txt" KeyPath="yes" />
+            <File Id="Readme" Source="$(var.Files)/README.md" />
+            <File Id="ThirdParty" Source="$(var.Files)/THIRD_PARTY_NOTICES.md" />
+            <File Id="ThirdPartyLicenses" Source="$(var.Files)/THIRD_PARTY_LICENSES.html" />
+          </Component>
+        </Directory>
+      </Directory>
+      <Directory Id="ProgramMenuFolder" />
+    </Directory>
+
+    <Feature Id="Main" Title="Dustterm" Level="1">
+      <ComponentRef Id="Program" />
+      <ComponentRef Id="Documents" />
+    </Feature>
+  </Product>
+</Wix>

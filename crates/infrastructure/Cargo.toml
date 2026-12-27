@@ -1,0 +1,79 @@
+[package]
+name = "dustterm-infrastructure"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+async-trait.workspace = true
+base64.workspace = true
+chacha20poly1305.workspace = true
+chrono = { workspace = true, features = ["clock"] }
+dirs.workspace = true
+fast-socks5.workspace = true
+getrandom.workspace = true
+image.workspace = true
+dustterm-application.workspace = true
+dustterm-domain.workspace = true
+dustterm-terminal.workspace = true
+vte.workspace = true
+justelnet_core.workspace = true
+notify_rust.workspace = true
+notify.workspace = true
+portable-pty.workspace = true
+process-wrap.workspace = true
+rusqlite.workspace = true
+russh.workspace = true
+russh_sftp.workspace = true
+regex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+socket2.workspace = true
+sysinfo.workspace = true
+tar.workspace = true
+tempfile.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tokio_serial.workspace = true
+tokio-util.workspace = true
+tray_icon.workspace = true
+toml.workspace = true
+toml_edit.workspace = true
+tracing.workspace = true
+uuid.workspace = true
+url.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+tokio-socks.workspace = true
+tracing_subscriber.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus = { version = "=6.9.0", default-features = false, features = ["tokio", "proxy"] }
+
+[target.'cfg(windows)'.dependencies]
+windows.workspace = true
+windows-sys = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_NetworkManagement_IpHelper",
+    "Win32_Networking_WinSock",
+    "Win32_Networking_WindowsWebServices",
+    "Win32_Storage_FileSystem",
+    "Win32_System_DataExchange",
+    "Win32_System_IO",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_LibraryLoader",
+    "Win32_System_StationsAndDesktops",
+    "Win32_System_Threading",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+] }

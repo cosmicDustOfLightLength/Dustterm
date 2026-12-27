@@ -1,0 +1,23 @@
+schema_version=1
+id="snippet.builtin.core.docker_logs"
+catalog_version="1.0.0"
+pack="core"
+category="containers"
+sort_order=120
+title="Docker logs"
+description="Show the last 200 log lines of a container"
+template="docker logs --tail 200 {{ container }}"
+command_spec="docker"
+scope="any"
+platforms=["linux","macos","windows"]
+shells=["bash","zsh","fish","power_shell"]
+capabilities=["docker"]
+tags=["containers","docker","logs"]
+risk="inspect"
+duration="instant"
+default_action="insert"
+variables=[{name="container",label="Container",description="Container name or ID",kind="container",required=true,render_strategy="shell_arg"}]
+owner="dustterm"
+tested_version="Docker 28"
+updated_at="2026-07-13"
+source={name="Docker logs reference",url="https://docs.docker.com/reference/cli/docker/container/logs/"}

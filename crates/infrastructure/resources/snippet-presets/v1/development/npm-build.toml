@@ -1,0 +1,22 @@
+schema_version=1
+id="snippet.builtin.development.npm_build"
+catalog_version="1.0.0"
+pack="development"
+category="javascript"
+sort_order=100
+title="NPM build"
+description="Run the project's production build script"
+template="npm run build"
+command_spec="npm"
+scope="local"
+platforms=["linux","macos","windows"]
+shells=["bash","zsh","fish","power_shell","cmd"]
+capabilities=["npm"]
+tags=["javascript","build"]
+risk="change"
+duration="high_io"
+default_action="insert"
+owner="dustterm"
+tested_version="npm 11"
+updated_at="2026-07-13"
+source={name="npm run-script",url="https://docs.npmjs.com/cli/v11/commands/npm-run-script"}

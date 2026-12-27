@@ -1,0 +1,2 @@
+# Preserve captured VT byte sequences across Windows checkouts.
+conpty-history-*.vt -text

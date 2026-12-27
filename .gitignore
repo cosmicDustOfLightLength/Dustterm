@@ -1,0 +1,27 @@
+# Logs
+/logs
+*.log
+!tests/fixtures/**/*.log
+
+# Build output
+/target/
+**/target/
+*.local
+
+# Made by `cargo about generate`
+/licenses/THIRD_PARTY_DEPENDENCIES.html
+
+# Editors
+.vscode/*
+!.vscode/tasks.json
+.idea
+.DS_Store
+*.suo
+*.sw?
+
+# Secrets
+.env
+.env.*
+
+# Installer output (installer/package.ps1)
+/dist/

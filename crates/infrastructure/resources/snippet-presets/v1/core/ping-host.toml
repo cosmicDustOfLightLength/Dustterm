@@ -1,0 +1,23 @@
+schema_version=1
+id="snippet.builtin.core.ping_host"
+catalog_version="1.0.0"
+pack="core"
+category="network"
+sort_order=140
+title="Ping"
+description="Send four ICMP requests to a host"
+template="ping -c 4 {{ host }}"
+command_spec="ping"
+scope="ssh"
+platforms=["linux","macos"]
+shells=["bash","zsh"]
+capabilities=["ping"]
+tags=["network","connectivity"]
+risk="inspect"
+duration="instant"
+default_action="insert"
+variables=[{name="host",label="Host",description="Host name or IP address",kind="host",required=true,render_strategy="shell_arg"}]
+owner="dustterm"
+tested_version="iputils 20250605"
+updated_at="2026-07-13"
+source={name="ping manual",url="https://man7.org/linux/man-pages/man8/ping.8.html"}

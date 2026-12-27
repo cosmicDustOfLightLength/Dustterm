@@ -1,0 +1,959 @@
+//! Ordered queue of input and control for each session.
+
+use std::{
+    collections::{HashMap, HashSet, VecDeque},
+    sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    },
+};
+
+use dustterm_application::sessions::{UiInputProjection, UiSessionBinding, UiTerminalInputRequest};
+use dustterm_domain::{
+    identity::SessionId,
+    sessions::{SessionOwner, TerminalSize},
+};
+use dustterm_terminal::input::TerminalInputEvent;
+
+use super::command_line_projection::CommandLineInputTicket;
+use super::command_suggestions::TerminalSuggestionAcceptance;
+use dustterm_domain::commands::SuggestionQueryMode;
+
+const MAX_WHEEL_BATCH_EVENTS: usize = 256;
+const MAX_WHEEL_BATCH_BYTES: usize = 8 * 1024;
+const MAX_PLAIN_TEXT_BATCH: usize = 32;
+const BATCH_STOPPED: usize = MAX_PLAIN_TEXT_BATCH + 1;
+
+#[derive(Default)]
+pub(super) struct PlainTextDispatch(AtomicUsize);
+
+impl PlainTextDispatch {
+    pub(super) fn begin_next(&self) -> bool {
+        self.0
+            .try_update(Ordering::AcqRel, Ordering::Acquire, |next| {
+                (next < MAX_PLAIN_TEXT_BATCH).then_some(next + 1)
+            })
+            .is_ok()
+    }
+
+    pub(super) fn is_stopped(&self) -> bool {
+        self.0.load(Ordering::Acquire) == BATCH_STOPPED
+    }
+
+    fn stop(&self) -> usize {
+        self.0.swap(BATCH_STOPPED, Ordering::AcqRel)
+    }
+}
+
+pub(super) struct PlainTextBatch {
+    pub(super) dispatch: Arc<PlainTextDispatch>,
+    pub(super) following: Vec<UiInputWork>,
+}
+
+fn input_can_change_editing(event: &TerminalInputEvent) -> bool {
+    use dustterm_terminal::input::KeyPhase;
+
+    match event {
+        TerminalInputEvent::Focus(_) => false,
+        TerminalInputEvent::Key(key) | TerminalInputEvent::KeyWithText { event: key, .. }
+            if key.phase == KeyPhase::Release =>
+        {
+            false
+        }
+        _ => true,
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) struct SessionQueueLimits {
+    pub per_session_commands: usize,
+    pub total_commands: usize,
+    pub total_input_bytes: usize,
+    pub concurrent_sessions: usize,
+}
+
+impl Default for SessionQueueLimits {
+    fn default() -> Self {
+        Self {
+            per_session_commands: 128,
+            total_commands: 512,
+            total_input_bytes: 1_048_576,
+            concurrent_sessions: 8,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(super) enum SessionWork {
+    Input {
+        event: TerminalInputEvent,
+        origin: InputOrigin,
+    },
+    UiInput(Box<UiInputWork>),
+    WheelInputBatch(WheelInputBatch),
+    Scroll {
+        binding: UiSessionBinding,
+        lines: i32,
+    },
+    ScrollTo {
+        binding: UiSessionBinding,
+        offset: usize,
+    },
+    SelectionScroll {
+        binding: UiSessionBinding,
+        offset: usize,
+        gesture_id: u64,
+        request_id: u64,
+    },
+    Resize {
+        binding: UiSessionBinding,
+        size: TerminalSize,
+    },
+    HistoryResize {
+        binding: UiSessionBinding,
+        size: TerminalSize,
+    },
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(super) struct UiInputWork {
+    pub request: UiTerminalInputRequest,
+    pub acceptance: Option<SuggestionAcceptanceWrite>,
+    pub command_line_ticket: Option<CommandLineInputTicket>,
+    pub origin: InputOrigin,
+    pub(super) wheel_input: bool,
+    pub(super) plain_text_origin: bool,
+}
+
+impl UiInputWork {
+    pub(super) fn new(
+        request: UiTerminalInputRequest,
+        acceptance: Option<SuggestionAcceptanceWrite>,
+    ) -> Self {
+        Self {
+            request,
+            acceptance,
+            command_line_ticket: None,
+            origin: InputOrigin::Direct,
+            wheel_input: false,
+            plain_text_origin: false,
+        }
+    }
+
+    pub(super) fn new_wheel(request: UiTerminalInputRequest) -> Self {
+        let mut work = Self::new(request, None);
+        work.wheel_input = true;
+        work
+    }
+
+    fn is_batchable_plain_text(&self) -> bool {
+        self.plain_text_origin
+            && !self.wheel_input
+            && self.acceptance.is_none()
+            && self.origin == InputOrigin::Direct
+            && self.request.expected_context.is_none()
+            && matches!(&self.request.binding.owner, SessionOwner::Ui { .. })
+            && matches!(&self.request.event, TerminalInputEvent::Text(text)
+                if matches!(text.as_bytes(), [b' '..=b'~']))
+    }
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(super) struct WheelInputBatch {
+    pub binding: UiSessionBinding,
+    pub events: Vec<TerminalInputEvent>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(super) struct SuggestionAcceptanceWrite {
+    pub acceptance: TerminalSuggestionAcceptance,
+    pub event_index: usize,
+    pub mode: SuggestionQueryMode,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum InputOrigin {
+    Direct,
+    Broadcast(u64),
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(super) struct ReadySessionWork {
+    pub session_id: SessionId,
+    pub work: SessionWork,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum SessionQueueError {
+    SessionUnavailable,
+    QueueFull,
+    BroadcastInactive,
+    BroadcastInputNotSupported,
+}
+
+/// Only explicit terminal keyboard/text/paste input may be broadcast; focus reports and mouse
+/// tracking describe one pane's interaction state and must remain bound to their original owner.
+pub(super) fn is_broadcastable_input(event: &TerminalInputEvent) -> bool {
+    matches!(
+        event,
+        TerminalInputEvent::Key(_)
+            | TerminalInputEvent::KeyWithText { .. }
+            | TerminalInputEvent::Text(_)
+            | TerminalInputEvent::Paste(_)
+    )
+}
+
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub(super) struct QueueDropSummary {
+    pub commands: usize,
+    pub input_events: usize,
+    pub input_bytes: usize,
+    pub broadcast_events: usize,
+    pub history_resize_commands: usize,
+}
+
+impl QueueDropSummary {
+    fn include(&mut self, work: &SessionWork) {
+        self.commands = self.commands.saturating_add(1);
+        match work {
+            SessionWork::Input { event, origin } => {
+                self.input_events = self.input_events.saturating_add(1);
+                self.input_bytes = self.input_bytes.saturating_add(input_size(event));
+                if matches!(origin, InputOrigin::Broadcast(_)) {
+                    self.broadcast_events = self.broadcast_events.saturating_add(1);
+                }
+            }
+            SessionWork::UiInput(work) => {
+                self.input_events = self.input_events.saturating_add(1);
+                self.input_bytes = self
+                    .input_bytes
+                    .saturating_add(input_size(&work.request.event));
+                if matches!(work.origin, InputOrigin::Broadcast(_)) {
+                    self.broadcast_events = self.broadcast_events.saturating_add(1);
+                }
+            }
+            SessionWork::WheelInputBatch(batch) => {
+                self.input_events = self.input_events.saturating_add(batch.events.len());
+                self.input_bytes = self
+                    .input_bytes
+                    .saturating_add(batch.events.iter().map(input_size).sum::<usize>());
+            }
+            SessionWork::HistoryResize { .. } => {
+                self.history_resize_commands = self.history_resize_commands.saturating_add(1);
+            }
+            SessionWork::Scroll { .. }
+            | SessionWork::ScrollTo { .. }
+            | SessionWork::SelectionScroll { .. }
+            | SessionWork::Resize { .. } => {}
+        }
+    }
+
+    pub fn merge(&mut self, other: Self) {
+        self.commands = self.commands.saturating_add(other.commands);
+        self.input_events = self.input_events.saturating_add(other.input_events);
+        self.input_bytes = self.input_bytes.saturating_add(other.input_bytes);
+        self.broadcast_events = self.broadcast_events.saturating_add(other.broadcast_events);
+        self.history_resize_commands = self
+            .history_resize_commands
+            .saturating_add(other.history_resize_commands);
+    }
+}
+
+pub(super) struct SessionCommandQueues {
+    limits: SessionQueueLimits,
+    lanes: HashMap<SessionId, SessionLane>,
+    ready: VecDeque<SessionId>,
+    ready_set: HashSet<SessionId>,
+    in_flight: HashSet<SessionId>,
+    queued_commands: usize,
+    queued_input_bytes: usize,
+    broadcast_generation: u64,
+    pending_broadcast_generation: Option<u64>,
+    active_broadcast: Option<ActiveBroadcast>,
+}
+
+struct SessionLane {
+    pending: VecDeque<SessionWork>,
+    scheduled: bool,
+    in_flight: bool,
+    in_flight_history_resize_size: Option<TerminalSize>,
+    plain_text_dispatch: Option<(Arc<PlainTextDispatch>, usize)>,
+}
+
+struct ActiveBroadcast {
+    generation: u64,
+    targets: Vec<UiSessionBinding>,
+}
+
+impl Default for SessionCommandQueues {
+    fn default() -> Self {
+        Self::with_limits(SessionQueueLimits::default())
+    }
+}
+
+impl SessionCommandQueues {
+    pub fn with_limits(limits: SessionQueueLimits) -> Self {
+        Self {
+            limits: SessionQueueLimits {
+                per_session_commands: limits.per_session_commands.max(1),
+                total_commands: limits.total_commands.max(1),
+                total_input_bytes: limits.total_input_bytes.max(1),
+                concurrent_sessions: limits.concurrent_sessions.max(1),
+            },
+            lanes: HashMap::new(),
+            ready: VecDeque::new(),
+            ready_set: HashSet::new(),
+            in_flight: HashSet::new(),
+            queued_commands: 0,
+            queued_input_bytes: 0,
+            broadcast_generation: 0,
+            pending_broadcast_generation: None,
+            active_broadcast: None,
+        }
+    }
+
+    pub fn enqueue(
+        &mut self,
+        session_id: SessionId,
+        work: SessionWork,
+    ) -> Result<(), SessionQueueError> {
+        self.enqueue_with_origin(session_id, work)
+    }
+
+    pub fn enqueue_wheel_input(
+        &mut self,
+        session_id: SessionId,
+        work: UiInputWork,
+    ) -> Result<(), SessionQueueError> {
+        let request = work.request;
+        let event = request.event;
+        if !work.wheel_input
+            || work.origin != InputOrigin::Direct
+            || request.binding.session_id != session_id
+            || request.expected_context.is_some()
+            || request.projection != UiInputProjection::Invalidates
+            || work.acceptance.is_some()
+            || work.command_line_ticket.is_some()
+            || !is_wheel_input(&event)
+        {
+            return Err(SessionQueueError::SessionUnavailable);
+        }
+        let event_bytes = input_size(&event);
+        let lane = self
+            .lanes
+            .entry(session_id.clone())
+            .or_insert_with(SessionLane::new);
+        if let Some(SessionWork::WheelInputBatch(batch)) = lane.pending.back_mut()
+            && batch.binding == request.binding
+            && wheel_events_are_compatible(batch.events.last(), &event)
+            && batch.events.len() < MAX_WHEEL_BATCH_EVENTS
+            && batch_input_size(&batch.events).saturating_add(event_bytes) <= MAX_WHEEL_BATCH_BYTES
+        {
+            if self.queued_input_bytes.saturating_add(event_bytes) > self.limits.total_input_bytes {
+                return Err(SessionQueueError::QueueFull);
+            }
+            batch.events.push(event);
+            self.queued_input_bytes = self.queued_input_bytes.saturating_add(event_bytes);
+            return Ok(());
+        }
+        if lane.pending.len() >= self.limits.per_session_commands
+            || self.queued_commands >= self.limits.total_commands
+            || self.queued_input_bytes.saturating_add(event_bytes) > self.limits.total_input_bytes
+        {
+            if lane.pending.is_empty() && !lane.in_flight {
+                self.lanes.remove(&session_id);
+            }
+            return Err(SessionQueueError::QueueFull);
+        }
+        lane.pending
+            .push_back(SessionWork::WheelInputBatch(WheelInputBatch {
+                binding: request.binding,
+                events: vec![event],
+            }));
+        self.queued_commands = self.queued_commands.saturating_add(1);
+        self.queued_input_bytes = self.queued_input_bytes.saturating_add(event_bytes);
+        self.schedule_if_ready(&session_id);
+        Ok(())
+    }
+
+    pub fn enqueue_front(
+        &mut self,
+        session_id: SessionId,
+        work: SessionWork,
+    ) -> Result<(), SessionQueueError> {
+        let lane = self
+            .lanes
+            .entry(session_id.clone())
+            .or_insert_with(SessionLane::new);
+        let input_bytes = work_input_size(&work);
+        if lane.pending.len() >= self.limits.per_session_commands
+            || self.queued_commands >= self.limits.total_commands
+            || self.queued_input_bytes.saturating_add(input_bytes) > self.limits.total_input_bytes
+        {
+            if lane.pending.is_empty() && !lane.in_flight {
+                self.lanes.remove(&session_id);
+            }
+            return Err(SessionQueueError::QueueFull);
+        }
+        lane.pending.push_front(work);
+        self.queued_commands = self.queued_commands.saturating_add(1);
+        self.queued_input_bytes = self.queued_input_bytes.saturating_add(input_bytes);
+        self.schedule_if_ready(&session_id);
+        Ok(())
+    }
+
+    pub fn is_idle(&self, session_id: &SessionId) -> bool {
+        self.lanes
+            .get(session_id)
+            .is_none_or(|lane| !lane.in_flight && lane.pending.is_empty())
+    }
+
+    pub fn has_pending_edit_input(&self, session_id: &SessionId) -> bool {
+        self.lanes.get(session_id).is_some_and(|lane| {
+            lane.pending.iter().any(|work| match work {
+                SessionWork::Input { event, .. } => input_can_change_editing(event),
+                SessionWork::UiInput(work) => input_can_change_editing(&work.request.event),
+                SessionWork::WheelInputBatch(_) => true,
+                SessionWork::Scroll { .. }
+                | SessionWork::ScrollTo { .. }
+                | SessionWork::SelectionScroll { .. }
+                | SessionWork::Resize { .. }
+                | SessionWork::HistoryResize { .. } => false,
+            })
+        })
+    }
+
+    pub fn enqueue_broadcast_event(
+        &mut self,
+        generation: u64,
+        event: TerminalInputEvent,
+    ) -> Result<usize, SessionQueueError> {
+        if !is_broadcastable_input(&event) {
+            return Err(SessionQueueError::BroadcastInputNotSupported);
+        }
+        let Some(active) = self.active_broadcast.as_ref() else {
+            return Err(SessionQueueError::BroadcastInactive);
+        };
+        if active.generation != generation {
+            return Err(SessionQueueError::BroadcastInactive);
+        }
+        let targets = active.targets.clone();
+        if targets.is_empty() {
+            return Err(SessionQueueError::BroadcastInactive);
+        }
+
+        let event_bytes = input_size(&event);
+        let additional_bytes = event_bytes.saturating_mul(targets.len());
+        if self.queued_commands.saturating_add(targets.len()) > self.limits.total_commands
+            || self.queued_input_bytes.saturating_add(additional_bytes)
+                > self.limits.total_input_bytes
+            || targets.iter().any(|binding| {
+                self.lanes
+                    .get(&binding.session_id)
+                    .is_some_and(|lane| lane.pending.len() >= self.limits.per_session_commands)
+            })
+        {
+            return Err(SessionQueueError::QueueFull);
+        }
+
+        for binding in &targets {
+            let session_id = &binding.session_id;
+            let lane = self
+                .lanes
+                .entry(session_id.clone())
+                .or_insert_with(SessionLane::new);
+            let mut work = UiInputWork::new(
+                UiTerminalInputRequest {
+                    binding: binding.clone(),
+                    expected_context: None,
+                    projection: UiInputProjection::Invalidates,
+                    event: event.clone(),
+                },
+                None,
+            );
+            work.origin = InputOrigin::Broadcast(generation);
+            lane.pending.push_back(SessionWork::UiInput(Box::new(work)));
+            self.queued_commands = self.queued_commands.saturating_add(1);
+            self.queued_input_bytes = self.queued_input_bytes.saturating_add(event_bytes);
+            self.schedule_if_ready(session_id);
+        }
+        Ok(targets.len())
+    }
+
+    pub fn begin_broadcast_start(&mut self) -> (u64, QueueDropSummary) {
+        self.broadcast_generation = self.broadcast_generation.wrapping_add(1);
+        let generation = self.broadcast_generation;
+        self.pending_broadcast_generation = Some(generation);
+        self.active_broadcast = None;
+        let dropped = self.remove_broadcast_work();
+        (generation, dropped)
+    }
+
+    pub fn activate_broadcast(&mut self, generation: u64, targets: Vec<UiSessionBinding>) -> bool {
+        if self.pending_broadcast_generation != Some(generation)
+            || self.broadcast_generation != generation
+            || targets.is_empty()
+        {
+            return false;
+        }
+        let mut session_ids = HashSet::with_capacity(targets.len());
+        if targets.iter().any(|target| {
+            !matches!(target.owner, SessionOwner::Ui { .. })
+                || !session_ids.insert(target.session_id.clone())
+        }) {
+            return false;
+        }
+        self.pending_broadcast_generation = None;
+        self.active_broadcast = Some(ActiveBroadcast {
+            generation,
+            targets,
+        });
+        true
+    }
+
+    pub fn broadcast_start_is_current(&self, generation: u64) -> bool {
+        self.pending_broadcast_generation == Some(generation)
+            && self.broadcast_generation == generation
+    }
+
+    pub fn stop_broadcast(&mut self) -> QueueDropSummary {
+        self.broadcast_generation = self.broadcast_generation.wrapping_add(1);
+        self.pending_broadcast_generation = None;
+        self.active_broadcast = None;
+        self.remove_broadcast_work()
+    }
+
+    pub fn cancel_pending(&mut self, session_id: &SessionId) -> QueueDropSummary {
+        let mut dropped = QueueDropSummary::default();
+        let in_flight = if let Some(lane) = self.lanes.get_mut(session_id) {
+            while let Some(work) = lane.pending.pop_front() {
+                dropped.include(&work);
+                self.queued_commands = self.queued_commands.saturating_sub(1);
+                self.queued_input_bytes = self
+                    .queued_input_bytes
+                    .saturating_sub(work_input_size(&work));
+            }
+            lane.scheduled = false;
+            if let Some((dispatch, count)) = &lane.plain_text_dispatch {
+                let unsent = count.saturating_sub(dispatch.stop());
+                dropped.commands += unsent;
+                dropped.input_events += unsent;
+                dropped.input_bytes += unsent;
+            }
+            lane.in_flight
+        } else {
+            return dropped;
+        };
+        self.ready_set.remove(session_id);
+        self.ready.retain(|candidate| candidate != session_id);
+        if !in_flight {
+            self.lanes.remove(session_id);
+        }
+        dropped
+    }
+
+    pub fn in_flight_history_resize_size(&self, session_id: &SessionId) -> Option<TerminalSize> {
+        self.lanes
+            .get(session_id)
+            .and_then(|lane| lane.in_flight_history_resize_size)
+    }
+
+    pub fn take_ready(&mut self) -> Option<ReadySessionWork> {
+        if self.in_flight.len() >= self.limits.concurrent_sessions {
+            return None;
+        }
+        while let Some(session_id) = self.ready.pop_front() {
+            self.ready_set.remove(&session_id);
+            let Some(lane) = self.lanes.get_mut(&session_id) else {
+                continue;
+            };
+            lane.scheduled = false;
+            if lane.in_flight {
+                continue;
+            }
+            let Some(work) = lane.pending.pop_front() else {
+                continue;
+            };
+            self.queued_commands = self.queued_commands.saturating_sub(1);
+            self.queued_input_bytes = self
+                .queued_input_bytes
+                .saturating_sub(work_input_size(&work));
+            lane.in_flight = true;
+            lane.in_flight_history_resize_size = match &work {
+                SessionWork::HistoryResize { size, .. } => Some(*size),
+                _ => None,
+            };
+            self.in_flight.insert(session_id.clone());
+            return Some(ReadySessionWork { session_id, work });
+        }
+        None
+    }
+
+    pub(super) fn take_plain_text_following(
+        &mut self,
+        first: &UiInputWork,
+    ) -> Option<PlainTextBatch> {
+        if !first.is_batchable_plain_text() {
+            return None;
+        }
+        let lane = self.lanes.get_mut(&first.request.binding.session_id)?;
+        if !lane.in_flight || lane.plain_text_dispatch.is_some() {
+            return None;
+        }
+        let mut following = Vec::new();
+        while following.len() < MAX_PLAIN_TEXT_BATCH - 1 {
+            let Some(SessionWork::UiInput(next)) = lane.pending.front() else {
+                break;
+            };
+            if next.request.binding != first.request.binding || !next.is_batchable_plain_text() {
+                break;
+            }
+            if let Some(SessionWork::UiInput(next)) = lane.pending.pop_front() {
+                following.push(*next);
+            }
+        }
+        if following.is_empty() {
+            return None;
+        }
+        self.queued_commands -= following.len();
+        self.queued_input_bytes -= following.len();
+        let dispatch = Arc::new(PlainTextDispatch::default());
+        lane.plain_text_dispatch = Some((Arc::clone(&dispatch), following.len() + 1));
+        Some(PlainTextBatch {
+            dispatch,
+            following,
+        })
+    }
+
+    pub fn complete(&mut self, session_id: &SessionId) -> bool {
+        if !self.in_flight.remove(session_id) {
+            return false;
+        }
+        let Some(lane_is_empty) = self.lanes.get_mut(session_id).map(|lane| {
+            lane.in_flight = false;
+            lane.in_flight_history_resize_size = None;
+            lane.plain_text_dispatch = None;
+            lane.pending.is_empty()
+        }) else {
+            return true;
+        };
+        if lane_is_empty {
+            self.lanes.remove(session_id);
+            self.ready_set.remove(session_id);
+            self.ready.retain(|candidate| candidate != session_id);
+        } else {
+            self.schedule_if_ready(session_id);
+        }
+        true
+    }
+
+    fn remove_broadcast_work(&mut self) -> QueueDropSummary {
+        let mut dropped = QueueDropSummary::default();
+        let ids = self.lanes.keys().cloned().collect::<Vec<_>>();
+        let mut empty_lanes = Vec::new();
+        for session_id in ids {
+            let Some((has_ready_work, is_empty)) = self.lanes.get_mut(&session_id).map(|lane| {
+                let mut retained = VecDeque::with_capacity(lane.pending.len());
+                while let Some(work) = lane.pending.pop_front() {
+                    let is_broadcast = match &work {
+                        SessionWork::Input { origin, .. } => {
+                            matches!(origin, InputOrigin::Broadcast(_))
+                        }
+                        SessionWork::UiInput(input) => {
+                            matches!(input.origin, InputOrigin::Broadcast(_))
+                        }
+                        SessionWork::WheelInputBatch(_) => false,
+                        SessionWork::Scroll { .. }
+                        | SessionWork::ScrollTo { .. }
+                        | SessionWork::SelectionScroll { .. }
+                        | SessionWork::Resize { .. }
+                        | SessionWork::HistoryResize { .. } => false,
+                    };
+                    if is_broadcast {
+                        dropped.include(&work);
+                        self.queued_commands = self.queued_commands.saturating_sub(1);
+                        self.queued_input_bytes = self
+                            .queued_input_bytes
+                            .saturating_sub(work_input_size(&work));
+                    } else {
+                        retained.push_back(work);
+                    }
+                }
+                lane.pending = retained;
+                (
+                    !lane.pending.is_empty(),
+                    lane.pending.is_empty() && !lane.in_flight,
+                )
+            }) else {
+                continue;
+            };
+            if has_ready_work {
+                self.schedule_if_ready(&session_id);
+            } else if is_empty {
+                empty_lanes.push(session_id);
+            }
+        }
+        for session_id in empty_lanes {
+            self.lanes.remove(&session_id);
+            self.ready_set.remove(&session_id);
+            self.ready.retain(|candidate| candidate != &session_id);
+        }
+        dropped
+    }
+
+    fn enqueue_with_origin(
+        &mut self,
+        session_id: SessionId,
+        work: SessionWork,
+    ) -> Result<(), SessionQueueError> {
+        let lane = self
+            .lanes
+            .entry(session_id.clone())
+            .or_insert_with(SessionLane::new);
+        if let Some(previous) = lane.pending.back_mut() {
+            match (&mut *previous, &work) {
+                (
+                    SessionWork::Scroll { binding, lines },
+                    SessionWork::Scroll {
+                        binding: next_binding,
+                        lines: next,
+                    },
+                ) if *binding == *next_binding => {
+                    *lines = lines.saturating_add(*next);
+                    return Ok(());
+                }
+                (
+                    SessionWork::ScrollTo { binding, offset },
+                    SessionWork::ScrollTo {
+                        binding: next_binding,
+                        offset: next,
+                    },
+                ) if *binding == *next_binding => {
+                    *offset = *next;
+                    return Ok(());
+                }
+                (
+                    SessionWork::SelectionScroll {
+                        binding,
+                        offset,
+                        gesture_id,
+                        request_id,
+                    },
+                    SessionWork::SelectionScroll {
+                        binding: next_binding,
+                        offset: next_offset,
+                        gesture_id: next_gesture_id,
+                        request_id: next_request_id,
+                    },
+                ) if *binding == *next_binding && *gesture_id == *next_gesture_id => {
+                    *offset = *next_offset;
+                    *request_id = *next_request_id;
+                    return Ok(());
+                }
+                (
+                    SessionWork::Resize { binding, size },
+                    SessionWork::Resize {
+                        binding: next_binding,
+                        size: next,
+                    },
+                ) if *binding == *next_binding => {
+                    *size = *next;
+                    return Ok(());
+                }
+                (
+                    SessionWork::HistoryResize { binding, size },
+                    SessionWork::HistoryResize {
+                        binding: next_binding,
+                        size: next,
+                    },
+                ) if *binding == *next_binding => {
+                    *size = *next;
+                    return Ok(());
+                }
+                _ => {}
+            }
+        }
+        let input_bytes = work_input_size(&work);
+        if lane.pending.len() >= self.limits.per_session_commands
+            || self.queued_commands >= self.limits.total_commands
+            || self.queued_input_bytes.saturating_add(input_bytes) > self.limits.total_input_bytes
+        {
+            if lane.pending.is_empty() && !lane.in_flight {
+                self.lanes.remove(&session_id);
+            }
+            return Err(SessionQueueError::QueueFull);
+        }
+        lane.pending.push_back(work);
+        self.queued_commands = self.queued_commands.saturating_add(1);
+        self.queued_input_bytes = self.queued_input_bytes.saturating_add(input_bytes);
+        self.schedule_if_ready(&session_id);
+        Ok(())
+    }
+
+    fn schedule_if_ready(&mut self, session_id: &SessionId) {
+        let Some(lane) = self.lanes.get_mut(session_id) else {
+            return;
+        };
+        if !lane.in_flight && !lane.scheduled && !lane.pending.is_empty() {
+            lane.scheduled = true;
+            self.ready_set.insert(session_id.clone());
+            self.ready.push_back(session_id.clone());
+        }
+    }
+}
+
+impl SessionLane {
+    fn new() -> Self {
+        Self {
+            pending: VecDeque::new(),
+            scheduled: false,
+            in_flight: false,
+            in_flight_history_resize_size: None,
+            plain_text_dispatch: None,
+        }
+    }
+}
+
+fn input_size(event: &TerminalInputEvent) -> usize {
+    match event {
+        TerminalInputEvent::Text(text) | TerminalInputEvent::Paste(text) => text.len(),
+        TerminalInputEvent::KeyWithText { text, .. } => text.len().saturating_add(32),
+        TerminalInputEvent::Key(_)
+        | TerminalInputEvent::Mouse(_)
+        | TerminalInputEvent::Wheel { .. }
+        | TerminalInputEvent::Focus(_) => 32,
+    }
+}
+
+fn is_wheel_input(event: &TerminalInputEvent) -> bool {
+    match event {
+        TerminalInputEvent::Wheel { event, .. } => match event {
+            dustterm_terminal::input::WheelInput::Mouse(mouse) => {
+                mouse.action == dustterm_terminal::input::TerminalMouseAction::Scroll
+                    && matches!(
+                        mouse.button,
+                        dustterm_terminal::input::TerminalMouseButton::WheelUp
+                            | dustterm_terminal::input::TerminalMouseButton::WheelDown
+                            | dustterm_terminal::input::TerminalMouseButton::WheelLeft
+                            | dustterm_terminal::input::TerminalMouseButton::WheelRight
+                    )
+            }
+            dustterm_terminal::input::WheelInput::Alternate(key) => matches!(
+                key,
+                dustterm_terminal::input::TerminalKey::Up
+                    | dustterm_terminal::input::TerminalKey::Down
+            ),
+        },
+        TerminalInputEvent::Mouse(_)
+        | TerminalInputEvent::Key(_)
+        | TerminalInputEvent::KeyWithText { .. }
+        | TerminalInputEvent::Text(_)
+        | TerminalInputEvent::Paste(_)
+        | TerminalInputEvent::Focus(_) => false,
+    }
+}
+
+fn wheel_events_are_compatible(
+    previous: Option<&TerminalInputEvent>,
+    next: &TerminalInputEvent,
+) -> bool {
+    matches!(
+        (previous, next),
+        (
+            Some(TerminalInputEvent::Wheel {
+                event: dustterm_terminal::input::WheelInput::Mouse(_),
+                ..
+            }),
+            TerminalInputEvent::Wheel {
+                event: dustterm_terminal::input::WheelInput::Mouse(_),
+                ..
+            }
+        ) | (
+            Some(TerminalInputEvent::Wheel {
+                event: dustterm_terminal::input::WheelInput::Alternate(_),
+                ..
+            }),
+            TerminalInputEvent::Wheel {
+                event: dustterm_terminal::input::WheelInput::Alternate(_),
+                ..
+            }
+        )
+    )
+}
+
+fn batch_input_size(events: &[TerminalInputEvent]) -> usize {
+    events.iter().map(input_size).sum()
+}
+
+fn work_input_size(work: &SessionWork) -> usize {
+    match work {
+        SessionWork::Input { event, .. } => input_size(event),
+        SessionWork::UiInput(work) => input_size(&work.request.event),
+        SessionWork::WheelInputBatch(batch) => batch_input_size(&batch.events),
+        SessionWork::Scroll { .. }
+        | SessionWork::ScrollTo { .. }
+        | SessionWork::SelectionScroll { .. }
+        | SessionWork::Resize { .. }
+        | SessionWork::HistoryResize { .. } => 0,
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) struct SnapshotRequestToken {
+    generation: u64,
+}
+
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub(super) struct SnapshotRequestGate {
+    generation: u64,
+    accepted_revision: Option<u64>,
+}
+
+impl SnapshotRequestGate {
+    pub fn begin(
+        &mut self,
+    ) -> (
+        SnapshotRequestToken,
+        dustterm_terminal::snapshot::RenderSnapshotRequest,
+    ) {
+        self.generation = self.generation.wrapping_add(1);
+        let token = SnapshotRequestToken {
+            generation: self.generation,
+        };
+        (
+            token,
+            dustterm_terminal::snapshot::RenderSnapshotRequest {
+                since_revision: self.accepted_revision,
+            },
+        )
+    }
+
+    pub fn accept(&mut self, token: SnapshotRequestToken, revision: u64) -> bool {
+        if token.generation != self.generation
+            || self
+                .accepted_revision
+                .is_some_and(|current| revision < current)
+        {
+            return false;
+        }
+        self.accepted_revision = Some(revision);
+        true
+    }
+
+    pub fn invalidate(&mut self) {
+        self.generation = self.generation.wrapping_add(1);
+    }
+
+    pub fn reset_for_session_change(&mut self) {
+        self.invalidate();
+        self.accepted_revision = None;
+    }
+
+    pub fn has_accepted_snapshot(&self) -> bool {
+        self.accepted_revision.is_some()
+    }
+}
+
+#[cfg(test)]
+#[path = "../../tests/unit/root_session_queue.rs"]
+mod tests;

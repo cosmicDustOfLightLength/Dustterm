@@ -1,0 +1,2 @@
+// GPUI takes the window icon from resource 1 of this program.
+1 ICON "../../resources/icons/icon.ico"

@@ -1,0 +1,22 @@
+schema_version=1
+id="snippet.builtin.core.system_errors"
+catalog_version="1.0.0"
+pack="core"
+category="logs"
+sort_order=110
+title="System error log"
+description="Show the last 100 error log entries since boot"
+template="journalctl -b -p err -n 100 --no-pager"
+command_spec="journalctl"
+scope="ssh"
+platforms=["linux"]
+shells=["bash","zsh"]
+capabilities=["journalctl"]
+tags=["logs","system"]
+risk="inspect"
+duration="instant"
+default_action="insert"
+owner="dustterm"
+tested_version="systemd 257"
+updated_at="2026-07-13"
+source={name="journalctl manual",url="https://www.freedesktop.org/software/systemd/man/latest/journalctl.html"}

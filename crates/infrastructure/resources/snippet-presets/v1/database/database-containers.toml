@@ -1,0 +1,22 @@
+schema_version=1
+id="snippet.builtin.database.database_containers"
+catalog_version="1.0.0"
+pack="database"
+category="containers"
+sort_order=100
+title="Database containers"
+description="Show running containers based on common database images"
+template="docker ps --filter ancestor=postgres --filter ancestor=mysql --filter ancestor=redis --filter ancestor=mongo"
+command_spec="docker"
+scope="any"
+platforms=["linux","macos","windows"]
+shells=["bash","zsh","fish","power_shell","cmd"]
+capabilities=["docker"]
+tags=["database","containers"]
+risk="inspect"
+duration="instant"
+default_action="insert"
+owner="dustterm"
+tested_version="Docker 28"
+updated_at="2026-07-13"
+source={name="docker ps filters",url="https://docs.docker.com/reference/cli/docker/container/ls/#filtering"}
