@@ -8,12 +8,12 @@ use dustterm_application::{
         management::{HostGroup, HostManagementService, ManagedHost},
         serial_port_hosts::{
             compare_serial_port_names, serial_port_description, serial_port_host_id,
-            serial_port_name,
+            serial_port_is_connected, serial_port_name,
         },
     },
     preferences::settings::SerialPortSettings,
 };
-use dustterm_domain::identity::HostId;
+use dustterm_domain::{connections::RemoteProtocol, identity::HostId};
 use gpui_kit::{
     Context, Entity,
     component::menu::{PopupMenu, PopupMenuItem},
@@ -42,6 +42,14 @@ impl SerialPortGroup {
 
     pub(super) fn hosts(&self) -> &[ManagedHost] {
         &self.hosts
+    }
+
+    /// Whether the device of a serial host is in the system now.
+    pub(super) fn is_connected(&self, host: &ManagedHost) -> bool {
+        host.serial
+            .as_ref()
+            .and_then(|serial| serial.device.to_str())
+            .is_some_and(|device| serial_port_is_connected(device, &self.ports))
     }
 
     pub(super) fn filtered(&self, query: &str) -> Vec<ManagedHost> {
@@ -131,9 +139,8 @@ impl HostNavigation {
         cx.spawn(async move |this, cx| {
             loop {
                 let Ok(executor) = this.update(cx, |navigation, _| {
-                    navigation
-                        .serial_ports
-                        .visible()
+                    let saved = |host: &ManagedHost| host.protocol == RemoteProtocol::Serial;
+                    (navigation.serial_ports.visible() || navigation.rows.iter().any(saved))
                         .then(|| navigation.executor.clone())
                 }) else {
                     return;

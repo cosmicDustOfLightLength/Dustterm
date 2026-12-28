@@ -3581,6 +3581,14 @@ fn host_row(
             let device = serial.device.to_str().unwrap_or_default();
             navigation.serial_lamps.of(device)
         });
+    // The icon of a serial device tells whether it is in the system, the dot whether it is open.
+    let serial_icon_color = (protocol == RemoteProtocol::Serial).then(|| {
+        if navigation.serial_ports.is_connected(&host) {
+            theme.accent
+        } else {
+            theme.muted
+        }
+    });
     let endpoint = host_endpoint_label(&host);
     let name = host.name.clone();
     let selected = navigation.selected_host.as_ref() == Some(&host_id);
@@ -3658,6 +3666,7 @@ fn host_row(
     )
     .child(
         host_row_icon_container(selected, true, theme, metrics)
+            .when_some(serial_icon_color, |icon, color| icon.text_color(color))
             .relative()
             .child(host_icon(HostIconKind::Remote(protocol)).size(theme.metrics.icon_size))
             .child(host_dot(dot_color, selected, theme)),

@@ -94,6 +94,16 @@ pub fn serial_port_description(port: &SerialPortDescriptor) -> Option<String> {
     (!text.is_empty() && !text.chars().any(char::is_control)).then(|| text.to_owned())
 }
 
+/// Whether the device of a host is among the connected ports.
+pub fn serial_port_is_connected(device: &str, ports: &[SerialPortDescriptor]) -> bool {
+    // Windows ignores the case and also takes the long form `\\.\COM16`.
+    let plain = |name: &str| name.trim_start_matches(r"\\.\").to_lowercase();
+    let wanted = plain(device);
+    ports.iter().any(|port| plain(&port.name) == wanted)
+        // Linux links such as /dev/serial/by-id are not listed.
+        || (device.starts_with('/') && std::path::Path::new(device).exists())
+}
+
 /// `COM3` before `COM16`.
 pub fn compare_serial_port_names(left: &str, right: &str) -> std::cmp::Ordering {
     let split = |name: &str| {
@@ -154,6 +164,23 @@ mod tests {
         assert_eq!(serial_port_description(&port).as_deref(), Some("wch.cn"));
         port.manufacturer = None;
         assert_eq!(serial_port_description(&port), None);
+    }
+
+    #[test]
+    fn a_saved_device_is_found_among_connected_ports() {
+        let ports = [SerialPortDescriptor {
+            name: "COM16".to_owned(),
+            manufacturer: None,
+            product: None,
+            vendor_id: None,
+            product_id: None,
+        }];
+        for device in ["COM16", "com16", r"\\.\COM16"] {
+            assert!(serial_port_is_connected(device, &ports), "{device}");
+        }
+        for device in ["COM1", "COM160", "/dev/no-such-port"] {
+            assert!(!serial_port_is_connected(device, &ports), "{device}");
+        }
     }
 
     #[test]

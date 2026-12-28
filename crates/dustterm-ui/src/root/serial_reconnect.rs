@@ -2,7 +2,6 @@
 
 use std::{
     collections::{HashMap, HashSet},
-    path::Path,
     time::Duration,
 };
 
@@ -10,7 +9,9 @@ use dustterm_domain::{
     identity::{PaneId, TabId},
     sessions::SessionTarget,
 };
-use dustterm_application::workspace::WorkspaceTargetRef;
+use dustterm_application::{
+    connections::serial_port_hosts::serial_port_is_connected, workspace::WorkspaceTargetRef,
+};
 use gpui_kit::{App, Context, Window};
 
 use super::{RootView, workspace_runtime::RuntimePanePhase};
@@ -82,11 +83,7 @@ impl RootView {
                     continue;
                 };
                 let _ = this.update_in(cx, |root, window, cx| {
-                    let present = |device: &str| {
-                        ports.iter().any(|port| port.name == device)
-                            // Linux links such as /dev/serial/by-id are not listed.
-                            || (device.starts_with('/') && Path::new(device).exists())
-                    };
+                    let present = |device: &str| serial_port_is_connected(device, &ports);
                     root.reconnect_serial_ports(present, window, cx);
                 });
             }

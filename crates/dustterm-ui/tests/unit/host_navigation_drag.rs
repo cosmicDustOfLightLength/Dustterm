@@ -1607,10 +1607,13 @@ fn connected_serial_ports_make_their_own_group(app: &mut TestAppContext) {
         ConfigurationMode::ReadWrite,
     );
     let com16 = serial_port_host_id("COM16").unwrap();
+    let mut saved_port = remote("saved-port", None);
+    saved_port.serial = Some(dustterm_domain::sessions::SerialSessionTarget::new("com3".into()));
     visual.update(|_, app| {
         navigation.update(app, |navigation, cx| {
             navigation.set_connected_ports(vec![port("COM16"), port("COM3")], cx);
             assert!(navigation.host(&com16).is_none(), "off by default");
+            assert!(navigation.serial_ports.is_connected(&saved_port));
 
             let mut settings = SerialPortSettings {
                 show_group: true,
@@ -1662,6 +1665,9 @@ fn connected_serial_ports_make_their_own_group(app: &mut TestAppContext) {
             navigation.set_connected_ports(vec![port("COM3")], cx);
             assert!(navigation.host(&com16).is_none());
             assert_eq!(navigation.selected_host, None);
+            assert!(navigation.serial_ports.is_connected(&saved_port));
+            navigation.set_connected_ports(Vec::new(), cx);
+            assert!(!navigation.serial_ports.is_connected(&saved_port));
             assert_eq!(navigation.display_name_for(&com16).as_deref(), Some("COM16"));
         });
     });
