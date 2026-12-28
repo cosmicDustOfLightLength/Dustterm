@@ -49,6 +49,7 @@ pub(super) struct WorkspacePaneProjection {
     pub split_enabled: bool,
     pub session_action: Option<SessionActionProjection>,
     pub session_disconnected: bool,
+    pub clear_shortcut: Option<String>,
     pub broadcast: PaneBroadcastProjection,
     pub recording: PaneRecordingProjection,
 }
@@ -217,6 +218,7 @@ impl WorkspaceRender {
                         broadcast: projection.broadcast,
                         recording: projection.recording,
                         session_disconnected: projection.session_disconnected,
+                        clear_shortcut: projection.clear_shortcut.clone(),
                         candidate_failed: pane_surface_state(&projection)
                             == PaneSurfaceState::Failed,
                     },
@@ -228,6 +230,7 @@ impl WorkspaceRender {
                         broadcast: PaneBroadcastProjection::default(),
                         recording: PaneRecordingProjection::default(),
                         session_disconnected: false,
+                        clear_shortcut: None,
                         candidate_failed: false,
                     },
                 },

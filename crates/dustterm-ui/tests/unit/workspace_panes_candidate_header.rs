@@ -34,6 +34,7 @@ fn pane_header(pane: &PaneId) -> PaneHeaderProjection {
         broadcast: PaneBroadcastProjection::default(),
         recording: Default::default(),
         session_disconnected: false,
+        clear_shortcut: None,
         candidate_failed: false,
     }
 }
@@ -205,6 +206,7 @@ fn recording_button_renders_and_toggles_across_states(app: &mut TestAppContext) 
                     broadcast: PaneBroadcastProjection::default(),
                     recording: *recording_for_header.borrow(),
                     session_disconnected: false,
+                    clear_shortcut: None,
                     candidate_failed: false,
                 },
             )

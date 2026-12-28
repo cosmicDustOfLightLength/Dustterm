@@ -96,13 +96,13 @@ fn merge_runtime_defaults_fills_missing_builtin_shortcuts_for_legacy_settings() 
             KeybindingPlatform::Windows,
             "ctrl-shift-p",
             "ctrl-shift-r",
-            "ctrl-shift-k",
+            "ctrl-x",
         ),
         (
             KeybindingPlatform::Linux,
             "ctrl-shift-p",
             "ctrl-shift-r",
-            "ctrl-shift-k",
+            "ctrl-x",
         ),
         (
             KeybindingPlatform::Mac,
@@ -412,7 +412,7 @@ fn effective_runtime_shortcuts_matches_merged_defaults_disables_and_rebinds() {
     assert_eq!(
         win.get(&KeybindingAction::TerminalClearScrollback)
             .map(String::as_str),
-        Some("Ctrl+Shift+K")
+        Some("Ctrl+X")
     );
     assert_eq!(win.get(&KeybindingAction::TerminalToggleSessionLog), None);
     assert_eq!(

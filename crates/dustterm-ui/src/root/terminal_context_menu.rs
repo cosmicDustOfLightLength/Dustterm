@@ -46,6 +46,15 @@ enum TerminalContextMenuOutcome {
     InputRejected,
 }
 
+/// The action with its current shortcut, such as "Clear terminal and scrollback [Ctrl+X]".
+pub(crate) fn clear_terminal_label(shortcut: Option<&str>) -> gpui_kit::SharedString {
+    let label = crate::locale::text("Clear terminal and scrollback");
+    match shortcut {
+        Some(shortcut) => format!("{label} [{shortcut}]").into(),
+        None => label,
+    }
+}
+
 pub(crate) fn build_terminal_context_menu(
     mut menu: PopupMenu,
     root: Entity<RootView>,
@@ -53,7 +62,7 @@ pub(crate) fn build_terminal_context_menu(
     tools: Entity<TerminalToolsView>,
     binding: UiSessionBinding,
     has_selection: bool,
-    _cx: &mut Context<PopupMenu>,
+    cx: &mut Context<PopupMenu>,
 ) -> PopupMenu {
     if has_selection {
         menu = menu
@@ -104,7 +113,7 @@ pub(crate) fn build_terminal_context_menu(
         TerminalContextMenuAction::Search,
     ));
     menu = menu.separator().item(context_menu_item(
-        crate::locale::text("Clear terminal and scrollback"),
+        clear_terminal_label(root.read(cx).clear_terminal_shortcut.as_deref()),
         root.clone(),
         input_handler.clone(),
         tools.clone(),

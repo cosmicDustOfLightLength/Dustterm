@@ -21,6 +21,8 @@ struct SettingsDocument {
     appearance: AppearanceSettings,
     terminal: TerminalSettings,
     keybindings: Vec<KeybindingPreference>,
+    /// Raised when a default shortcut changes, so that saved defaults change only once.
+    keybinding_defaults: u32,
     desktop_notifications: DesktopNotificationSettings,
     sftp: SftpPerformanceSettings,
     serial_ports: SerialPortSettings,
@@ -71,6 +73,7 @@ impl SettingsDocument {
             },
             terminal: settings.terminal,
             keybindings: settings.keybindings,
+            keybinding_defaults: 1,
             desktop_notifications: settings.desktop_notifications,
             sftp: settings.sftp,
             serial_ports: settings.serial_ports,
@@ -113,9 +116,83 @@ pub(super) fn decode_settings(source: &str) -> Result<SettingsSnapshot, toml::de
                 && (terminal.contains_key("lightColorScheme")
                     || terminal.contains_key("darkColorScheme"))
         });
+    let old_keybindings = document.get("keybindingDefaults").is_none();
     let mut settings = document.try_into::<SettingsDocument>()?.into_snapshot();
+    if old_keybindings {
+        replace_old_clear_shortcut(&mut settings.keybindings);
+    }
     settings.terminal.legacy_color_scheme_missing = legacy_color_scheme_missing;
     Ok(settings)
+}
+
+/// Clearing the terminal was Ctrl+Shift+K, and every settings file lists all shortcuts. A shortcut
+/// that the user chose stays, and so does the old one when Ctrl+X already does something else.
+fn replace_old_clear_shortcut(keybindings: &mut [KeybindingPreference]) {
+    const ACTION: &str = "terminal.clearScrollback";
+    const OLD: &str = "Ctrl+Shift+K";
+    const NEW: &str = "Ctrl+X";
+    let taken = keybindings.iter().any(|preference| {
+        [Some(&preference.binding), Some(&preference.windows_binding), preference.linux_binding.as_ref()]
+            .into_iter()
+            .flatten()
+            .any(|binding| binding.eq_ignore_ascii_case(NEW))
+    });
+    if taken {
+        return;
+    }
+    if let Some(preference) = keybindings.iter_mut().find(|preference| {
+        preference.action == ACTION
+            && preference.binding == OLD
+            && preference.windows_binding == OLD
+            && preference.linux_binding.is_none()
+    }) {
+        preference.binding = NEW.to_owned();
+        preference.windows_binding = NEW.to_owned();
+    }
+}
+
+#[cfg(test)]
+mod keybinding_tests {
+    use super::*;
+
+    fn clear_shortcut(source: &str) -> String {
+        let settings = decode_settings(source).unwrap();
+        let mut all = settings.keybindings.into_iter();
+        let found = all.find(|preference| preference.action == "terminal.clearScrollback");
+        found.unwrap().windows_binding
+    }
+
+    fn saved(edit: impl Fn(&mut KeybindingPreference)) -> String {
+        let mut settings = SettingsSnapshot::default();
+        settings.keybindings.iter_mut().for_each(edit);
+        patch_settings_document(None, &settings).unwrap()
+    }
+
+    fn set(preference: &mut KeybindingPreference, action: &str, binding: &str) {
+        if preference.action == action {
+            preference.binding = binding.to_owned();
+            preference.windows_binding = binding.to_owned();
+        }
+    }
+
+    #[test]
+    fn the_old_default_changes_once_and_own_choices_stay() {
+        let old = saved(|row| set(row, "terminal.clearScrollback", "Ctrl+Shift+K"));
+        // Chosen again after the change: it stays.
+        assert_eq!(clear_shortcut(&old), "Ctrl+Shift+K");
+        let unmarked = |source: &str| source.replace("keybindingDefaults = 1", "");
+        assert_ne!(unmarked(&old), old);
+        assert_eq!(clear_shortcut(&unmarked(&old)), "Ctrl+X");
+
+        let own = saved(|row| set(row, "terminal.clearScrollback", "Ctrl+Alt+K"));
+        assert_eq!(clear_shortcut(&unmarked(&own)), "Ctrl+Alt+K");
+
+        let taken = saved(|row| {
+            set(row, "terminal.clearScrollback", "Ctrl+Shift+K");
+            set(row, "terminal.search", "Ctrl+X");
+        });
+        assert_eq!(clear_shortcut(&unmarked(&taken)), "Ctrl+Shift+K");
+    }
 }
 
 pub(super) fn patch_settings_document(

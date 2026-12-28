@@ -606,6 +606,8 @@ pub struct RootView {
     serial_toolbars: HashMap<SessionId, serial_toolbar::BoundSerialToolbar>,
     serial_requests: serial_toolbar::SerialRequests,
     serial_reconnects: serial_reconnect::SerialReconnects,
+    /// Shown in menus next to the action.
+    pub(crate) clear_terminal_shortcut: Option<String>,
     keyword_triggers: keyword_triggers::KeywordTriggerRuntime,
     pending_ssh_drop: Option<ssh_file_drop::PendingSshDrop>,
     host_key_generation: u64,
@@ -1564,6 +1566,7 @@ impl RootView {
                     split_enabled: self.workspace_pane_can_split(&pane_id),
                     session_action: self.session_action_projection(&pane_id),
                     session_disconnected: self.pane_session_disconnected(&pane_id),
+                    clear_shortcut: self.clear_terminal_shortcut.clone(),
                     broadcast: runtime
                         .map(|runtime| {
                             self.workspace_broadcast_header_projection(
@@ -3715,6 +3718,7 @@ impl RootView {
             copy_mode: None,
             serial_toolbars: HashMap::new(),
             serial_reconnects: Default::default(),
+            clear_terminal_shortcut: None,
             serial_requests: Default::default(),
             keyword_triggers: keyword_triggers::KeywordTriggerRuntime::default(),
             pending_ssh_drop: None,
@@ -4194,6 +4198,11 @@ impl RootView {
             crate::keybindings::KeybindingPlatform::current(),
         );
         self.keybinding_runtime.update(&runtime_keybindings);
+        self.clear_terminal_shortcut = crate::keybindings::effective_action_shortcut(
+            &settings.keybindings,
+            crate::keybindings::KeybindingAction::TerminalClearScrollback,
+            crate::keybindings::KeybindingPlatform::current(),
+        );
         if let Some(commands) = self.services.commands.as_ref() {
             commands.update_suggestion_settings(&suggestion_settings);
         }

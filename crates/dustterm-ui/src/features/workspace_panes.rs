@@ -69,6 +69,7 @@ pub(crate) struct PaneHeaderProjection {
     pub(crate) recording: PaneRecordingProjection,
     pub(crate) session_disconnected: bool,
     pub(crate) candidate_failed: bool,
+    pub(crate) clear_shortcut: Option<String>,
 }
 
 #[derive(Clone)]
@@ -736,6 +737,7 @@ impl WorkspacePanes {
                 preview_locked,
                 reconnect_enabled,
                 recording.available,
+                header_projection.clear_shortcut,
                 cx,
             ));
         }
@@ -1115,6 +1117,7 @@ fn pane_more_actions_button(
     preview_locked: bool,
     reconnect_enabled: bool,
     recording_available: bool,
+    clear_shortcut: Option<String>,
     cx: &mut Context<WorkspacePanes>,
 ) -> impl IntoElement {
     let label = crate::locale::text("More terminal actions");
@@ -1150,8 +1153,13 @@ fn pane_more_actions_button(
                     let pane_id = menu_pane_id.clone();
                     let action = entry.action;
                     let enabled = entry.enabled;
-                    let mut item =
-                        PopupMenuItem::new(crate::locale::text(entry.en_label)).disabled(!enabled);
+                    let clears = PaneMoreAction::Keybinding(KeybindingAction::TerminalClearScrollback);
+                    let label = if action == clears {
+                        crate::root::terminal_context_menu::clear_terminal_label(clear_shortcut.as_deref())
+                    } else {
+                        crate::locale::text(entry.en_label)
+                    };
+                    let mut item = PopupMenuItem::new(label).disabled(!enabled);
                     if enabled {
                         item = item.on_click(move |_, _, app| {
                             let _ = panes_weak.update(app, |_, cx| {

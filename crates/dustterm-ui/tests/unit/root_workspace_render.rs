@@ -63,6 +63,7 @@ fn projection(pane_id: PaneId, session_id: SessionId) -> WorkspacePaneProjection
         split_enabled: true,
         session_action: None,
         session_disconnected: false,
+        clear_shortcut: None,
         broadcast: Default::default(),
         recording: Default::default(),
     }
