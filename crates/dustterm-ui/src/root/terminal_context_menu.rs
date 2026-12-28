@@ -46,7 +46,7 @@ enum TerminalContextMenuOutcome {
     InputRejected,
 }
 
-/// The action with its current shortcut, such as "Clear terminal and scrollback [Ctrl+X]".
+/// The action with its current shortcut, such as "Clear terminal and scrollback [Ctrl+Shift+X]".
 pub(crate) fn clear_terminal_label(shortcut: Option<&str>) -> gpui_kit::SharedString {
     let label = crate::locale::text("Clear terminal and scrollback");
     match shortcut {
@@ -129,6 +129,13 @@ pub(crate) fn build_terminal_context_menu(
             binding.clone(),
             TerminalContextMenuAction::ClearScreen,
         ));
+    }
+    let serial_port = match &binding.owner {
+        SessionOwner::Ui { pane_id, .. } => root.read(cx).pane_is_serial_port(pane_id),
+        SessionOwner::Service { .. } => false,
+    };
+    if serial_port {
+        return menu;
     }
     menu = menu.separator();
     for (action, en) in terminal_split_menu_actions() {

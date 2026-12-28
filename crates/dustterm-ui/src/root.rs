@@ -1564,6 +1564,7 @@ impl RootView {
                         &pane_id,
                     ),
                     split_enabled: self.workspace_pane_can_split(&pane_id),
+                    serial_port: self.pane_is_serial_port(&pane_id),
                     session_action: self.session_action_projection(&pane_id),
                     session_disconnected: self.pane_session_disconnected(&pane_id),
                     clear_shortcut: self.clear_terminal_shortcut.clone(),
@@ -1583,6 +1584,17 @@ impl RootView {
                 }
             })
             .collect()
+    }
+
+    /// Only one terminal can have a serial port open, so its pane is never split.
+    pub(super) fn pane_is_serial_port(&self, pane_id: &PaneId) -> bool {
+        self.workspace_runtime.pane(pane_id).is_some_and(|pane| {
+            matches!(pane.target, Some(SessionTarget::Serial(_)))
+                || matches!(
+                    pane.persisted.target,
+                    Some(WorkspaceTargetRef::Serial { .. })
+                )
+        })
     }
 
     fn workspace_pane_can_split(&self, pane_id: &PaneId) -> bool {
@@ -3054,6 +3066,15 @@ impl RootView {
                     ) {
                         return;
                     }
+                }
+                if let WorkspacePaneEvent::Split { pane_id, .. } = &event
+                    && self.pane_is_serial_port(pane_id)
+                {
+                    self.status = Some(crate::locale::text(
+                        "A serial port can be open in one pane only, so it cannot be split.",
+                    ));
+                    cx.notify();
+                    return;
                 }
                 if let WorkspacePaneEvent::Split { pane_id, .. } = &event
                     && !self.workspace_pane_can_split(pane_id)

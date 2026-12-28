@@ -73,7 +73,7 @@ impl SettingsDocument {
             },
             terminal: settings.terminal,
             keybindings: settings.keybindings,
-            keybinding_defaults: 1,
+            keybinding_defaults: 2,
             desktop_notifications: settings.desktop_notifications,
             sftp: settings.sftp,
             serial_ports: settings.serial_ports,
@@ -116,21 +116,25 @@ pub(super) fn decode_settings(source: &str) -> Result<SettingsSnapshot, toml::de
                 && (terminal.contains_key("lightColorScheme")
                     || terminal.contains_key("darkColorScheme"))
         });
-    let old_keybindings = document.get("keybindingDefaults").is_none();
+    let keybinding_defaults = document
+        .get("keybindingDefaults")
+        .and_then(toml::Value::as_integer)
+        .unwrap_or(0);
     let mut settings = document.try_into::<SettingsDocument>()?.into_snapshot();
-    if old_keybindings {
-        replace_old_clear_shortcut(&mut settings.keybindings);
+    match keybinding_defaults {
+        0 => replace_old_clear_shortcut(&mut settings.keybindings, "Ctrl+Shift+K"),
+        1 => replace_old_clear_shortcut(&mut settings.keybindings, "Ctrl+X"),
+        _ => {}
     }
     settings.terminal.legacy_color_scheme_missing = legacy_color_scheme_missing;
     Ok(settings)
 }
 
-/// Clearing the terminal was Ctrl+Shift+K, and every settings file lists all shortcuts. A shortcut
-/// that the user chose stays, and so does the old one when Ctrl+X already does something else.
-fn replace_old_clear_shortcut(keybindings: &mut [KeybindingPreference]) {
+/// Every settings file lists all shortcuts, so a new default has to replace the old one there. A
+/// shortcut that the user chose stays, and so does the old one when the new one is already taken.
+fn replace_old_clear_shortcut(keybindings: &mut [KeybindingPreference], old: &str) {
     const ACTION: &str = "terminal.clearScrollback";
-    const OLD: &str = "Ctrl+Shift+K";
-    const NEW: &str = "Ctrl+X";
+    const NEW: &str = "Ctrl+Shift+X";
     let taken = keybindings.iter().any(|preference| {
         [Some(&preference.binding), Some(&preference.windows_binding), preference.linux_binding.as_ref()]
             .into_iter()
@@ -142,8 +146,8 @@ fn replace_old_clear_shortcut(keybindings: &mut [KeybindingPreference]) {
     }
     if let Some(preference) = keybindings.iter_mut().find(|preference| {
         preference.action == ACTION
-            && preference.binding == OLD
-            && preference.windows_binding == OLD
+            && preference.binding == old
+            && preference.windows_binding == old
             && preference.linux_binding.is_none()
     }) {
         preference.binding = NEW.to_owned();
@@ -180,16 +184,20 @@ mod keybinding_tests {
         let old = saved(|row| set(row, "terminal.clearScrollback", "Ctrl+Shift+K"));
         // Chosen again after the change: it stays.
         assert_eq!(clear_shortcut(&old), "Ctrl+Shift+K");
-        let unmarked = |source: &str| source.replace("keybindingDefaults = 1", "");
+        let unmarked = |source: &str| source.replace("keybindingDefaults = 2", "");
         assert_ne!(unmarked(&old), old);
-        assert_eq!(clear_shortcut(&unmarked(&old)), "Ctrl+X");
+        assert_eq!(clear_shortcut(&unmarked(&old)), "Ctrl+Shift+X");
+
+        let second = saved(|row| set(row, "terminal.clearScrollback", "Ctrl+X"));
+        let second = second.replace("keybindingDefaults = 2", "keybindingDefaults = 1");
+        assert_eq!(clear_shortcut(&second), "Ctrl+Shift+X");
 
         let own = saved(|row| set(row, "terminal.clearScrollback", "Ctrl+Alt+K"));
         assert_eq!(clear_shortcut(&unmarked(&own)), "Ctrl+Alt+K");
 
         let taken = saved(|row| {
             set(row, "terminal.clearScrollback", "Ctrl+Shift+K");
-            set(row, "terminal.search", "Ctrl+X");
+            set(row, "terminal.search", "Ctrl+Shift+X");
         });
         assert_eq!(clear_shortcut(&unmarked(&taken)), "Ctrl+Shift+K");
     }

@@ -180,6 +180,12 @@ impl Render for SerialDebugToolbar {
                 self.options.local_echo,
                 2,
             ),
+            (
+                "serial-line-feeds",
+                crate::locale::text("LF = new line"),
+                !self.options.raw_line_feeds,
+                3,
+            ),
         ];
         div()
             .id("serial-debug-toolbar")
@@ -236,7 +242,8 @@ impl Render for SerialDebugToolbar {
                         match field {
                             0 => next.hex_view = !next.hex_view,
                             1 => next.show_timestamps = !next.show_timestamps,
-                            _ => next.local_echo = !next.local_echo,
+                            2 => next.local_echo = !next.local_echo,
+                            _ => next.raw_line_feeds = !next.raw_line_feeds,
                         }
                         cx.emit(SerialToolbarEvent::UpdateDisplayOptions(next));
                     }))

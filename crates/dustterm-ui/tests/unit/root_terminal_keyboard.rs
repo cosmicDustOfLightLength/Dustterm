@@ -6,7 +6,7 @@ use dustterm_terminal::input::InputModifiers;
 use super::ctrl_insert_override_wins;
 use super::{
     KeyPhase, TerminalClipboardAction, TerminalInputEvent, TerminalKey, TerminalKeyEvent,
-    TerminalModes, TerminalViewportScroll, belongs_to_program, consumed_terminal_shortcut_repeat, encode_input,
+    TerminalModes, TerminalViewportScroll, consumed_terminal_shortcut_repeat, encode_input,
     platform_preferred_terminal_text, resolve_ctrl_insert_override, resolve_terminal_shortcut,
     terminal_clipboard_action_for_platform, terminal_clipboard_shortcut, terminal_key,
     terminal_key_down_event, terminal_key_input, terminal_key_release_input,
@@ -1160,23 +1160,4 @@ fn transient_disconnect_status_matcher_only_clears_disconnect_notices() {
 fn backtab_key_name_maps_to_terminal_backtab() {
     assert_eq!(super::terminal_key("backtab"), Some(TerminalKey::BackTab));
     assert_eq!(super::terminal_key("BackTab"), Some(TerminalKey::BackTab));
-}
-
-#[test]
-fn a_full_screen_program_gets_ctrl_x_but_not_a_combined_shortcut() {
-    let press = |keys: &'static str| KeyDownEvent {
-        keystroke: Keystroke::parse(keys).unwrap(),
-        is_held: false,
-        prefer_character_input: false,
-    };
-    let clear = super::keybindings::KeybindingDispatch::Action(
-        crate::keybindings::KeybindingAction::TerminalClearScrollback,
-    );
-    let search = super::keybindings::KeybindingDispatch::Action(
-        crate::keybindings::KeybindingAction::TerminalSearch,
-    );
-    assert!(belongs_to_program(&clear, &press("ctrl-x")));
-    assert!(!belongs_to_program(&clear, &press("ctrl-shift-k")));
-    assert!(!belongs_to_program(&clear, &press("ctrl-f9")));
-    assert!(!belongs_to_program(&search, &press("ctrl-f")));
 }

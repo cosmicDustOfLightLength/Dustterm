@@ -84,6 +84,7 @@ A required field or the layout is invalid	Wymagane pole lub układ jest nieprawi
 A saved host's protocol is fixed. Edit its connection fields under the original protocol.	Protokołu zapisanego hosta nie można zmienić. Edytuj pola połączenia w ramach pierwotnego protokołu.
 A search result could not be located. Change the query and try again.	Nie udało się odnaleźć wyniku wyszukiwania. Zmień zapytanie i spróbuj ponownie.
 A serial connection needs complete serial parameters	Połączenie szeregowe wymaga pełnych parametrów
+A serial port can be open in one pane only, so it cannot be split.	Port szeregowy może być otwarty tylko w jednym panelu, więc nie można go podzielić.
 A serial port can be open in one tab only.	Port szeregowy może być otwarty tylko w jednej karcie.
 A session for this host failed to open	Nie udało się otworzyć sesji dla tego hosta
 A shell key binding is already in use and was preserved. Check it and reconnect.	Skrót klawiszowy powłoki jest już zajęty i został zachowany. Sprawdź go i połącz ponownie.
@@ -141,7 +142,7 @@ Added {added} preset rules.	Dodane gotowe reguły: {}.
 Added {added} preset rules. The global switch is off; enable it to apply them.	Dodane gotowe reguły: {}. Główny przełącznik jest wyłączony; włącz go, aby działały.
 Added {queued} transfers; {error}	Dodane przesyłania: {}; {}
 Address	Adres
-Adds the group Serial ports to the host list. Ports appear and disappear by themselves; double-click one to connect.	Dodaje do listy hostów grupę Porty szeregowe. Porty same się pojawiają i znikają; dwuklik łączy z portem.
+Adds the group Connected serial ports to the host list. Ports appear and disappear by themselves; double-click one to connect.	Dodaje do listy hostów grupę Podłączone porty szeregowe. Porty same się pojawiają i znikają; dwuklik łączy z portem.
 Adjust the current pane split boundary downward.	Przesuwa granicę podziału w dół.
 Adjust the current pane split boundary to the left.	Przesuwa granicę podziału w lewo.
 Adjust the current pane split boundary to the right.	Przesuwa granicę podziału w prawo.
@@ -621,6 +622,7 @@ Conflict	Konflikt
 Connect anyway	Połącz mimo to
 Connect timeout	Limit czasu połączenia
 Connect to a device right after plugging it in, without adding a host.	Łącz się z urządzeniem zaraz po podłączeniu, bez dodawania hosta.
+Connected serial ports	Podłączone porty szeregowe
 Connecting	Łączenie
 Connecting the terminal…	Łączenie terminala…
 Connection	Połączenie
@@ -1481,6 +1483,7 @@ Keyword pattern is required and must be at most 256 characters.	Wzorzec słowa k
 Keyword rule IDs must be non-empty and unique.	ID reguł słów kluczowych muszą być niepuste i niepowtarzalne.
 Kind	Rodzaj
 Known-hosts storage is unavailable; the connection was not resumed.	Lista znanych serwerów jest niedostępna; nie połączono.
+LF = new line	LF = nowa linia
 LINE	WIERSZ
 Last sample failed. Click refresh to retry.	Ostatni pomiar się nie udał. Kliknij odświeżanie, aby ponowić.
 Last send result	Wynik ostatniego wysłania

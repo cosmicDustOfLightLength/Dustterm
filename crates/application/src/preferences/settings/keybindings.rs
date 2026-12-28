@@ -66,8 +66,8 @@ pub(super) fn default_keybindings() -> Vec<KeybindingPreference> {
         (
             "terminal.clearScrollback",
             "Clear terminal and scrollback",
-            "Ctrl+X",
-            "Ctrl+X",
+            "Ctrl+Shift+X",
+            "Ctrl+Shift+X",
             "Cmd+K",
             KeybindingScope::Terminal,
         ),

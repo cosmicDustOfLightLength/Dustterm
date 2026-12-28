@@ -108,7 +108,7 @@ impl PreferencesPanel {
                             id: "serial-show-group",
                             label: crate::locale::text("Show connected serial ports"),
                             description: Some(crate::locale::text(
-                                "Adds the group Serial ports to the host list. Ports appear and disappear by themselves; double-click one to connect.",
+                                "Adds the group Connected serial ports to the host list. Ports appear and disappear by themselves; double-click one to connect.",
                             )),
                             checked: settings.show_group,
                             disabled: locked,

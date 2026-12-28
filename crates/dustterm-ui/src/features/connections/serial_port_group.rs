@@ -71,7 +71,7 @@ impl SerialPortGroup {
     pub(super) fn as_group() -> HostGroup {
         HostGroup {
             id: SERIAL_GROUP_ID.to_owned(),
-            name: crate::locale::text("Serial ports").to_string(),
+            name: crate::locale::text("Connected serial ports").to_string(),
             sort_order: i64::MIN,
             created_at: String::new(),
             updated_at: String::new(),

@@ -164,6 +164,9 @@ pub struct SerialDisplayOptions {
     pub show_timestamps: bool,
     pub local_echo: bool,
     pub line_ending: SerialLineEnding,
+    /// Leaves a line feed without a carriage return as it came. Otherwise it starts a new line,
+    /// because many devices end lines with it alone.
+    pub raw_line_feeds: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]

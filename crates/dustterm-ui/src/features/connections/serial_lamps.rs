@@ -10,7 +10,7 @@ use super::host_navigation::HostNavigation;
 use crate::theme::ThemeTokens;
 
 /// How long a lamp stays lit, and the pause before it can light again.
-const BLINK: Duration = Duration::from_millis(70);
+const BLINK: Duration = Duration::from_millis(30);
 /// Nothing is open, so there is nothing to show.
 const IDLE: Duration = Duration::from_millis(300);
 const AMBER: u32 = 0xffb000;

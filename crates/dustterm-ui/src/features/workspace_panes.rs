@@ -63,6 +63,8 @@ pub(crate) struct PaneRecordingProjection {
 pub(crate) struct PaneHeaderProjection {
     pub(crate) title: SharedString,
     pub(crate) split_enabled: bool,
+    /// Only one terminal can have a serial port open: no buttons for splitting.
+    pub(crate) serial_port: bool,
     pub(crate) session_action: Option<PaneSessionActionProjection>,
     pub(crate) host_picker: Option<HostPickerPopoverProjection>,
     pub(crate) broadcast: PaneBroadcastProjection,
@@ -689,41 +691,45 @@ impl WorkspacePanes {
                 header_projection.session_action,
                 header_projection.session_disconnected,
                 cx,
-            ))
-            .child(split_button(
-                SplitButtonSpec {
-                    id: format!("pane-split-horizontal-after-{}", pane_id.as_str()),
-                    icon: split_button_icon(SplitDirection::Horizontal),
-                    label: crate::locale::text("Split right"),
-                    tooltip: crate::locale::text("Split right with a host selected by right-click"),
-                    pane_id: pane_id.clone(),
-                    enabled: split_enabled,
-                    disabled_reason: split_disabled_reason.clone(),
-                    primary: SplitDirectionIntent {
-                        direction: SplitDirection::Horizontal,
-                        before: false,
-                    },
-                },
-                header_projection.host_picker.clone(),
-                cx,
-            ))
-            .child(split_button(
-                SplitButtonSpec {
-                    id: format!("pane-split-vertical-after-{}", pane_id.as_str()),
-                    icon: split_button_icon(SplitDirection::Vertical),
-                    label: crate::locale::text("Split below"),
-                    tooltip: crate::locale::text("Split below with a host selected by right-click"),
-                    pane_id: pane_id.clone(),
-                    enabled: split_enabled,
-                    disabled_reason: split_disabled_reason,
-                    primary: SplitDirectionIntent {
-                        direction: SplitDirection::Vertical,
-                        before: false,
-                    },
-                },
-                header_projection.host_picker,
-                cx,
             ));
+
+        if !header_projection.serial_port {
+            header = header
+                .child(split_button(
+                    SplitButtonSpec {
+                        id: format!("pane-split-horizontal-after-{}", pane_id.as_str()),
+                        icon: split_button_icon(SplitDirection::Horizontal),
+                        label: crate::locale::text("Split right"),
+                        tooltip: crate::locale::text("Split right with a host selected by right-click"),
+                        pane_id: pane_id.clone(),
+                        enabled: split_enabled,
+                        disabled_reason: split_disabled_reason.clone(),
+                        primary: SplitDirectionIntent {
+                            direction: SplitDirection::Horizontal,
+                            before: false,
+                        },
+                    },
+                    header_projection.host_picker.clone(),
+                    cx,
+                ))
+                .child(split_button(
+                    SplitButtonSpec {
+                        id: format!("pane-split-vertical-after-{}", pane_id.as_str()),
+                        icon: split_button_icon(SplitDirection::Vertical),
+                        label: crate::locale::text("Split below"),
+                        tooltip: crate::locale::text("Split below with a host selected by right-click"),
+                        pane_id: pane_id.clone(),
+                        enabled: split_enabled,
+                        disabled_reason: split_disabled_reason,
+                        primary: SplitDirectionIntent {
+                            direction: SplitDirection::Vertical,
+                            before: false,
+                        },
+                    },
+                    header_projection.host_picker,
+                    cx,
+                ));
+        }
 
         if !candidate_pane {
             if recording.available {

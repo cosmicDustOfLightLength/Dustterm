@@ -1,5 +1,8 @@
 //! Serial ports: list and transport.
 
+#[path = "serial_line_feeds.rs"]
+mod serial_line_feeds;
+
 use std::{
     collections::BTreeMap,
     future::poll_fn,
@@ -41,6 +44,8 @@ use tokio_serial::{
 };
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
+
+use serial_line_feeds::LineFeeds;
 
 pub fn parse_hex_payload(input: &str) -> AppResult<Vec<u8>> {
     parse_hex_payload_bounded(input, usize::MAX)
@@ -910,6 +915,7 @@ async fn run_serial_actor<D: SerialDevice>(
     let mut serial_write_shutdown = false;
     let mut device_read_closed = false;
     let mut at_line_start = true;
+    let mut line_feeds = LineFeeds::default();
     let mut active_display = display.borrow_and_update().clone();
 
     loop {
@@ -1054,6 +1060,7 @@ async fn run_serial_actor<D: SerialDevice>(
                             &serial_buffer[..count],
                             &active_display.options,
                             &mut at_line_start,
+                            &mut line_feeds,
                         );
                     }
                     SerialIoEvent::Read(Err(error)) => {
@@ -1077,7 +1084,7 @@ async fn run_serial_actor<D: SerialDevice>(
                                 && let Some(mut send) = pending.take()
                             {
                                 if let Some(options) = &send.echo {
-                                    append_serial_output(&mut output, &send.bytes, options, &mut at_line_start);
+                                    append_serial_output(&mut output, &send.bytes, options, &mut at_line_start, &mut line_feeds);
                                 }
                                 if let Some(reply) = send.reply.take() {
                                     let _ = reply.send(Ok(send.bytes.len()));
@@ -1294,10 +1301,18 @@ fn append_serial_output(
     bytes: &[u8],
     options: &SerialDisplayOptions,
     at_line_start: &mut bool,
+    line_feeds: &mut LineFeeds,
 ) {
     if bytes.is_empty() {
         return;
     }
+    let completed;
+    let bytes = if options.raw_line_feeds || options.hex_view {
+        bytes
+    } else {
+        completed = line_feeds.complete(bytes);
+        &completed
+    };
     let timestamp = options.show_timestamps.then(current_timestamp);
     if options.hex_view {
         output.extend_from_slice(&format_hex_dump(bytes, timestamp.as_deref()));

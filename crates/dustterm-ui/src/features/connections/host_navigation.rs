@@ -1741,7 +1741,7 @@ impl HostNavigation {
         let ports = self.serial_ports.filtered(&self.search);
         (self.serial_ports.visible()
             && should_render_saved_group_header(
-                &crate::locale::text("Serial ports"),
+                &crate::locale::text("Connected serial ports"),
                 &self.search,
                 !ports.is_empty(),
             ))
@@ -2599,7 +2599,7 @@ fn render_tree_groups(
             navigation,
             HostGroupRenderItems {
                 group_id: SERIAL_GROUP_ID.to_owned(),
-                label: crate::locale::text("Serial ports"),
+                label: crate::locale::text("Connected serial ports"),
                 items,
             },
             theme,

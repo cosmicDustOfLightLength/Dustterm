@@ -565,7 +565,7 @@ async fn actor_timestamps_fragments_and_local_text_echo() {
     assert_eq!(&first[..1], b"[");
     assert_eq!(&first[13..], b"] A\r");
     peer.write_all(b"\nB\n").await.expect("second fragment");
-    let mut second = [0; 18];
+    let mut second = [0; 19];
     tokio::time::timeout(
         Duration::from_secs(2),
         transport.reader.read_exact(&mut second),
@@ -574,7 +574,7 @@ async fn actor_timestamps_fragments_and_local_text_echo() {
     .expect("second deadline")
     .expect("second output");
     assert_eq!(&second[..2], b"\n[");
-    assert_eq!(&second[14..], b"] B\n");
+    assert_eq!(&second[14..], b"] B\r\n");
     transport.writer.write_all(b"X\r\n").await.expect("input");
     let mut sent = [0; 2];
     tokio::time::timeout(Duration::from_secs(2), peer.read_exact(&mut sent))
@@ -582,7 +582,7 @@ async fn actor_timestamps_fragments_and_local_text_echo() {
         .expect("send deadline")
         .expect("device receives");
     assert_eq!(&sent, b"X\n");
-    let mut echo = [0; 17];
+    let mut echo = [0; 18];
     tokio::time::timeout(
         Duration::from_secs(2),
         transport.reader.read_exact(&mut echo),
@@ -591,7 +591,7 @@ async fn actor_timestamps_fragments_and_local_text_echo() {
     .expect("echo deadline")
     .expect("echo output");
     assert_eq!(&echo[..1], b"[");
-    assert_eq!(&echo[13..], b"] X\n");
+    assert_eq!(&echo[13..], b"] X\r\n");
     transport
         .control
         .close_until(tokio::time::Instant::now() + Duration::from_secs(2))

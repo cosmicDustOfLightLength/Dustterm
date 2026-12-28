@@ -221,18 +221,6 @@ fn resolve_terminal_shortcut(
     dispatch
 }
 
-/// Ctrl with a letter has a meaning in full-screen programs: Ctrl+X closes nano. There is no
-/// history to clear there either, so the program gets the key.
-fn belongs_to_program(dispatch: &keybindings::KeybindingDispatch, event: &KeyDownEvent) -> bool {
-    let modifiers = event.keystroke.modifiers;
-    *dispatch == keybindings::KeybindingDispatch::Action(KeybindingAction::TerminalClearScrollback)
-        && modifiers.control
-        && !modifiers.shift
-        && !modifiers.alt
-        && !modifiers.platform
-        && event.keystroke.key.chars().count() == 1
-}
-
 fn is_standard_terminal_paste(event: &KeyDownEvent) -> bool {
     if event.is_held {
         return false;
@@ -661,11 +649,6 @@ impl RootView {
         let dispatch = ctrl_insert_dispatch.unwrap_or_else(|| {
             resolve_terminal_shortcut(&mut self.keybinding_runtime, event, ime_composing)
         });
-        let dispatch = if modes.alternate_screen && belongs_to_program(&dispatch, event) {
-            keybindings::KeybindingDispatch::Unhandled
-        } else {
-            dispatch
-        };
         match dispatch {
             keybindings::KeybindingDispatch::Unhandled => {}
             keybindings::KeybindingDispatch::Pending => {

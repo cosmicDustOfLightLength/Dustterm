@@ -29,6 +29,7 @@ fn pane_header(pane: &PaneId) -> PaneHeaderProjection {
     PaneHeaderProjection {
         title: pane.as_str().into(),
         split_enabled: true,
+        serial_port: false,
         session_action: None,
         host_picker: None,
         broadcast: PaneBroadcastProjection::default(),
@@ -201,6 +202,7 @@ fn recording_button_renders_and_toggles_across_states(app: &mut TestAppContext) 
                 move |pane_id| PaneHeaderProjection {
                     title: pane_id.as_str().into(),
                     split_enabled: true,
+                    serial_port: false,
                     session_action: None,
                     host_picker: None,
                     broadcast: PaneBroadcastProjection::default(),

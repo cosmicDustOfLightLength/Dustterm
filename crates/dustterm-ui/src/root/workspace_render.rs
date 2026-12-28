@@ -47,6 +47,7 @@ pub(super) struct WorkspacePaneProjection {
     pub close_operation_pending: bool,
     pub close_operation_failure: Option<CloseOperationFailureScope>,
     pub split_enabled: bool,
+    pub serial_port: bool,
     pub session_action: Option<SessionActionProjection>,
     pub session_disconnected: bool,
     pub clear_shortcut: Option<String>,
@@ -210,6 +211,7 @@ impl WorkspaceRender {
                     Ok(projection) => PaneHeaderProjection {
                         title: projection.title.clone(),
                         split_enabled: projection.split_enabled,
+                        serial_port: projection.serial_port,
                         session_action: pane_session_action_projection(&projection),
                         host_picker: header_host_picker.borrow().clone().filter(|picker| {
                             picker.request.tab_id == header_tab_id
@@ -225,6 +227,7 @@ impl WorkspaceRender {
                     Err(_) => PaneHeaderProjection {
                         title: crate::locale::text("Local terminal"),
                         split_enabled: false,
+                        serial_port: false,
                         session_action: None,
                         host_picker: None,
                         broadcast: PaneBroadcastProjection::default(),

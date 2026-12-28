@@ -61,6 +61,7 @@ fn projection(pane_id: PaneId, session_id: SessionId) -> WorkspacePaneProjection
         close_operation_pending: false,
         close_operation_failure: None,
         split_enabled: true,
+        serial_port: false,
         session_action: None,
         session_disconnected: false,
         clear_shortcut: None,
