@@ -253,7 +253,7 @@ fn navigation_targets(
             "about",
             PreferencesSection::About,
             "About",
-            "about version license GitHub",
+            "about version license GitHub update new download",
         ),
     ];
     let mut targets: Vec<_> = pages

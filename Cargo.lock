@@ -2050,6 +2050,7 @@ dependencies = [
  "portable-pty",
  "process-wrap",
  "regex",
+ "ring",
  "rusqlite",
  "russh",
  "serde",

@@ -1,5 +1,6 @@
 //! Nested terminal splits with draggable borders.
 
+use gpui_kit::base::Selectable as _;
 use std::{
     cell::RefCell,
     collections::{BTreeSet, HashMap},
@@ -72,6 +73,7 @@ pub(crate) struct PaneHeaderProjection {
     pub(crate) session_disconnected: bool,
     pub(crate) candidate_failed: bool,
     pub(crate) clear_shortcut: Option<String>,
+    pub(crate) filter_open: bool,
 }
 
 #[derive(Clone)]
@@ -186,6 +188,7 @@ pub(crate) enum PaneMoreAction {
     Reconnect,
     ExportOutput,
     OpenRecordings,
+    ToggleFilter,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -734,6 +737,30 @@ impl WorkspacePanes {
         if !candidate_pane {
             if recording.available {
                 header = header.child(pane_recording_button(pane_id.clone(), recording, theme, cx));
+            }
+            // Logs of devices are what the filter is for; SSH and shells have their own tools.
+            if header_projection.serial_port {
+                let filter_pane = pane_id.clone();
+                let filter_label = crate::locale::text("Filter lines");
+                header = header.child(
+                    Button::new(format!("pane-filter-{}", pane_id.as_str()))
+                        .compact()
+                        .ghost()
+                        .icon(IconName::ListFilter)
+                        .selected(header_projection.filter_open)
+                        .w(px(22.))
+                        .h(px(22.))
+                        .flex_none()
+                        .accessibility_label(filter_label.clone())
+                        .tooltip(filter_label)
+                        .on_click(cx.listener(move |_, _, _, cx| {
+                            cx.stop_propagation();
+                            cx.emit(WorkspacePaneTerminalActionEvent {
+                                pane_id: filter_pane.clone(),
+                                action: PaneMoreAction::ToggleFilter,
+                            });
+                        })),
+                );
             }
             let zoomed = self.zoomed_pane.as_ref() == Some(pane_id);
             header = header.child(pane_more_actions_button(

@@ -24,7 +24,7 @@ Dustterm is a native desktop terminal workbench built with Rust, GPUI, and GPUI 
 
 ### Terminals & multi-protocol connections
 
-- **Unified multi-protocol workbench.** Manage local shells (profile templates), SSH, standalone SFTP, Telnet, and serial devices (with a dedicated serial toolbar, speed changes in an open session and an optional group of connected ports that fills itself). SSH supports passwords, private keys, SSH agents, configurable `known_hosts` policies, and an `~/.ssh/config` import wizard.
+- **Unified multi-protocol workbench.** Manage local shells (profile templates), SSH, standalone SFTP, Telnet, and serial devices (with a dedicated serial toolbar, speed changes in an open session, a filter that shows only the lines with a phrase, and an optional group of connected ports that fills itself). SSH supports passwords, private keys, SSH agents, configurable `known_hosts` policies, and an `~/.ssh/config` import wizard.
 - **Power-user terminal features.** Colored tab groups (preset + HSV custom colors), nested splits and Pane Zoom, multi-window zero-disconnect tab detach/merge, Vi Copy Mode, Quick Select (highlight and copy visible paths, URLs, and tokens), shell prompt jumping and copy-last-output, safe multiline paste preview, asciicast session recording, cursor-anchored command suggestions, keyword highlighting, synchronized broadcast input to selected panes, auto-reconnect, Quick Open, and Command Palette.
 
 ### File transfers, built-in editor & remote ops
@@ -82,6 +82,12 @@ On Windows, **Settings → Data & key → Security key** removes that file. A FI
 
 This protects a stolen disk or a copied folder. It does not protect against a program that already runs under your account while the vault is unlocked.
 
+## Updates
+
+An installed or portable Dustterm asks GitHub once a day whether there is a newer [release](https://github.com/cosmicDustOfLightLength/Dustterm/releases). A button with the new version then appears in the title bar. Nothing is downloaded or installed without your click, and **Settings → About → Updates** turns the daily question off. GitHub sees your IP address; nothing else is sent.
+
+Before installing, Dustterm checks the SHA-256 sum of the file and the Ed25519 signature of the list of sums. Someone who takes over the releases, but does not have the signing key, cannot push a changed program to you. Programs built from source only show that a new version exists.
+
 ## Build
 
 You need [rustup](https://rustup.rs); it installs the pinned Rust version by itself.
@@ -125,12 +131,25 @@ GitHub builds both, see [release.yml](.github/workflows/release.yml):
 - **Actions > Release > Run workflow** makes a trial build; the files are attached to the run.
 - **Pushing a tag** such as `v0.1.0`, equal to the version in `Cargo.toml`, publishes a release with the `.msi`, the portable `.zip` and their SHA-256 sums.
 
+Raise the version in `Cargo.toml` for every release: running programs compare version numbers and do not notice a release published again under the same number.
+
+**Update key.** Dustterm installs an update by itself only when the release is signed. Make the key once, in Git Bash in the project folder:
+
+```bash
+# The secret key; keep a copy in a safe place.
+openssl genpkey -algorithm ed25519 -out ~/dustterm-update-key.pem
+# Its public part, built into the program.
+openssl pkey -in ~/dustterm-update-key.pem -pubout -out installer/update-key.pem
+```
+
+Commit `installer/update-key.pem`. Paste the whole text of `~/dustterm-update-key.pem` into GitHub under **Settings → Secrets and variables → Actions → New repository secret** with the name `UPDATE_KEY`. Never commit the secret key. If you lose it, make a new one; programs with the old key then have to be updated by hand once.
+
 The installer needs administrator rights and keeps the data in `%USERPROFILE%\.dustterm`. The portable version needs no installation: it keeps its data in the folder `dustterm-data` next to `dustterm.exe`. Anyone who copies that folder also has the key to the saved passwords, so look after it.
 
 ## License
 
 Copyright (C) 2026 kongweiguang and Kerminal contributors. Changes copyright (C) 2026 cosmicDustOfLightLength.
 
-Based on [Kerminal](https://github.com/kongweiguang/Kerminal) 0.4.27, commit `4e497cc`. Main changes: new name, icon and data folder; English and Polish interface; AI agents, MCP, plugins, settings sync, RDP, ZMODEM, jump hosts, proxies and automatic updates removed; server keys checked before connecting; weak SSH methods removed; optional security key for saved passwords. Dustterm is a separate project, so please do not report its problems to the author of Kerminal.
+Based on [Kerminal](https://github.com/kongweiguang/Kerminal) 0.4.27, commit `4e497cc`. Main changes: new name, icon and data folder; English and Polish interface; AI agents, MCP, plugins, settings sync, RDP, ZMODEM, jump hosts, proxies and the updates of the original program removed; server keys checked before connecting; weak SSH methods removed; optional security key for saved passwords. Dustterm is a separate project, so please do not report its problems to the author of Kerminal.
 
 Dustterm is licensed under **GPL-3.0-or-later** and comes with no warranty. [License](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)

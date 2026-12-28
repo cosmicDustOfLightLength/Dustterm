@@ -36,6 +36,10 @@ pub(super) struct SerialPortGroup {
 }
 
 impl SerialPortGroup {
+    pub(super) fn lamp_blink(&self) -> u64 {
+        self.settings.lamp_blink.into()
+    }
+
     pub(super) fn visible(&self) -> bool {
         self.settings.show_group
     }

@@ -4,7 +4,7 @@ use dustterm_application::preferences::{
     AppColorScheme, BackgroundFit, DesktopNotificationSettings,
     InterfaceDensity, InterfaceLanguage, KeybindingPreference,
     SettingsSnapshot, SftpPerformanceSettings, TerminalSettings, ThemeMode, ToolRailSettings, WindowBackdrop,
-    WorkbenchLayoutSettings, settings::SerialPortSettings,
+    WorkbenchLayoutSettings, settings::{SerialPortSettings, UpdateSettings},
 };
 use serde::{Deserialize, Serialize};
 use toml_edit::DocumentMut;
@@ -26,6 +26,7 @@ struct SettingsDocument {
     desktop_notifications: DesktopNotificationSettings,
     sftp: SftpPerformanceSettings,
     serial_ports: SerialPortSettings,
+    updates: UpdateSettings,
     tool_rail: ToolRailSettings,
     workbench_layout: WorkbenchLayoutSettings,
 }
@@ -77,6 +78,7 @@ impl SettingsDocument {
             desktop_notifications: settings.desktop_notifications,
             sftp: settings.sftp,
             serial_ports: settings.serial_ports,
+            updates: settings.updates,
             tool_rail: settings.tool_rail,
             workbench_layout: settings.workbench_layout,
         }
@@ -100,6 +102,7 @@ impl SettingsDocument {
             desktop_notifications: self.desktop_notifications,
             sftp: self.sftp,
             serial_ports: self.serial_ports,
+            updates: self.updates,
             tool_rail: self.tool_rail,
             workbench_layout: self.workbench_layout,
         }

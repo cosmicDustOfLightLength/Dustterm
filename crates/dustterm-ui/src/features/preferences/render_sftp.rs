@@ -213,7 +213,7 @@ impl PreferencesPanel {
     }
 }
 
-fn sftp_number_setting(
+pub(super) fn sftp_number_setting(
     label: SharedString,
     input: &Entity<InputState>,
     suffix: Option<SharedString>,

@@ -1,5 +1,6 @@
 //! Edits, checks and saves the settings draft.
 
+use dustterm_application::preferences::settings::SERIAL_LAMP_BLINK;
 use std::time::Duration;
 
 use super::forms::set_input;
@@ -202,6 +203,14 @@ impl PreferencesPanel {
                     value.sftp.idle_timeout_seconds = parsed
                 })
             }
+            SettingsTextField::SerialLampBlink => parse_scaled_update(
+                &text,
+                "serial_lamp_blink",
+                1.,
+                *SERIAL_LAMP_BLINK.start(),
+                *SERIAL_LAMP_BLINK.end(),
+                |parsed| value.serial_ports.lamp_blink = parsed,
+            ),
             SettingsTextField::NotificationMinDuration => parse_scaled_update(
                 &text,
                 "notification_min_duration",

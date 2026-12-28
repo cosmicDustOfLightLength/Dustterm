@@ -23,7 +23,10 @@ use gpui_kit::{
 use dustterm_application::preferences::{KeybindingPreference, KeybindingScope, SettingsSnapshot};
 
 use crate::{
-    features::about::{about_identity, about_repository_url},
+    features::{
+        about::{about_identity, about_repository_url},
+        updates::UpdatePhase,
+    },
     theme::ThemeTokens,
 };
 
@@ -33,7 +36,8 @@ use super::{
         settings_block, settings_disclosure, settings_group, settings_group_inner_radius,
         settings_page_header, settings_scroll_page, settings_section_heading,
     },
-    panel::{PreferencesPanel, ShortcutBindingField, keyboard_platform},
+    panel::{PreferencesEvent, PreferencesPanel, ShortcutBindingField, keyboard_platform},
+    render_terminal::{PolicySwitchSpec, policy_switch},
     validate_settings,
     validation::{binding_for_platform, binding_is_customized, missing_default_keybindings},
 };
@@ -788,8 +792,147 @@ impl PreferencesPanel {
                 None,
                 theme,
             )))
+            .children(self.render_updates(theme, cx).map(|updates| settings_block().child(updates)))
             .child(settings_block().child(about_card))
             .child(settings_block().child(self.render_save_notice(theme)))
+    }
+
+    fn render_updates(&self, theme: ThemeTokens, cx: &mut Context<Self>) -> Option<impl IntoElement> {
+        let entity = self.updates.clone()?;
+        let updates = entity.read(cx);
+        let found = updates.found.clone();
+        let page = updates.release_page();
+        let phase = updates.phase.clone();
+        let version = found.as_ref().map(|update| update.version.clone()).unwrap_or_default();
+        let detail = match &phase {
+            UpdatePhase::Checking => crate::locale::text("Checking…"),
+            UpdatePhase::UpToDate => crate::locale::text("You have the newest version."),
+            UpdatePhase::Downloading(progress) => crate::locale::text(format!(
+                "Downloading version {version}: {} MB",
+                progress.bytes() / 1_000_000
+            )),
+            UpdatePhase::Downloaded => crate::locale::text(
+                "Downloaded and checked. Installing closes all terminals, then Dustterm opens again.",
+            ),
+            UpdatePhase::Installing => {
+                crate::locale::text("The update will be installed when Dustterm closes.")
+            }
+            &UpdatePhase::Failed(message) => crate::locale::text(message),
+            UpdatePhase::Idle => match &found {
+                Some(update) if update.can_install => {
+                    crate::locale::text(format!("Version {version} is available"))
+                }
+                Some(_) => crate::locale::text(format!(
+                    "Version {version} is available. Download it from GitHub; it cannot be installed from here."
+                )),
+                None => crate::locale::text("New versions come from the releases on GitHub."),
+            },
+        };
+        let button = |id: &'static str, label: &'static str| {
+            Button::new(id).compact().label(crate::locale::text(label))
+        };
+        let mut actions = div().flex().flex_wrap().justify_end().gap_2();
+        let can_install = found.as_ref().is_some_and(|update| update.can_install);
+        match phase {
+            UpdatePhase::Checking | UpdatePhase::Downloading(_) => {}
+            UpdatePhase::Downloaded | UpdatePhase::Installing => {
+                let updates = entity.clone();
+                actions = actions.child(
+                    button("settings-update-install", "Install and restart")
+                        .primary()
+                        .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
+                            if updates.update(cx, |updates, cx| updates.install(cx)) {
+                                cx.emit(PreferencesEvent::InstallUpdateRequested);
+                            }
+                        })),
+                );
+            }
+            UpdatePhase::Idle | UpdatePhase::UpToDate | UpdatePhase::Failed(_) => {
+                let updates = entity.clone();
+                actions = actions.child(
+                    button("settings-update-check", "Check now")
+                        .outline()
+                        .on_click(move |_: &ClickEvent, _, cx| {
+                            updates.update(cx, |updates, cx| updates.check_now(cx));
+                        }),
+                );
+                if can_install {
+                    let updates = entity.clone();
+                    actions = actions.child(
+                        button("settings-update-download", "Download the update")
+                            .primary()
+                            .on_click(move |_: &ClickEvent, _, cx| {
+                                updates.update(cx, |updates, cx| updates.download(cx));
+                            }),
+                    );
+                }
+            }
+        }
+        if found.is_some() {
+            actions = actions.child(
+                button("settings-update-page", "Open on GitHub")
+                    .outline()
+                    .child(Icon::new(IconName::ExternalLink).size(px(14.)))
+                    .on_click(move |_: &ClickEvent, _, cx| cx.open_url(page)),
+            );
+        }
+        let notes = found
+            .map(|update| update.notes)
+            .filter(|notes| !notes.is_empty())
+            .map(|notes| {
+                div()
+                    .id("settings-update-notes")
+                    .max_h(rems(14.))
+                    .overflow_y_scroll()
+                    .border_t_1()
+                    .border_color(theme.border)
+                    .px(theme.metrics.panel_padding)
+                    .py(theme.metrics.gap * 1.25)
+                    .text_size(theme.text_xs)
+                    .text_color(theme.muted)
+                    .children(notes.lines().map(|line| div().min_h(rems(1.)).child(line.to_owned())))
+            });
+        let automatic = self
+            .settings
+            .as_ref()
+            .map(|draft| draft.value().updates.check_automatically);
+        let locked = self.settings_controls_locked();
+        Some(
+            settings_group(theme)
+                .id("settings-updates")
+                .overflow_hidden()
+                .child(about_row(
+                    IconName::Download,
+                    crate::locale::text("Updates"),
+                    detail,
+                    None,
+                    Some(actions.into_any_element()),
+                    false,
+                    theme,
+                ))
+                .children(notes)
+                .children(automatic.map(|checked| {
+                    policy_switch(
+                        PolicySwitchSpec {
+                            id: "settings-update-automatic",
+                            label: crate::locale::text("Look for new versions"),
+                            description: Some(crate::locale::text(
+                                "Asks GitHub once a day. GitHub sees your IP address, nothing else is sent. Nothing is downloaded without your click.",
+                            )),
+                            checked,
+                            disabled: locked,
+                            divider: true,
+                        },
+                        theme,
+                        cx.listener(|panel, enabled: &bool, _, cx| {
+                            panel.edit_settings(
+                                |settings| settings.updates.check_automatically = *enabled,
+                                cx,
+                            );
+                        }),
+                    )
+                })),
+        )
     }
 
     pub(super) fn render_keybindings_settings(

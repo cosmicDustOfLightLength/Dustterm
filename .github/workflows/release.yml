@@ -52,12 +52,46 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
       - uses: actions/download-artifact@v8
         with:
           name: Dustterm-windows
           path: dist
+
+      # Without the signature Dustterm shows the new version, but does not install it.
+      - name: Sign the list of files
+        env:
+          UPDATE_KEY: ${{ secrets.UPDATE_KEY }}
+        run: |
+          if [ -z "$UPDATE_KEY" ]; then
+            echo "::warning::There is no UPDATE_KEY secret, so this release is not signed. See the README."
+            exit 0
+          fi
+          umask 077
+          printf '%s\n' "$UPDATE_KEY" > "$RUNNER_TEMP/key.pem"
+          openssl pkeyutl -sign -rawin -inkey "$RUNNER_TEMP/key.pem" \
+            -in dist/SHA256SUMS.txt -out dist/SHA256SUMS.txt.sig
+          rm "$RUNNER_TEMP/key.pem"
+          # Stops here when the secret does not belong to the key inside the program.
+          openssl pkeyutl -verify -rawin -pubin -inkey installer/update-key.pem \
+            -in dist/SHA256SUMS.txt -sigfile dist/SHA256SUMS.txt.sig
+
+      # Dustterm shows this text next to the new version.
+      - name: List the changes
+        run: |
+          previous=$(git describe --tags --abbrev=0 --match 'v*' "$GITHUB_REF_NAME^" 2>/dev/null || true)
+          if [ -n "$previous" ]; then
+            git log --no-merges --max-count=50 --format='- %s' "$previous..$GITHUB_REF_NAME" > changes.md
+          else
+            echo "First release." > changes.md
+          fi
+
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --generate-notes --title "Dustterm ${GITHUB_REF_NAME#v}"
+        run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --notes-file changes.md --title "Dustterm ${GITHUB_REF_NAME#v}"

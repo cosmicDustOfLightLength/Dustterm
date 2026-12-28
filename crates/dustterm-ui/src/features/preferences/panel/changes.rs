@@ -433,6 +433,7 @@ impl PreferencesPanel {
                     "sftp_pipeline_depth" => Some(&self.settings_inputs.sftp_pipeline_depth),
                     "sftp_packet_bytes" => Some(&self.settings_inputs.sftp_packet_bytes),
                     "sftp_idle_timeout" => Some(&self.settings_inputs.sftp_idle_timeout),
+                    "serial_lamp_blink" => Some(&self.settings_inputs.serial_lamp_blink),
                     "notification_min_duration" => {
                         Some(&self.settings_inputs.notification_min_duration)
                     }

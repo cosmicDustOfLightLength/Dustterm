@@ -12,6 +12,7 @@ use super::{
         settings_readable_width, settings_scroll_page,
     },
     panel::PreferencesPanel,
+    render_sftp::sftp_number_setting,
     render_settings::{SettingsGridGap, settings_grid_rows},
     render_terminal::{PolicySwitchSpec, policy_switch},
 };
@@ -156,7 +157,19 @@ impl PreferencesPanel {
                                 theme,
                             )),
                         ),
-                    ),
+                    )
+                    .child(settings_group(theme).child(
+                        settings_group_body(theme).child(sftp_number_setting(
+                            crate::locale::text("Blink of the RX and TX lamps"),
+                            &self.settings_inputs.serial_lamp_blink,
+                            Some("ms".into()),
+                            Some(crate::locale::text(
+                                "10–1000 ms, 20 by default. A lower value means more blinks in steady traffic. Most screens cannot show less than 16 ms.",
+                            )),
+                            locked,
+                            theme,
+                        )),
+                    )),
             )
             .into_any_element()
     }

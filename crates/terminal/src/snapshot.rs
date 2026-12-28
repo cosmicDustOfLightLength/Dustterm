@@ -399,6 +399,42 @@ impl Default for RenderSnapshotRequest {
     }
 }
 
+/// The lines of the history and the screen that contain a phrase, the oldest first.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct FilteredLines {
+    pub query: Arc<str>,
+    pub revision: OutputRevision,
+    /// Found lines; a line wrapped to more rows counts once.
+    pub total: usize,
+    /// How many of them, the newest ones, are in `rows`.
+    pub shown: usize,
+    pub rows: Arc<[FilteredRow]>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct FilteredRow {
+    /// The next row continues this line.
+    pub wrapped: bool,
+    pub runs: Arc<[TerminalRun]>,
+    /// Byte ranges of the phrase in the joined text of `runs`.
+    pub matches: Vec<Range<usize>>,
+}
+
+impl FilteredLines {
+    pub fn text(&self) -> String {
+        let mut text = String::new();
+        for row in self.rows.iter() {
+            for run in row.runs.iter() {
+                text.push_str(&run.text);
+            }
+            if !row.wrapped {
+                text.push('\n');
+            }
+        }
+        text
+    }
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct TerminalPromptMarker {
     pub absolute_line: i64,

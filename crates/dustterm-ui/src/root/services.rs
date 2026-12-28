@@ -26,6 +26,7 @@ use dustterm_application::{
     preferences::{ConfigurationValidationService, PreferencesService, ProfileService},
     sessions::{SerialDebugRegistry, logging::SessionLogService},
     transfers::TransferService,
+    updates::UpdateService,
     workspace::{WorkspaceService, WorkspaceSessionService},
 };
 use dustterm_domain::files::FileEndpoint;
@@ -62,6 +63,7 @@ pub struct AppServices {
     pub connection_probe: Option<Arc<ConnectionProbeService>>,
     pub ssh_config_import: Option<Arc<dyn SshConfigImportService>>,
     pub serial_ports: Option<Arc<SerialPortService>>,
+    pub updates: Option<Arc<dyn UpdateService>>,
     pub serial_debug: Option<Arc<dyn SerialDebugRegistry>>,
     pub known_hosts: Option<Arc<dyn KnownHostsRepository>>,
     pub operations: Option<Arc<OperationsService>>,
@@ -133,6 +135,7 @@ impl AppServices {
             connection_probe: None,
             ssh_config_import: None,
             serial_ports: None,
+            updates: None,
             serial_debug: None,
             known_hosts: None,
             operations: None,
@@ -234,6 +237,11 @@ impl AppServices {
 
     pub fn with_serial_ports(mut self, service: Arc<SerialPortService>) -> Self {
         self.serial_ports = Some(service);
+        self
+    }
+
+    pub fn with_updates(mut self, service: Arc<dyn UpdateService>) -> Self {
+        self.updates = Some(service);
         self
     }
 

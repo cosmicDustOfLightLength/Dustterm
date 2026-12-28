@@ -471,6 +471,10 @@ impl DesktopComposition {
         .with_connection_probe_service(connection_probe_service)
         .with_ssh_config_import(Arc::new(FileSshConfigImportService))
         .with_serial_ports(serial_ports)
+        .with_updates(Arc::new(dustterm_infrastructure::updates::GithubUpdates::new(
+            &config_root,
+            crate::config_root::ConfigRoot::is_portable(),
+        )))
         .with_serial_debug(serial_debug)
         .with_known_hosts(known_hosts)
         .with_theme_import_loader(Arc::new(

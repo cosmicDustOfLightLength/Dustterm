@@ -27,7 +27,9 @@ Plain TOML files use `schema_version = 1`; `hosts/*.toml` use `schema_version = 
 
 `[appearance].interfaceLanguage` is `system` (default), `enUs` or `plPl`. `system` follows the language of the operating system: Polish on Polish systems, English on all others.
 
-`[serialPorts].showGroup` adds a group with the connected serial ports to the host list; it is off by default. The ports are never saved as hosts. `autoReconnect` (on by default) connects an open tab again when its device comes back. `defaultSpeed` (300–4000000, 115200 by default) is used for a port without its own speed, and `[serialPorts.speeds]` holds the speeds you chose, for example `COM16 = 9600`.
+`[serialPorts].showGroup` adds a group with the connected serial ports to the host list; it is off by default. The ports are never saved as hosts. `autoReconnect` (on by default) connects an open tab again when its device comes back. `defaultSpeed` (300–4000000, 115200 by default) is used for a port without its own speed, `lampBlink` (10–1000, 20 by default) is how many milliseconds an RX or TX lamp stays lit, and `[serialPorts.speeds]` holds the speeds you chose, for example `COM16 = 9600`.
+
+`[updates].checkAutomatically` (on by default) lets an installed or portable Dustterm ask GitHub once a day for a newer release. The folder `updates` holds the last answer and a downloaded update; it can be deleted.
 
 `[appearance].interfaceScale` is the size of the whole interface in percent, 80–200, 100 by default. The terminal font is not affected; it has its own `fontSize`.
 

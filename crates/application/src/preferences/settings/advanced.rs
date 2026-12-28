@@ -73,6 +73,8 @@ pub struct SerialPortSettings {
     /// An open tab connects again when its device comes back.
     pub auto_reconnect: bool,
     pub default_speed: u32,
+    /// How long an RX or TX lamp stays lit, in milliseconds.
+    pub lamp_blink: u32,
     /// Speeds chosen for particular ports, such as `COM16`.
     pub speeds: BTreeMap<String, u32>,
 }
@@ -83,6 +85,7 @@ pub const SERIAL_SPEEDS: [u32; 17] = [
     500_000, 921_600, 1_500_000, 2_000_000, 3_000_000,
 ];
 const MAX_REMEMBERED_SPEEDS: usize = 128;
+pub const SERIAL_LAMP_BLINK: std::ops::RangeInclusive<u32> = 10..=1_000;
 
 impl Default for SerialPortSettings {
     fn default() -> Self {
@@ -90,6 +93,7 @@ impl Default for SerialPortSettings {
             show_group: false,
             auto_reconnect: true,
             default_speed: 115_200,
+            lamp_blink: 20,
             speeds: BTreeMap::new(),
         }
     }
@@ -105,6 +109,9 @@ impl SerialPortSettings {
         if !valid(&self.default_speed) {
             self.default_speed = Self::default().default_speed;
         }
+        self.lamp_blink = self
+            .lamp_blink
+            .clamp(*SERIAL_LAMP_BLINK.start(), *SERIAL_LAMP_BLINK.end());
         self.speeds.retain(|port, speed| {
             valid(speed) && !port.trim().is_empty() && !port.chars().any(char::is_control)
         });
@@ -112,6 +119,21 @@ impl SerialPortSettings {
             self.speeds.pop_first();
         }
         self
+    }
+}
+
+/// New versions of the program.
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct UpdateSettings {
+    pub check_automatically: bool,
+}
+
+impl Default for UpdateSettings {
+    fn default() -> Self {
+        Self {
+            check_automatically: true,
+        }
     }
 }
 

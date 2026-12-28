@@ -227,6 +227,7 @@ impl PreferencesPanel {
             cx,
         );
         configure_number(&inputs.sftp_idle_timeout, 30., 3_600., 1., window, cx);
+        configure_number(&inputs.serial_lamp_blink, 10., 1_000., 10., window, cx);
     }
 
     pub(super) fn render_terminal(

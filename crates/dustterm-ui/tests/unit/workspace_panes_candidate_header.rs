@@ -36,6 +36,7 @@ fn pane_header(pane: &PaneId) -> PaneHeaderProjection {
         recording: Default::default(),
         session_disconnected: false,
         clear_shortcut: None,
+        filter_open: false,
         candidate_failed: false,
     }
 }
@@ -209,6 +210,7 @@ fn recording_button_renders_and_toggles_across_states(app: &mut TestAppContext) 
                     recording: *recording_for_header.borrow(),
                     session_disconnected: false,
                     clear_shortcut: None,
+                    filter_open: false,
                     candidate_failed: false,
                 },
             )

@@ -51,6 +51,7 @@ pub(super) struct WorkspacePaneProjection {
     pub session_action: Option<SessionActionProjection>,
     pub session_disconnected: bool,
     pub clear_shortcut: Option<String>,
+    pub filter_open: bool,
     pub broadcast: PaneBroadcastProjection,
     pub recording: PaneRecordingProjection,
 }
@@ -221,6 +222,7 @@ impl WorkspaceRender {
                         recording: projection.recording,
                         session_disconnected: projection.session_disconnected,
                         clear_shortcut: projection.clear_shortcut.clone(),
+                        filter_open: projection.filter_open,
                         candidate_failed: pane_surface_state(&projection)
                             == PaneSurfaceState::Failed,
                     },
@@ -234,6 +236,7 @@ impl WorkspaceRender {
                         recording: PaneRecordingProjection::default(),
                         session_disconnected: false,
                         clear_shortcut: None,
+                        filter_open: false,
                         candidate_failed: false,
                     },
                 },

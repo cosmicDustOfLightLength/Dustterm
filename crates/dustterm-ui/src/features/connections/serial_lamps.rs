@@ -9,8 +9,6 @@ use gpui_kit::{BoxShadow, Context, Hsla, IntoElement, div, point, prelude::*, px
 use super::host_navigation::HostNavigation;
 use crate::theme::ThemeTokens;
 
-/// How long a lamp stays lit, and the pause before it can light again.
-const BLINK: Duration = Duration::from_millis(30);
 /// Nothing is open, so there is nothing to show.
 const IDLE: Duration = Duration::from_millis(300);
 const AMBER: u32 = 0xffb000;
@@ -69,7 +67,7 @@ impl HostNavigation {
         cx: &mut Context<Self>,
     ) {
         cx.spawn(async move |this, cx| {
-            while let Ok(busy) = this.update(cx, |navigation, cx| {
+            while let Ok(pause) = this.update(cx, |navigation, cx| {
                 let mut open = navigation
                     .rows
                     .iter()
@@ -81,15 +79,15 @@ impl HostNavigation {
                 // A saved host and the connected port can be the same device.
                 open.sort_by(|left, right| left.0.cmp(&right.0));
                 open.dedup_by(|left, right| left.0 == right.0);
-                let busy = !open.is_empty();
+                // How long a lamp stays lit, and the pause before it can light again.
+                let blink = Duration::from_millis(navigation.serial_ports.lamp_blink());
+                let pause = if open.is_empty() { IDLE } else { blink };
                 if navigation.serial_lamps.update(open) {
                     cx.notify();
                 }
-                busy
+                pause
             }) {
-                cx.background_executor()
-                    .timer(if busy { BLINK } else { IDLE })
-                    .await;
+                cx.background_executor().timer(pause).await;
             }
         })
         .detach();

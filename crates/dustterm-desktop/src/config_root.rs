@@ -50,6 +50,12 @@ impl ConfigRoot {
         chosen_root().is_some()
     }
 
+    /// True for the portable version, also when the environment points to other data.
+    #[allow(dead_code)] // Only the desktop program updates itself.
+    pub(crate) fn is_portable() -> bool {
+        env::current_exe().is_ok_and(|program| portable_root(&program).is_some())
+    }
+
     /// Data folders of Kerminal to copy on the first start; empty when the folder was chosen by hand.
     #[allow(dead_code)] // Only the desktop program imports data.
     pub(crate) fn kerminal_roots() -> Vec<PathBuf> {

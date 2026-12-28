@@ -27,7 +27,7 @@ pub use shell_editing::{
 pub use dustterm_terminal::input::TerminalInputEvent;
 pub use dustterm_terminal::snapshot::{
     OutputRevision, PlainTextSnapshot, PlainTextSnapshotRequest, RenderSnapshot,
-    RenderSnapshotRequest, SelectionViewport, TerminalPalette, TerminalSearchRequest,
+    FilteredLines, RenderSnapshotRequest, SelectionViewport, TerminalPalette, TerminalSearchRequest,
     TerminalSearchResult, TerminalSelection,
 };
 pub use tokio::time::Instant as SessionDeadline;
@@ -710,6 +710,17 @@ pub trait SessionService: Send + Sync {
         request: RenderSnapshotRequest,
     ) -> AppResult<RenderSnapshot> {
         self.render_snapshot(binding.session_id, request).await
+    }
+
+    /// Lines of the terminal with a phrase; `None` when nothing came since the revision `shown`.
+    async fn filtered_lines(
+        &self,
+        _binding: UiSessionBinding,
+        _query: String,
+        _limit: usize,
+        _shown: Option<u64>,
+    ) -> AppResult<Option<FilteredLines>> {
+        Err(AppError::unsupported("Filtering lines is not supported"))
     }
 
     async fn set_palette(&self, session_id: SessionId, palette: TerminalPalette) -> AppResult<()>;

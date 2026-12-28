@@ -26,6 +26,7 @@ use crate::output_capture::{
 use crate::prompt_index::PromptHistory;
 use crate::shell_integration::{Osc133Scanner, ShellIntegrationMarker};
 use crate::snapshot::{
+    FilteredLines, FilteredRow,
     OutputRevision, PlainTextSnapshot, PlainTextSnapshotRequest, RenderSnapshot,
     RenderSnapshotRequest, SelectionViewport, TerminalAttributes, TerminalColor, TerminalCursor,
     TerminalCursorCell, TerminalCursorShape, TerminalHyperlink, TerminalModes, TerminalPalette,
@@ -1471,6 +1472,104 @@ impl TerminalEngine {
         }
     }
 
+    /// Lines that contain the phrase, in any letter case; at most the `limit` newest ones.
+    pub fn filtered_lines(&self, query: &str, limit: usize) -> FilteredLines {
+        let mut found: VecDeque<(i32, i32, Vec<std::ops::Range<usize>>)> = VecDeque::new();
+        let mut total = 0;
+        let regex = RegexBuilder::new(&regex::escape(query))
+            .case_insensitive(true)
+            .build();
+        let grid = self.term.grid();
+        if let Some(regex) = regex.ok().filter(|_| !query.is_empty()) {
+            let mut text = String::new();
+            let mut first = grid.topmost_line().0;
+            for line in grid.topmost_line().0..=grid.bottommost_line().0 {
+                self.push_row_text(line, &mut text);
+                if self.row_is_wrapped(line) && line < grid.bottommost_line().0 {
+                    continue;
+                }
+                if regex.is_match(&text) {
+                    total += 1;
+                    if found.len() == limit {
+                        found.pop_front();
+                    }
+                    let matches = regex.find_iter(&text).map(|found| found.range()).collect();
+                    found.push_back((first, line, matches));
+                }
+                text.clear();
+                first = line + 1;
+            }
+        }
+        let shown = found.len();
+        let mut rows = Vec::with_capacity(shown);
+        for (first, last, matches) in found {
+            let mut start = 0;
+            for line in first..=last {
+                let (runs, length) = self.filtered_row_runs(line, line == last);
+                let end = start + length;
+                let inside = matches
+                    .iter()
+                    .filter(|found| found.start < end && found.end > start)
+                    .map(|found| found.start.max(start) - start..found.end.min(end) - start)
+                    .collect();
+                rows.push(FilteredRow {
+                    wrapped: line < last,
+                    runs,
+                    matches: inside,
+                });
+                start = end;
+            }
+        }
+        FilteredLines {
+            query: query.into(),
+            revision: self.revision,
+            total,
+            shown,
+            rows: rows.into(),
+        }
+    }
+
+    fn push_row_text(&self, line: i32, text: &mut String) {
+        let row = &self.term.grid()[Line(line)];
+        for column in 0..usize::from(self.size.columns()) {
+            let cell = &row[Column(column)];
+            if !is_spacer(cell) {
+                text.push(cell.c);
+            }
+            text.extend(cell.zerowidth().unwrap_or_default());
+        }
+    }
+
+    fn row_is_wrapped(&self, line: i32) -> bool {
+        let last = usize::from(self.size.columns().saturating_sub(1));
+        self.term.grid()[Line(line)][Column(last)]
+            .flags
+            .contains(Flags::WRAPLINE)
+    }
+
+    /// The styled row and the length of its text; blank cells at the end of a line are left out.
+    fn filtered_row_runs(&self, line: i32, trim: bool) -> (Arc<[TerminalRun]>, usize) {
+        let row = &self.term.grid()[Line(line)];
+        let mut columns = self.size.columns();
+        while trim && columns > 0 {
+            let cell = &row[Column(usize::from(columns - 1))];
+            let blank = cell.c == ' '
+                && cell.zerowidth().is_none()
+                && terminal_color(cell.bg) == TerminalColor::DefaultBackground;
+            if !blank {
+                break;
+            }
+            columns -= 1;
+        }
+        let mut runs = Vec::new();
+        for column in 0..columns {
+            let cell = &row[Column(usize::from(column))];
+            push_cell_run(&mut runs, column, cell, cell_style(cell), None);
+        }
+        let length = runs.iter().map(|run| run.text.len()).sum();
+        (freeze_runs(runs), length)
+    }
+
     pub fn search(
         &self,
         request: &TerminalSearchRequest,
@@ -1869,6 +1968,11 @@ fn terminal_color(color: Color) -> TerminalColor {
             blue: rgb.b,
         },
     }
+}
+
+fn is_spacer(cell: &alacritty_terminal::term::cell::Cell) -> bool {
+    cell.flags
+        .intersects(Flags::WIDE_CHAR_SPACER | Flags::LEADING_WIDE_CHAR_SPACER)
 }
 
 fn cell_style(cell: &alacritty_terminal::term::cell::Cell) -> TerminalStyle {

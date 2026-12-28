@@ -3,3 +3,4 @@
 # These files are compared byte by byte.
 /crates/application/resources/config-guide.md text eol=lf
 /tests/fixtures/configuration/* text eol=lf
+/crates/infrastructure/tests/support/update-key-example.* -text

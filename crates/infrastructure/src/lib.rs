@@ -17,6 +17,7 @@ pub mod session_logs;
 pub mod sessions;
 pub mod shell_integration;
 pub mod storage;
+pub mod updates;
 pub mod vault;
 pub mod workspace;
 

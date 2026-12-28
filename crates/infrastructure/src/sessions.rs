@@ -46,7 +46,7 @@ use dustterm_terminal::output_capture::{
     TranscriptUnavailableReason,
 };
 use dustterm_terminal::snapshot::{
-    PlainTextSnapshot, PlainTextSnapshotRequest, RenderSnapshot, RenderSnapshotRequest,
+    FilteredLines, PlainTextSnapshot, PlainTextSnapshotRequest, RenderSnapshot, RenderSnapshotRequest,
     TerminalPalette, TerminalSearchRequest, TerminalSearchResult, TerminalSelection,
 };
 use tokio::io::{AsyncRead, AsyncWrite, AsyncWriteExt};
@@ -3013,6 +3013,26 @@ impl SessionService for SessionManager {
             return Err(AppError::conflict("The visible terminal snapshot target or generation expired"));
         }
         Ok(state.engine.render_snapshot(request))
+    }
+
+    async fn filtered_lines(
+        &self,
+        binding: UiSessionBinding,
+        query: String,
+        limit: usize,
+        shown: Option<u64>,
+    ) -> AppResult<Option<FilteredLines>> {
+        let session = self.session(&binding.session_id).await?;
+        let state = session.state.lock().await;
+        let shell = session.shell_integration.lock().await;
+        if !ui_history_access_is_current(&session, &state, &shell, &binding) {
+            return Err(AppError::conflict("The visible terminal target or generation expired"));
+        }
+        drop(shell);
+        if shown == Some(state.engine.revision()) {
+            return Ok(None);
+        }
+        Ok(Some(state.engine.filtered_lines(&query, limit)))
     }
 
     async fn set_palette(&self, session_id: SessionId, palette: TerminalPalette) -> AppResult<()> {

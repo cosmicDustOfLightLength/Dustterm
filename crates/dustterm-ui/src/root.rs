@@ -47,6 +47,7 @@ mod ssh_file_drop;
 mod suggestion_overlay;
 mod tab_tool_contents;
 pub(crate) mod terminal_context_menu;
+mod terminal_filter;
 mod terminal_ime;
 mod terminal_keyboard;
 mod terminal_open;
@@ -608,6 +609,8 @@ pub struct RootView {
     serial_reconnects: serial_reconnect::SerialReconnects,
     /// Shown in menus next to the action.
     pub(crate) clear_terminal_shortcut: Option<String>,
+    terminal_filters: std::collections::HashMap<PaneId, terminal_filter::PaneFilter>,
+    updates: Option<Entity<crate::features::updates::Updates>>,
     keyword_triggers: keyword_triggers::KeywordTriggerRuntime,
     pending_ssh_drop: Option<ssh_file_drop::PendingSshDrop>,
     host_key_generation: u64,
@@ -1568,6 +1571,7 @@ impl RootView {
                     session_action: self.session_action_projection(&pane_id),
                     session_disconnected: self.pane_session_disconnected(&pane_id),
                     clear_shortcut: self.clear_terminal_shortcut.clone(),
+                    filter_open: self.terminal_filters.contains_key(&pane_id),
                     broadcast: runtime
                         .map(|runtime| {
                             self.workspace_broadcast_header_projection(
@@ -2431,6 +2435,20 @@ impl RootView {
         {
             canvas_host = canvas_host.child(overlay);
         }
+        if let Some(filter) = self.terminal_filters.get(&pane_id) {
+            container = container.child(filter.view.clone());
+            // Full-screen programs such as nano stay visible.
+            if !snapshot.modes.alternate_screen {
+                let lines = filter.view.read(cx).render_lines(
+                    &filter.view,
+                    snapshot.palette,
+                    &self.terminal_metrics,
+                    terminal_background_color(snapshot.palette),
+                    window,
+                );
+                canvas_host = canvas_host.children(lines);
+            }
+        }
         if matches!(projection.target.as_ref(), Some(SessionTarget::Serial(_)))
             && let Some(binding) = active_binding.as_ref()
             && let Some(toolbar) = self.render_serial_debug_toolbar(binding, window, cx)
@@ -2862,6 +2880,9 @@ impl RootView {
                     crate::features::workspace_panes::PaneMoreAction::OpenRecordings => {
                         self.open_recordings_panel(window, cx);
                     }
+                    crate::features::workspace_panes::PaneMoreAction::ToggleFilter => {
+                        self.toggle_terminal_filter(pane_id, window, cx);
+                    }
                     crate::features::workspace_panes::PaneMoreAction::ExportOutput => {
                         self.export_pane_terminal_output(tab_id, pane_id, window, cx);
                     }
@@ -3222,7 +3243,16 @@ impl RootView {
             pane.update(cx, |pane, cx| pane.set_host_picker_enabled(true, cx));
         }
         let sftp_panel = Self::new_files_panel(&services, cx);
+        let updates = crate::features::updates::shared_updates(
+            services.updates.as_ref(),
+            &services.executor,
+            cx,
+        );
+        if let Some(updates) = updates.as_ref() {
+            cx.observe(updates, |_, _, cx| cx.notify()).detach();
+        }
         let preferences_panel = {
+            let panel_updates = updates.clone();
             let preferences = services.preferences.clone();
             let profiles = services.profiles.clone();
             let hosts = services.hosts.clone();
@@ -3241,6 +3271,10 @@ impl RootView {
                     executor,
                 };
                 let panel = PreferencesPanel::new(services, window, cx);
+                let panel = match panel_updates {
+                    Some(updates) => panel.with_updates(updates, cx),
+                    None => panel,
+                };
                 let panel = match theme_import_loader {
                     Some(loader) => panel.with_theme_import_loader(loader),
                     None => panel,
@@ -3270,6 +3304,9 @@ impl RootView {
                 }
                 PreferencesEvent::SettingsPreview(settings) => {
                     root.apply_settings_snapshot(settings.clone(), window, cx);
+                }
+                PreferencesEvent::InstallUpdateRequested => {
+                    root.request_quit(QuitIntent::Exit, cx);
                 }
                 PreferencesEvent::CloseRequested => {
                     root.close_preferences_tab(window, cx);
@@ -3740,6 +3777,8 @@ impl RootView {
             serial_toolbars: HashMap::new(),
             serial_reconnects: Default::default(),
             clear_terminal_shortcut: None,
+            terminal_filters: Default::default(),
+            updates,
             serial_requests: Default::default(),
             keyword_triggers: keyword_triggers::KeywordTriggerRuntime::default(),
             pending_ssh_drop: None,
@@ -4164,6 +4203,10 @@ impl RootView {
             navigation.update(cx, |navigation, cx| {
                 navigation.set_serial_port_settings(&settings.serial_ports, cx);
             });
+        }
+        if let Some(updates) = self.updates.as_ref() {
+            let automatic = settings.updates.check_automatically;
+            updates.update(cx, |updates, _| updates.set_automatic(automatic));
         }
         if preferences::workbench_layout_only_update(self.settings_snapshot.as_ref(), &settings) {
             let layout = settings.workbench_layout.clone();

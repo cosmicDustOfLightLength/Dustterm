@@ -11,7 +11,7 @@ mod terminal;
 
 use self::keybindings::default_keybindings;
 pub use advanced::{
-    DesktopNotificationSettings, SERIAL_SPEEDS, SerialPortSettings,
+    DesktopNotificationSettings, SERIAL_LAMP_BLINK, SERIAL_SPEEDS, SerialPortSettings, UpdateSettings,
     SftpPerformanceSettings, ToolRailPanelPlacement, ToolRailSettings, ToolRailToolId,
     ToolbarItemId, ToolbarZone, WorkbenchActionItemId, WorkbenchLayoutSettings,
 };
@@ -49,6 +49,7 @@ pub struct SettingsSnapshot {
     pub sftp: SftpPerformanceSettings,
     #[serde(default)]
     pub serial_ports: SerialPortSettings,
+    pub updates: UpdateSettings,
     pub tool_rail: ToolRailSettings,
     pub workbench_layout: WorkbenchLayoutSettings,
 }
@@ -81,6 +82,7 @@ impl Default for SettingsSnapshot {
             desktop_notifications: DesktopNotificationSettings::default(),
             sftp: SftpPerformanceSettings::default(),
             serial_ports: SerialPortSettings::default(),
+            updates: UpdateSettings::default(),
             tool_rail: ToolRailSettings::default(),
             workbench_layout: WorkbenchLayoutSettings::default(),
         }

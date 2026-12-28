@@ -87,6 +87,8 @@ pub enum PreferencesEvent {
     QuitConfirmed,
     QuitCancelled,
     QuitDeferred { message: String },
+    /// Closes the program; the downloaded update is installed afterwards.
+    InstallUpdateRequested,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -224,6 +226,7 @@ pub(super) enum SettingsTextField {
     SftpPipelineDepth,
     SftpPacketBytes,
     SftpIdleTimeout,
+    SerialLampBlink,
     NotificationMinDuration,
     NotificationThrottle,
 }
@@ -300,6 +303,7 @@ pub(super) struct SettingsInputs {
     pub(super) sftp_pipeline_depth: Entity<InputState>,
     pub(super) sftp_packet_bytes: Entity<InputState>,
     pub(super) sftp_idle_timeout: Entity<InputState>,
+    pub(super) serial_lamp_blink: Entity<InputState>,
     pub(super) notification_min_duration: Entity<InputState>,
     pub(super) notification_throttle: Entity<InputState>,
 }
@@ -359,6 +363,7 @@ pub struct PreferencesPanel {
     pub(super) connectivity: connectivity::ConnectivityState,
     pub(super) vault_protection: vault_protection::VaultProtectionState,
     pub(super) desktop_about: desktop_about::DesktopAboutState,
+    pub(super) updates: Option<Entity<crate::features::updates::Updates>>,
     pub(super) shortcut_platform: super::KeyboardPlatform,
     pub(super) shortcut_capture: Option<shortcut_capture::ShortcutCapture>,
     pub(super) shortcut_capture_subscription: Option<Subscription>,
@@ -537,6 +542,7 @@ impl PreferencesPanel {
             screen_color_sampling: color_sampling::ScreenColorSamplingState::default(),
             settings_autosave: autosave::SettingsAutosaveState::default(),
             keyword_editor,
+            updates: None,
             theme_import_loader: None,
             theme_import_loading: false,
             theme_import_generation: 0,
@@ -634,6 +640,12 @@ impl PreferencesPanel {
         panel.load_integrations(cx);
         panel.watch_configuration_changes(cx);
         panel
+    }
+
+    pub(crate) fn with_updates(mut self, updates: Entity<crate::features::updates::Updates>, cx: &mut Context<Self>) -> Self {
+        cx.observe(&updates, |_, _, cx| cx.notify()).detach();
+        self.updates = Some(updates);
+        self
     }
 
     pub fn with_theme_import_loader(mut self, loader: Arc<dyn ThemeImportFileLoader>) -> Self {
@@ -1336,6 +1348,12 @@ impl PreferencesPanel {
         set_input(
             &self.settings_inputs.sftp_idle_timeout,
             settings.sftp.idle_timeout_seconds.to_string(),
+            window,
+            cx,
+        );
+        set_input(
+            &self.settings_inputs.serial_lamp_blink,
+            settings.serial_ports.lamp_blink.to_string(),
             window,
             cx,
         );

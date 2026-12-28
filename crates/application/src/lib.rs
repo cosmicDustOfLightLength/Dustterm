@@ -15,6 +15,7 @@ pub mod platform;
 pub mod preferences;
 pub mod sessions;
 pub mod transfers;
+pub mod updates;
 pub mod workspace;
 
 pub use configuration_changes::ConfigurationChangeService;

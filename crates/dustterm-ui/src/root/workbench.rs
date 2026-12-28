@@ -1473,6 +1473,34 @@ pub(super) fn render_workbench(
         );
         top_right_group.into_any_element()
     });
+    let update_button = root
+        .updates
+        .as_ref()
+        .and_then(|updates| updates.read(cx).found.clone())
+        .map(|update| {
+            div()
+                .id("workbench-update")
+                .occlude()
+                .flex_shrink_0()
+                .pr_1()
+                .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                .child(
+                    Button::new("workbench-update-button")
+                        .compact()
+                        .outline()
+                        .icon(IconName::Download)
+                        .label(update.version.clone())
+                        .tooltip(crate::locale::text(format!(
+                            "Version {} is available",
+                            update.version
+                        )))
+                        .on_click(cx.listener(|root, _: &ClickEvent, window, cx| {
+                            root.open_preferences_tab(window, cx);
+                            root.preferences_panel
+                                .update(cx, |panel, cx| panel.show_about(window, cx));
+                        })),
+                )
+        });
     let tabs_bar = div()
         .id("workbench-tabs-bar")
         .flex_1()
@@ -1492,7 +1520,8 @@ pub(super) fn render_workbench(
                 .h_full()
                 .overflow_hidden()
                 .child(root.workspace_tabs_view.clone()),
-        );
+        )
+        .children(update_button);
     #[cfg(not(target_os = "windows"))]
     let title_content = title_content
         .child(tabs_bar)

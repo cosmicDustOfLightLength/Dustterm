@@ -17,6 +17,7 @@
 , selected 	, zaznaczono 
 0 disables; maximum 3,600 seconds.	0 wyłącza; najwyżej 3600 sekund.
 1.0 preserves original colors; maximum 21.0.	1.0 zachowuje oryginalne kolory; najwyżej 21.0.
+10–1000 ms, 20 by default. A lower value means more blinks in steady traffic. Most screens cannot show less than 16 ms.	10–1000 ms, domyślnie 20. Im mniej, tym częstsze miganie przy ciągłym ruchu. Większość ekranów nie pokaże krótszych mignięć niż 16 ms.
 1–8; leave empty to inherit the global setting	1–8; puste pole oznacza ustawienie globalne
 20 items	20 elementów
 300–4,000,000 · device dependent	300–4 000 000 · zależnie od urządzenia
@@ -205,6 +206,7 @@ Arguments	Argumenty
 Arguments & environment	Argumenty i środowisko
 Arguments cannot contain control characters.	Argumenty nie mogą zawierać znaków sterujących.
 Arguments: one per line	Argumenty: jeden w wierszu
+Asks GitHub once a day. GitHub sees your IP address, nothing else is sent. Nothing is downloaded without your click.	Raz dziennie pyta GitHuba. GitHub widzi Twój adres IP, nic więcej nie jest wysyłane. Bez Twojego kliknięcia nic się nie pobiera.
 At most 32 custom themes can be saved.	Można zapisać najwyżej 32 własne motywy.
 At most {KEYWORD_RULE_LIMIT} keyword rules can be saved.	Limit reguł słów kluczowych: {}.
 At most {limit} keyword highlight rules can be saved.	Można zapisać najwyżej {} reguł słów kluczowych.
@@ -255,6 +257,7 @@ Binding '{}' for action '{}' is invalid: {}	Skrót „{}” dla akcji „{}” j
 Binding '{}' for action '{}' is unavailable on this platform: {}	Skrót „{}” dla akcji „{}” jest niedostępny w tym systemie: {}
 Binding target ID	ID celu powiązania
 Blink cursor	Migający kursor
+Blink of the RX and TX lamps	Mignięcie diod RX i TX
 Block	Blok
 Block IO	We/wy blokowe
 Blue	Niebieski
@@ -332,6 +335,7 @@ Change permissions	Zmień uprawnienia
 Changes content	Zmienia zawartość
 Changes save automatically	Zmiany zapisują się automatycznie
 Check batch status	Sprawdź stan grupy
+Check now	Sprawdź teraz
 Check save result	Sprawdź wynik zapisu
 Check save status	Sprawdź stan zapisu
 Check the HTTP response headers with a ten second timeout	Sprawdza nagłówki HTTP, limit czasu 10 sekund
@@ -458,6 +462,7 @@ Close terminal tab?	Zamknąć kartę terminala?
 Close the current modal before starting a split.	Zamknij bieżące okno dialogowe przed utworzeniem podziału.
 Close the current split when multiple panes are open.	Zamyka bieżący podział, gdy otwartych jest kilka paneli.
 Close the current terminal workspace tab.	Zamyka bieżącą kartę terminala.
+Close the filter	Zamknij filtr
 Close the snippet editor before switching workspaces	Zamknij edytor snippetu przed zmianą obszaru roboczego
 Close tool instance	Zamykanie narzędzia
 Close tool panel	Zamknij panel narzędzia
@@ -718,6 +723,7 @@ Copy tasks queued	Dodano do kolejki kopiowania
 Copy template command (edit placeholder)	Kopiuj szablon (uzupełnij wartości)
 Copy text	Kopiuj tekst
 Copy the output of the most recent completed command.	Kopiuje wyjście ostatniego zakończonego polecenia.
+Copy the shown lines	Kopiuj pokazane linie
 Copy to left panel	Kopiuj do lewego panelu
 Copy to right panel	Kopiuj do prawego panelu
 Copy to {target_side_en} panel	Kopiuj do panelu {side_en}
@@ -730,6 +736,7 @@ Cores	Rdzenie
 Could not acquire the command history storage lock; history is disabled.	Nie udało się zablokować pliku historii poleceń; historię wyłączono.
 Could not calculate the isolated workspace's single-instance identity.	Nie udało się wyliczyć tożsamości odizolowanego obszaru roboczego.
 Could not cancel workflow	Nie udało się anulować scenariusza
+Could not check for a new version. Check the internet connection and try again.	Nie udało się sprawdzić, czy jest nowa wersja. Sprawdź połączenie z internetem i spróbuj ponownie.
 Could not close window	Nie udało się zamknąć okna
 Could not create the remote file target.	Nie udało się utworzyć celu dla plików zdalnych.
 Could not determine the default SSH username	Nie udało się ustalić domyślnej nazwy użytkownika SSH
@@ -971,8 +978,11 @@ Download folder	Pobierz folder
 Download planning was cancelled	Planowanie pobierania anulowano
 Download selected items	Pobierz zaznaczone elementy
 Download tasks queued	Dodano do kolejki pobierania
+Download the update	Pobierz aktualizację
 Download {count} selected items	Pobierz zaznaczone elementy ({})
 Download {downloadable} transferable items	Pobierz elementy, które można przesłać ({})
+Downloaded and checked. Installing closes all terminals, then Dustterm opens again.	Pobrano i sprawdzono. Instalacja zamknie wszystkie terminale, a potem Dustterm otworzy się ponownie.
+Downloading version {version}: {megabytes} MB	Pobieranie wersji {version}: {megabytes} MB
 Draft retained. Review it before saving again.	Szkic zachowano. Sprawdź go przed ponownym zapisem.
 Drag cancelled. Staged files are retained at {}	Przeciąganie anulowano. Pliki tymczasowe zachowano w {}
 Drag floating tool panel	Przeciągnij pływający panel
@@ -1154,6 +1164,7 @@ Fill the terminal input without submitting the command	Wpisz polecenie do termin
 Fill the workbench.	Wypełnia obszar roboczy.
 Filling in the snippet was cancelled	Wpisywanie snippetu anulowano
 Filter hosts	Filtruj hosty
+Filter lines	Filtruj linie
 Filter…	Filtruj…
 Find ({shortcut_prefix}F)	Znajdź ({}F)
 Find and replace ({shortcut_prefix}H)	Znajdź i zamień ({}H)
@@ -1427,6 +1438,7 @@ Inspect	Sprawdź
 Inspect raw .cast file in editor (asciicast v2)	Obejrzyj surowy plik .cast w edytorze (asciicast v2)
 Inspect the original terminal for the unknown result and explicitly finish its review first	Sprawdź w pierwotnym terminalu nieznany wynik i najpierw zakończ jego przegląd
 Inspect windows & panes	Przeglądaj okna i panele
+Install and restart	Zainstaluj i uruchom ponownie
 Installing	Instalowanie
 Insufficient permissions for the local file	Brak uprawnień do lokalnego pliku
 Insufficient permissions for the remote file	Brak uprawnień do zdalnego pliku
@@ -1512,6 +1524,8 @@ Line {} contains an invalid environment variable name or unsupported character.	
 Line {} defines the same environment variable more than once.	Wiersz {} ponownie definiuje tę samą zmienną środowiskową.
 Line {} must use KEY=VALUE format.	Wiersz {} musi mieć format KLUCZ=WARTOŚĆ.
 Lines to keep	Liczba zachowanych wierszy
+Lines: {count}	Linie: {count}
+Lines: {count}, newest shown	Linie: {count}, widać najnowsze
 Links and special files cannot be copied	Dowiązań i plików specjalnych nie można kopiować
 List key bindings	Lista skrótów klawiszowych
 List mode	Widok listy
@@ -1619,6 +1633,7 @@ Log level: WARNING	Poziom logu: WARNING
 Log levels	Poziomy logów
 Log state is changing. Refresh after the operation completes.	Stan dziennika się zmienia. Odśwież po zakończeniu operacji.
 Logs	Logi
+Look for new versions	Szukaj nowych wersji
 Look up the DNS address records of a host	Sprawdza rekordy adresowe DNS hosta
 Looking up the file target name was cancelled	Wyszukiwanie nazwy celu plików anulowano
 Loopback	Pętla zwrotna
@@ -1734,6 +1749,7 @@ New session name	Nazwa nowej sesji
 New snippet	Nowy snippet
 New terminal tab	Nowa karta terminala
 New transfer tab	Nowa karta przesyłania
+New versions come from the releases on GitHub.	Nowe wersje pochodzą z wydań na GitHubie.
 New window	Nowe okno
 New workflow	Nowy scenariusz
 Next history page	Następna strona historii
@@ -1927,6 +1943,7 @@ Open in file workspace	Otwórz w obszarze plików
 Open in new tab	Otwórz w nowej karcie
 Open local host	Otwórz host lokalny
 Open logs	Otwórz logi
+Open on GitHub	Otwórz na GitHubie
 Open path bookmarks	Otwórz zakładki ścieżek
 Open port forwarding	Otwórz przekierowania portów
 Open port forwards	Otwórz przekierowania portów
@@ -2798,6 +2815,7 @@ Show inline ghost completions and candidate suggestions while typing.	Pokazuj po
 Show key	Pokaż klucz
 Show listening TCP and UDP ports with their processes	Nasłuchujące porty TCP i UDP wraz z procesami
 Show network addresses and routes	Adresy sieciowe i trasy
+Show only lines with this phrase	Pokaż tylko linie z tą frazą
 Show or hide the left host sidebar	Pokaż lub ukryj lewy panel hostów
 Show recent failures from the usual authentication logs	Ostatnie nieudane logowania z typowych logów
 Show running containers based on common database images	Działające kontenery z typowych obrazów baz danych
@@ -3353,6 +3371,7 @@ The directory target is no longer valid	Cel katalogu jest już nieaktualny
 The document runtime could not be confirmed; retry the restore	Nie udało się potwierdzić stanu dokumentu; ponów przywracanie
 The document runtime identity does not match; retry the restore	Tożsamość stanu dokumentu się nie zgadza; ponów przywracanie
 The document source or path does not match the file workspace target	Źródło lub ścieżka dokumentu nie zgadza się z celem obszaru plików
+The downloaded update is missing. Download it again.	Brakuje pobranej aktualizacji. Pobierz ją ponownie.
 The draft changed; send the current content again.	Szkic się zmienił; wyślij obecną treść ponownie.
 The draft is saved or discarded. Confirm deletion of the workflow	Szkic zapisano lub odrzucono. Potwierdź usunięcie scenariusza
 The draft review was archived without confirming a successful save; current definitions were not modified.	Sprawdzenie szkicu zarchiwizowano bez potwierdzenia udanego zapisu; obecnych definicji nie zmieniono.
@@ -4038,6 +4057,8 @@ The transfer target has no parent directory to check	Cel przesyłania nie ma kat
 The tunnel target or definition changed. Refresh and select it again.	Cel lub definicja tunelu się zmieniły. Odśwież i wybierz ponownie.
 The unknown commit has not been read back and confirmed yet	Zapisu o nieznanym wyniku jeszcze nie odczytano i nie potwierdzono
 The unstarted pane cancellation could not be verified; close was not committed.	Anulowania nieuruchomionego panelu nie udało się sprawdzić; zamknięcia nie zatwierdzono.
+The update could not be downloaded or its signature is wrong. Nothing was installed.	Nie udało się pobrać aktualizacji albo jej podpis jest nieprawidłowy. Nic nie zostało zainstalowane.
+The update will be installed when Dustterm closes.	Aktualizacja zainstaluje się po zamknięciu programu.
 The use case returned a cancellation result; the remote action may have taken effect. Refreshing the original target.	Operacja zwróciła wynik „anulowano”, ale działanie zdalne mogło się wykonać. Odświeżanie pierwotnego celu.
 The user copy is confirmed. The current built-in detail and runtime variables were kept	Własną kopię potwierdzono. Bieżące szczegóły wbudowanego snippetu i zmienne zachowano
 The user's home directory could not be determined	Nie udało się ustalić folderu domowego użytkownika
@@ -4369,6 +4390,7 @@ Unsupported configuration version	Nieobsługiwana wersja konfiguracji
 Unsupported terminal target	Nieobsługiwany terminal docelowy
 Unsupported: {name}	Nieobsługiwane: {}
 Untitled snippet	Snippet bez nazwy
+Updates	Aktualizacje
 Updating favorite {title}	Aktualizowanie ulubionego: {}
 Updating favorite “{title}”: {}	Zmiana ulubionego „{}”: {}
 Updating recording state…	Aktualizowanie stanu nagrywania…
@@ -4432,6 +4454,8 @@ Verify save result	Sprawdź wynik zapisu
 Verifying source file	Weryfikowanie pliku źródłowego
 Verifying…	Sprawdzanie…
 Version	Wersja
+Version {version} is available	Dostępna jest wersja {version}
+Version {version} is available. Download it from GitHub; it cannot be installed from here.	Dostępna jest wersja {version}. Pobierz ją z GitHuba, stąd nie da się jej zainstalować.
 View Compose YAML	Pokaż Compose YAML
 View and record shortcuts by platform. Click the pencil to record, or press Escape to cancel.	Skróty dla każdej platformy. Ołówek nagrywa skrót, Escape anuluje.
 View connection test details	Pokaż szczegóły testu połączenia
@@ -4544,6 +4568,7 @@ Writing to the serial session failed	Zapis do portu szeregowego nie powiódł si
 You can reload tmux sessions for this target.	Możesz wczytać ponownie sesje tmux dla tego celu.
 You can retry collecting system metrics for this target.	Możesz ponowić zbieranie pomiarów systemu dla tego celu.
 You do not have any snippets yet.	Nie masz jeszcze snippetów.
+You have the newest version.	Masz najnowszą wersję.
 Your data is from a newer version of Dustterm	Twoje dane pochodzą z nowszej wersji Dustterm
 Zoom pane	Powiększ panel
 Zoom terminal text in	Powiększ tekst terminala

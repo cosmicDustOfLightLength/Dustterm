@@ -304,6 +304,9 @@ fn main() {
     configure_windows_process_error_mode();
     #[cfg(target_os = "macos")]
     configure_macos_file_descriptor_limit();
+    if let Some(exit_code) = dustterm_infrastructure::updates::run_from_args(std::env::args_os().skip(1)) {
+        std::process::exit(exit_code);
+    }
     if let Some(exit_code) = configuration_validation::run_from_args(std::env::args_os().skip(1)) {
         std::process::exit(exit_code);
     }
@@ -345,6 +348,7 @@ fn run_desktop(config_root: config_root::ConfigRoot) {
     if failure_message.is_some() && log_guard.is_some() {
         tracing::error!(event = "DESKTOP_APPLICATION_STOPPED_AFTER_ERROR");
     }
+    dustterm_infrastructure::updates::start_waiting_installation();
     if let Some(log_guard) = log_guard.take() {
         log_guard.flush();
     }

@@ -3324,6 +3324,44 @@ fn text_run_for_segment(
     run
 }
 
+/// Text of the line filter, coloured as in the terminal; the phrase looks like a search result.
+pub(crate) fn filtered_text_run(
+    text_style: &TextStyle,
+    byte_len: usize,
+    style: dustterm_terminal::snapshot::TerminalStyle,
+    found: bool,
+    palette: &TerminalPalette,
+    minimum_contrast: f32,
+) -> TextRun {
+    let mut run = text_style.to_run(byte_len);
+    apply_terminal_style(&mut run, style, palette);
+    let background = if style.attributes.inverse {
+        style.foreground
+    } else {
+        style.background
+    };
+    if let Some((foreground, background)) = found
+        .then(|| style::highlight_colors(TerminalOverlayKind::ActiveSearch, palette))
+        .flatten()
+    {
+        run.color = terminal_rgb(foreground);
+        run.background_color = Some(terminal_rgb(background));
+        return run;
+    }
+    if style.attributes.inverse || background != TerminalColor::DefaultBackground {
+        run.background_color = Some(terminal_rgb(palette.resolve(background)));
+    }
+    run.color = style::readable_foreground(
+        run.color,
+        terminal_rgb(palette.resolve(background)),
+        minimum_contrast.max(1.0),
+    );
+    if style.attributes.hidden {
+        hide_text(&mut run);
+    }
+    run
+}
+
 fn append_text_segment(
     batch: &mut TextBatch,
     segment: &CellTextSegment,
