@@ -43,6 +43,7 @@ use crate::features::workspace_controller::WorkspaceSplitTargetOption;
 use crate::theme::{ThemeTokens, UiMetrics};
 
 use super::host_reachability::HostReachabilityState;
+use super::serial_lamps::{SerialLamps, render_lamps};
 use super::serial_port_group::{
     SERIAL_GROUP_COLLAPSED, SERIAL_GROUP_ID, SerialPortGroup, serial_port_menu,
 };
@@ -343,6 +344,7 @@ pub struct HostNavigation {
     session_projection: HashMap<HostId, HostSessionStatus>,
     pub(super) reachability: HostReachabilityState,
     pub(super) serial_ports: SerialPortGroup,
+    pub(super) serial_lamps: SerialLamps,
     collapsed_groups: HashSet<String>,
     search_collapsed_groups: HashSet<String>,
     group_state_initialized: bool,
@@ -425,6 +427,7 @@ impl HostNavigation {
             session_projection: HashMap::new(),
             reachability: HostReachabilityState::default(),
             serial_ports: SerialPortGroup::default(),
+            serial_lamps: SerialLamps::default(),
             collapsed_groups: HashSet::new(),
             search_collapsed_groups: HashSet::new(),
             group_state_initialized: false,
@@ -3570,6 +3573,14 @@ fn host_row(
     let menu_actions = host_context_menu_actions(&host);
     let can_copy_network_address =
         protocol != RemoteProtocol::Serial && !host.endpoint.host.trim().is_empty();
+    let lamps = host
+        .serial
+        .as_ref()
+        .filter(|_| protocol == RemoteProtocol::Serial)
+        .map(|serial| {
+            let device = serial.device.to_str().unwrap_or_default();
+            navigation.serial_lamps.of(device)
+        });
     let endpoint = host_endpoint_label(&host);
     let name = host.name.clone();
     let selected = navigation.selected_host.as_ref() == Some(&host_id);
@@ -3663,10 +3674,18 @@ fn host_row(
                 div()
                     .w_full()
                     .min_w(px(0.))
-                    .truncate()
-                    .text_size(px(13.))
-                    .font_weight(gpui_kit::FontWeight::MEDIUM)
-                    .child(name.clone()),
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .child(
+                        div()
+                            .min_w(px(0.))
+                            .truncate()
+                            .text_size(px(13.))
+                            .font_weight(gpui_kit::FontWeight::MEDIUM)
+                            .child(name.clone()),
+                    )
+                    .children(lamps.map(|lamps| render_lamps(lamps, theme))),
             )
             .child(
                 div()

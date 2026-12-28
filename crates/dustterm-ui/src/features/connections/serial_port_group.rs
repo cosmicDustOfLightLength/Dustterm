@@ -1,6 +1,6 @@
 //! The group of connected serial ports: it fills and empties itself and is never saved.
 
-use std::{sync::Arc, time::Duration};
+use std::{path::PathBuf, sync::Arc, time::Duration};
 
 use dustterm_application::{
     connections::{
@@ -99,6 +99,14 @@ impl HostNavigation {
             .iter()
             .chain(self.serial_ports.hosts())
             .find(|host| &host.id == host_id)
+    }
+
+    /// The device of a saved serial host or of a port that is not connected now.
+    pub(crate) fn serial_device(&self, host_id: &HostId) -> Option<PathBuf> {
+        match self.host(host_id) {
+            Some(host) => host.serial.as_ref().map(|serial| serial.device.clone()),
+            None => serial_port_name(host_id).map(PathBuf::from),
+        }
     }
 
     pub(crate) fn set_serial_port_settings(

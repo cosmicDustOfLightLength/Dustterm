@@ -784,7 +784,10 @@ impl RootView {
                 .and_then(super::host_key::issue_from_error);
             let completed = this.update(cx, |root, cx| {
                 if let Some(outcome) = root.session_reconnect.finish_attempt(attempt_id, result) {
-                    if let ReconnectResultState::Failed(message) = outcome {
+                    let quiet = root.serial_reconnects.take_quiet(&completion_pane);
+                    if let ReconnectResultState::Failed(message) = outcome
+                        && !quiet
+                    {
                         root.status = Some(message.into());
                     }
                     root.request_snapshot_binding_reconcile(

@@ -2193,6 +2193,7 @@ Reconcile the current import batch before previewing another file.	Wyjaśnij bie
 Reconcile the group save outcome before returning to host editing.	Wyjaśnij wynik zapisu grupy przed powrotem do edycji hosta.
 Reconnect	Połącz ponownie
 Reconnect SSH automatically	Automatycznie łącz SSH ponownie
+Reconnect automatically	Łącz ponownie automatycznie
 Reconnect terminal	Połącz terminal ponownie
 Reconnecting	Ponowne łączenie
 Reconnecting automatically ({attempt}/{max_attempts}); click to cancel	Automatyczne łączenie ponowne ({}/{}); kliknij, aby anulować
@@ -4466,6 +4467,7 @@ Waiting to save…	Oczekiwanie na zapis…
 Warning	Ostrzeżenie
 Web ports	Porty WWW
 Web server processes	Procesy serwerów WWW
+When a device restarts or is plugged in again, its open tab connects by itself. Works for saved serial hosts too.	Gdy urządzenie się zrestartuje albo podłączysz je ponownie, otwarta karta połączy się sama. Działa też dla zapisanych hostów szeregowych.
 Whole word	Cały wyraz
 Wildcard or negated patterns are not imported as separate hosts	Wzorców z gwiazdką lub negacją nie importuje się jako osobnych hostów
 Will be sent to {} panes	Zostanie wysłane do paneli: {}

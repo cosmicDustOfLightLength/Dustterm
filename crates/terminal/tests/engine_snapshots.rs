@@ -1858,3 +1858,21 @@ fn block_selection_same_column_right_to_left_on_last_column_does_not_panic() {
     ));
     assert_eq!(terminal.selected_text().as_deref(), Some("e\n5\nz"));
 }
+
+#[test]
+fn a_restarted_serial_device_writes_on_under_the_old_text() {
+    let mut terminal = engine(20, 6);
+    terminal.process_output(b"boot 1\r\nlast li\x1b[31m\x1b[?25l\x1b[?2004h\x1b[2;4r\x1b[3;1H\x1b[12");
+    terminal.continue_after_reconnect();
+    terminal.process_output(b"boot 2");
+    let text = terminal
+        .plaintext_snapshot(PlainTextSnapshotRequest {
+            include_scrollback: true,
+            max_lines: 20,
+            max_bytes: Some(1024),
+        })
+        .text;
+    let lines = text.lines().map(str::trim_end).filter(|line| !line.is_empty());
+    assert_eq!(lines.collect::<Vec<_>>(), ["boot 1", "last li", "boot 2"]);
+    assert!(!terminal.input_modes().bracketed_paste);
+}

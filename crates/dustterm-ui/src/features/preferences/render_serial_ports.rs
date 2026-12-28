@@ -121,6 +121,24 @@ impl PreferencesPanel {
                                 cx,
                             );
                         }),
+                    )).child(policy_switch(
+                        PolicySwitchSpec {
+                            id: "serial-auto-reconnect",
+                            label: crate::locale::text("Reconnect automatically"),
+                            description: Some(crate::locale::text(
+                                "When a device restarts or is plugged in again, its open tab connects by itself. Works for saved serial hosts too.",
+                            )),
+                            checked: settings.auto_reconnect,
+                            disabled: locked,
+                            divider: true,
+                        },
+                        theme,
+                        cx.listener(|panel, enabled: &bool, _, cx| {
+                            panel.edit_settings(
+                                |settings| settings.serial_ports.auto_reconnect = *enabled,
+                                cx,
+                            );
+                        }),
                     )))
                     .child(
                         settings_group(theme).child(

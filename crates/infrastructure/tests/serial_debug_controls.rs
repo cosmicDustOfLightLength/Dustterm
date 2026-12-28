@@ -1205,3 +1205,43 @@ async fn the_speed_changes_while_the_port_stays_open() {
     peer.read_exact(&mut received).await.unwrap();
     assert_eq!(&received, b"ok");
 }
+
+#[tokio::test]
+async fn traffic_is_counted_in_both_directions_while_the_port_is_open() {
+    use dustterm_application::sessions::{SerialDebugRegistry as _, SerialTraffic};
+
+    let (mut transport, mut peer, registry, _) = mock_session(None, None);
+    assert_eq!(registry.traffic("other-device"), None);
+    assert_eq!(registry.traffic("virtual-device"), Some(SerialTraffic::default()));
+
+    transport.writer.write_all(b"abc").await.unwrap();
+    peer.read_exact(&mut [0; 3]).await.unwrap();
+    peer.write_all(b"hello").await.unwrap();
+    transport.reader.read_exact(&mut [0; 5]).await.unwrap();
+    assert_eq!(
+        registry.traffic("virtual-device"),
+        Some(SerialTraffic {
+            received: 5,
+            sent: 3
+        })
+    );
+
+    transport
+        .control
+        .close_until(tokio::time::Instant::now() + Duration::from_secs(2))
+        .await
+        .unwrap();
+    assert_eq!(registry.traffic("virtual-device"), None);
+}
+
+#[tokio::test]
+async fn closing_after_a_device_error_succeeds_so_the_terminal_can_reconnect() {
+    let (mut transport, _peer, _, signals) = mock_session(None, None);
+    signals.lock().unwrap().fail_after_bytes = Some(0);
+    transport.writer.write_all(b"x").await.unwrap();
+    assert!(transport.control.wait_exit().await.is_err());
+
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(2);
+    transport.control.close_until(deadline).await.unwrap();
+    assert!(transport.control.wait_exit().await.is_ok());
+}

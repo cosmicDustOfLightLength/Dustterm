@@ -7,7 +7,7 @@ use std::{
     pin::Pin,
     sync::{
         Arc, Mutex as StdMutex,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
     },
     task::Poll,
     time::{Duration, SystemTime},
@@ -18,8 +18,8 @@ use dustterm_application::{
     AppError, AppResult,
     connections::{SerialPortDescriptor, SerialPortRepository},
     sessions::{
-        SerialDebugControl, SerialDebugRegistry, SerialDebugSnapshot, SessionOpenCleanupOwner,
-        SessionTransport, SessionTransportControl, SessionTransportFactory,
+        SerialDebugControl, SerialDebugRegistry, SerialDebugSnapshot, SerialTraffic,
+        SessionOpenCleanupOwner, SessionTransport, SessionTransportControl, SessionTransportFactory,
         SessionTransportOpenError,
     },
 };
@@ -184,8 +184,15 @@ pub struct SerialSessionControlHandle {
     display: watch::Sender<DisplayState>,
     alive: Arc<AtomicBool>,
     line_state: Arc<StdMutex<SerialLineControlState>>,
+    traffic: Arc<TrafficCounters>,
     cancellation: CancellationToken,
     buffer_capacity: usize,
+}
+
+#[derive(Default)]
+struct TrafficCounters {
+    received: AtomicU64,
+    sent: AtomicU64,
 }
 
 impl SerialSessionControlHandle {
@@ -377,6 +384,7 @@ impl SerialControlRegistry {
             baud_rate,
             ..SerialLineControlState::default()
         }));
+        let traffic = Arc::new(TrafficCounters::default());
         let (commands, receiver) = mpsc::channel(16);
         let (line_commands, line_receiver) = mpsc::channel(16);
         let (display, display_receiver) = watch::channel(DisplayState::default());
@@ -388,6 +396,7 @@ impl SerialControlRegistry {
             display,
             alive: Arc::clone(&alive),
             line_state: Arc::clone(&line_state),
+            traffic: Arc::clone(&traffic),
             cancellation,
             buffer_capacity,
         };
@@ -401,6 +410,7 @@ impl SerialControlRegistry {
                 id,
                 alive,
                 line_state,
+                traffic,
             },
             receiver,
             line_receiver,
@@ -414,6 +424,7 @@ struct SerialRegistration {
     id: Uuid,
     alive: Arc<AtomicBool>,
     line_state: Arc<StdMutex<SerialLineControlState>>,
+    traffic: Arc<TrafficCounters>,
 }
 
 impl Drop for SerialRegistration {
@@ -449,6 +460,18 @@ impl SerialDebugRegistry for SerialControlRegistry {
         let handle = self.get(id)?;
         (handle.alive.load(Ordering::Acquire) && !handle.cancellation.is_cancelled())
             .then(|| Arc::new(handle) as Arc<dyn SerialDebugControl>)
+    }
+
+    fn traffic(&self, device: &str) -> Option<SerialTraffic> {
+        let entries = self
+            .entries
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let handle = entries.values().find(|handle| &*handle.device == device)?;
+        Some(SerialTraffic {
+            received: handle.traffic.received.load(Ordering::Relaxed),
+            sent: handle.traffic.sent.load(Ordering::Relaxed),
+        })
     }
 }
 
@@ -754,6 +777,7 @@ pub(crate) fn make_serial_transport<D: SerialDevice>(
     let id = registration.id;
     let line_state = Arc::clone(&registration.line_state);
     let final_state = Arc::clone(&line_state);
+    let traffic = Arc::clone(&registration.traffic);
     let ended = cancellation.clone();
     let task = tokio::spawn(async move {
         let registration = registration;
@@ -767,6 +791,7 @@ pub(crate) fn make_serial_transport<D: SerialDevice>(
                 line_commands,
                 display,
                 shared_line_state: line_state,
+                traffic,
             },
         )
         .await;
@@ -851,6 +876,7 @@ struct SerialActorInputs {
     line_commands: mpsc::Receiver<SerialLineCommand>,
     display: watch::Receiver<DisplayState>,
     shared_line_state: Arc<StdMutex<SerialLineControlState>>,
+    traffic: Arc<TrafficCounters>,
 }
 
 async fn run_serial_actor<D: SerialDevice>(
@@ -865,6 +891,7 @@ async fn run_serial_actor<D: SerialDevice>(
         mut line_commands,
         mut display,
         shared_line_state,
+        traffic,
     } = inputs;
     let (mut terminal_reader, mut terminal_writer) = io::split(bridge);
     let mut terminal_buffer = vec![0; buffer_capacity.min(8192)];
@@ -1020,12 +1047,15 @@ async fn run_serial_actor<D: SerialDevice>(
                     SerialIoEvent::Read(Ok(0)) => {
                         device_read_closed = true;
                     }
-                    SerialIoEvent::Read(Ok(count)) => append_serial_output(
-                        &mut output,
-                        &serial_buffer[..count],
-                        &active_display.options,
-                        &mut at_line_start,
-                    ),
+                    SerialIoEvent::Read(Ok(count)) => {
+                        traffic.received.fetch_add(count as u64, Ordering::Relaxed);
+                        append_serial_output(
+                            &mut output,
+                            &serial_buffer[..count],
+                            &active_display.options,
+                            &mut at_line_start,
+                        );
+                    }
                     SerialIoEvent::Read(Err(error)) => {
                         let error = AppError::infrastructure_with_source("Reading from the serial session failed", error);
                         fail_pending(&mut pending, &error);
@@ -1040,6 +1070,7 @@ async fn run_serial_actor<D: SerialDevice>(
                         return Err(error);
                     }
                     SerialIoEvent::Write(Ok(count)) => {
+                        traffic.sent.fetch_add(count as u64, Ordering::Relaxed);
                         if let Some(send) = pending.as_mut() {
                             send.offset += count;
                             if send.offset == send.bytes.len()
@@ -1338,7 +1369,19 @@ impl SessionTransportControl for SerialSessionTransportControl {
 
     async fn close_until(&self, deadline: tokio::time::Instant) -> AppResult<()> {
         self.cancellation.cancel();
-        self.finish_until(Some(deadline)).await.map(|_| ())
+        let Err(error) = self.finish_until(Some(deadline)).await else {
+            return Ok(());
+        };
+        let mut state = tokio::time::timeout_at(deadline, self.state.lock())
+            .await
+            .map_err(|_| AppError::timeout("Serial shutdown waits for the state lock"))?;
+        if state.finished.is_none() {
+            return Err(error);
+        }
+        // Windows reports an unplugged device as a read error. The port is released all the
+        // same, so the old error must not stop a new connection.
+        state.finished = Some(Ok(serial_exit("serial session closed")));
+        Ok(())
     }
 
     async fn wait_exit(&self) -> AppResult<SessionExitStatus> {

@@ -70,6 +70,8 @@ impl SftpPerformanceSettings {
 #[serde(rename_all = "camelCase", default)]
 pub struct SerialPortSettings {
     pub show_group: bool,
+    /// An open tab connects again when its device comes back.
+    pub auto_reconnect: bool,
     pub default_speed: u32,
     /// Speeds chosen for particular ports, such as `COM16`.
     pub speeds: BTreeMap<String, u32>,
@@ -86,6 +88,7 @@ impl Default for SerialPortSettings {
     fn default() -> Self {
         Self {
             show_group: false,
+            auto_reconnect: true,
             default_speed: 115_200,
             speeds: BTreeMap::new(),
         }

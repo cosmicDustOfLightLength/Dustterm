@@ -77,6 +77,16 @@ pub trait SerialDebugRegistry: Send + Sync {
         session_id: &SessionId,
         session_generation: u64,
     ) -> Option<Arc<dyn SerialDebugControl>>;
+
+    /// Traffic of an open port since it was opened, or `None` when nobody uses it.
+    fn traffic(&self, device: &str) -> Option<SerialTraffic>;
+}
+
+/// Bytes that came from the device and went to it.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct SerialTraffic {
+    pub received: u64,
+    pub sent: u64,
 }
 
 pub const DEFAULT_SESSION_CLOSE_BUDGET: Duration = Duration::from_secs(5);

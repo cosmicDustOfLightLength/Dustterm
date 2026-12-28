@@ -2199,7 +2199,13 @@ impl SessionManager {
                 mark_reconnect_failed(&session, Some(&cleanup)).await;
                 return Err(cleanup);
             }
-            if let Err(error) = state.engine.reset_for_reconnect() {
+            let reset = if matches!(previous.target, SessionTarget::Serial(_)) {
+                state.engine.continue_after_reconnect();
+                Ok(())
+            } else {
+                state.engine.reset_for_reconnect()
+            };
+            if let Err(error) = reset {
                 drop(state);
                 drop(_publication);
                 let error = self

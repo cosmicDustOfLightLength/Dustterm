@@ -33,6 +33,7 @@ mod prompt_actions;
 mod quick_open;
 mod quick_select;
 mod quit;
+mod serial_reconnect;
 mod serial_toolbar;
 mod services;
 mod session_command_pump;
@@ -604,6 +605,7 @@ pub struct RootView {
     copy_mode: Option<copy_mode::KeyboardCopyMode>,
     serial_toolbars: HashMap<SessionId, serial_toolbar::BoundSerialToolbar>,
     serial_requests: serial_toolbar::SerialRequests,
+    serial_reconnects: serial_reconnect::SerialReconnects,
     keyword_triggers: keyword_triggers::KeywordTriggerRuntime,
     pending_ssh_drop: Option<ssh_file_drop::PendingSshDrop>,
     host_key_generation: u64,
@@ -3336,6 +3338,7 @@ impl RootView {
             let configuration_changes = services.configuration_changes.clone();
             let reachability = services.host_reachability.clone();
             let serial_ports = services.serial_ports.clone();
+            let serial_debug = services.serial_debug.clone();
             cx.new(|cx| {
                 let mut navigation =
                     HostNavigation::new(hosts, Some(profiles), executor, recovery, window, cx);
@@ -3344,6 +3347,9 @@ impl RootView {
                 }
                 if let Some(service) = serial_ports {
                     navigation.watch_serial_ports(service, cx);
+                }
+                if let Some(registry) = serial_debug {
+                    navigation.watch_serial_traffic(registry, cx);
                 }
                 match configuration_changes {
                     Some(changes) => navigation.with_configuration_changes(changes),
@@ -3708,6 +3714,7 @@ impl RootView {
             quick_select: None,
             copy_mode: None,
             serial_toolbars: HashMap::new(),
+            serial_reconnects: Default::default(),
             serial_requests: Default::default(),
             keyword_triggers: keyword_triggers::KeywordTriggerRuntime::default(),
             pending_ssh_drop: None,
@@ -3939,6 +3946,7 @@ impl RootView {
         root.refresh_workspace_orphan_cleanup(cx);
         root.observe_application_executor(cx);
         root.start_cursor_blink_clock(window, cx);
+        root.watch_lost_serial_ports(window, cx);
         root.start_host_signal_listener(window, cx);
         if matches!(window_role, WindowRole::Secondary { .. }) {
             if let Some(settings) = initial_settings {

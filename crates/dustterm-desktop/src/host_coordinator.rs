@@ -291,11 +291,14 @@ async fn run_host_coordinator(
     listener: std::sync::Arc<AsyncMutex<PrimaryListener>>,
 ) {
     let mut quiesced = false;
+    let mut quit_failed = false;
     while let Some(request) = receiver.recv().await {
         match request.command {
             HostCommand::Quit { intent, deadline } => {
                 tracing::info!(event = "HOST_QUIT_BEGIN");
-                let result = match ensure_quiesced(&composition, &mut quiesced, deadline).await {
+                let stopped = ensure_quiesced(&composition, &mut quiesced, deadline).await;
+                let stopped = allow_exit_after_retry(stopped, &mut quit_failed, &mut quiesced);
+                let result = match stopped {
                     Ok(()) => stop_listener_until(&listener, deadline)
                         .await
                         .map_err(|error| error.public_message().to_owned()),
@@ -334,6 +337,24 @@ async fn run_host_coordinator(
             }
         }
     }
+}
+
+/// The first failure is shown, because something may still be saving. When the user asks again,
+/// the program closes: one stuck terminal must not keep it open for ever.
+fn allow_exit_after_retry(
+    stopped: AppResult<()>,
+    quit_failed: &mut bool,
+    quiesced: &mut bool,
+) -> AppResult<()> {
+    let Err(error) = stopped else {
+        return Ok(());
+    };
+    if !std::mem::replace(quit_failed, true) {
+        return Err(error);
+    }
+    tracing::warn!(event = "HOST_QUIT_FORCED", code = error.public_code().as_str());
+    *quiesced = true;
+    Ok(())
 }
 
 #[cfg(test)]

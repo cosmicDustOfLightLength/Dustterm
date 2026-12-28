@@ -110,3 +110,17 @@ async fn primary_listener_forwards_messages_and_releases_the_instance() {
     ));
 }
 
+
+#[test]
+fn a_second_request_closes_the_program_even_when_something_is_stuck() {
+    let stuck = || Err(dustterm_application::AppError::infrastructure("stuck"));
+    let (mut quit_failed, mut quiesced) = (false, false);
+    assert!(super::allow_exit_after_retry(Ok(()), &mut quit_failed, &mut quiesced).is_ok());
+    assert!(!quit_failed);
+
+    assert!(super::allow_exit_after_retry(stuck(), &mut quit_failed, &mut quiesced).is_err());
+    assert!(!quiesced);
+    assert!(super::allow_exit_after_retry(stuck(), &mut quit_failed, &mut quiesced).is_ok());
+    // The final step must not try to stop the stuck part once more.
+    assert!(quiesced);
+}

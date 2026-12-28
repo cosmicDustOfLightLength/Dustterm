@@ -745,6 +745,15 @@ impl TerminalEngine {
         Ok(())
     }
 
+    /// Keeps the text: a serial device that restarts writes on in the same terminal. Only the
+    /// modes that the device may have left on are switched off.
+    pub fn continue_after_reconnect(&mut self) {
+        self.process_output(
+            b"\x18\x1b[0m\x1b[?1049l\x1b[?6l\x1b7\x1b[r\x1b8\x1b(B\x0f\x1b[4l\x1b[?7h\x1b[?25h\x1b[?1l\x1b>\
+\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1006l\x1b[?2004l\r\n",
+        );
+    }
+
     pub fn reset_for_reconnect(&mut self) -> Result<(), TerminalEngineError> {
         let next_revision = self.revision.wrapping_add(1);
         let next_grid_epoch = self.grid_epoch.wrapping_add(1);
