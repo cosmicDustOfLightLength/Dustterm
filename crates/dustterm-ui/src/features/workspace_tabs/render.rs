@@ -390,6 +390,10 @@ impl WorkspaceTabs {
         let active = tab.active;
         let attention = self.attention_tabs.contains(&tab_id);
         let tab_kind = tab.kind.clone();
+        let tab_icon = match tab_kind {
+            WorkspaceTabKind::Preferences => Some(AssetIconName::Settings),
+            _ => tab.icon,
+        };
         let view = cx.entity().clone();
         let drag_validity_view = view.clone();
         let group_drag_validity_view = view.clone();
@@ -488,18 +492,16 @@ impl WorkspaceTabs {
         };
         let label = label
             .tooltip(move |window, cx| Tooltip::new(full_title.clone()).build(window, cx))
-            .when(tab_kind == WorkspaceTabKind::Preferences, |label| {
-                label.child(
-                    Icon::new(AssetIconName::Settings)
-                        .size(theme.text_sm)
-                        .flex_none()
-                        .text_color(if active {
-                            theme.foreground
-                        } else {
-                            theme.muted
-                        }),
-                )
-            })
+            .children(tab_icon.map(|icon| {
+                Icon::new(icon)
+                    .size(theme.text_sm)
+                    .flex_none()
+                    .text_color(if active {
+                        theme.foreground
+                    } else {
+                        theme.muted
+                    })
+            }))
             .child(
                 div()
                     .flex_1()

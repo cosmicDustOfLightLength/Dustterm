@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use gpui_kit::SharedString;
+use gpui_kit::{SharedString, assets::IconName};
 use dustterm_application::{
     AppError, AppResult,
     workspace::{
@@ -14,11 +14,13 @@ use dustterm_application::{
     },
 };
 use dustterm_domain::{
+    connections::RemoteProtocol,
     identity::{PaneId, TabId},
     workspace::{SplitDirection, TerminalLayoutNode},
 };
 
 use super::{
+    connections::host_icons::{HostIconKind, host_icon_name},
     workspace_panes::WorkspacePaneEvent,
     workspace_tabs::{
         GroupTabMoveDirection, TabDropPlacement, WorkspaceCloseBatchIntent, WorkspaceTabEvent,
@@ -461,10 +463,30 @@ impl WorkspaceController {
                         .map(|group_id| group_id.as_str().to_owned()),
                     active: self.snapshot.active_tab_id.as_ref() == Some(tab.id()),
                     kind,
+                    icon: layout.as_ref().and_then(|layout| self.connection_icon(layout)),
                     layout,
                 }
             })
             .collect()
+    }
+
+    /// The first pane decides, so the icon stays the same while the focus moves between panes.
+    fn connection_icon(&self, layout: &TerminalLayoutNode) -> Option<IconName> {
+        let first = layout.pane_ids().into_iter().next()?;
+        let pane = self
+            .snapshot
+            .terminal_panes
+            .iter()
+            .find(|pane| pane.id == first)?;
+        let host = match pane.mode {
+            WorkspacePaneMode::Local => HostIconKind::Local,
+            WorkspacePaneMode::Ssh => HostIconKind::Remote(RemoteProtocol::Ssh),
+            WorkspacePaneMode::Telnet => HostIconKind::Remote(RemoteProtocol::Telnet),
+            WorkspacePaneMode::Serial => HostIconKind::Remote(RemoteProtocol::Serial),
+            WorkspacePaneMode::Container => return Some(IconName::Box),
+            WorkspacePaneMode::Preview => return None,
+        };
+        Some(host_icon_name(host))
     }
 
     pub fn tab_group_projections(&self) -> Vec<WorkspaceTabGroupProjection> {

@@ -1345,6 +1345,8 @@ fn restore_plan_and_projection_preserve_all_supported_tab_kinds() {
     assert_eq!(projections.len(), 3);
     assert!(matches!(&projections[0].kind, WorkspaceTabKind::Terminal));
     assert!(projections[0].layout.is_some());
+    assert!(projections[0].icon.is_some());
+    assert!(projections[1].icon.is_none());
     assert!(matches!(
         &projections[1].kind,
         WorkspaceTabKind::SftpTransfer

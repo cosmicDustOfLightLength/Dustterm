@@ -20,6 +20,7 @@ fn projection(id: &str, kind: WorkspaceTabKind, group_id: Option<&str>) -> Works
         active: false,
         kind,
         layout: None,
+        icon: None,
     }
 }
 

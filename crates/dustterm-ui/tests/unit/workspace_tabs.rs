@@ -250,6 +250,7 @@ fn tab(id: &str, title: &str, group_id: Option<&str>) -> WorkspaceTabProjection 
         active: false,
         kind: WorkspaceTabKind::WorkspaceFile,
         layout: None,
+        icon: None,
     }
 }
 
@@ -1207,6 +1208,7 @@ mod close_confirmation_gpui {
                     active: true,
                     kind: WorkspaceTabKind::Terminal,
                     layout: None,
+                    icon: None,
                 }])
             });
             let phases = Rc::new(RefCell::new(Vec::new()));
@@ -1606,6 +1608,7 @@ mod workspace_tabs_gpui_chrome {
                     active: index == 0,
                     kind: WorkspaceTabKind::Terminal,
                     layout: None,
+                    icon: None,
                 })
                 .collect();
             let tabs = cx.new(|_| WorkspaceTabs::new(projection));

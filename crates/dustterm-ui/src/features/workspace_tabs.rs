@@ -32,6 +32,8 @@ pub struct WorkspaceTabProjection {
     pub active: bool,
     pub kind: WorkspaceTabKind,
     pub layout: Option<TerminalLayoutNode>,
+    /// The same icon as in the host list; only terminals have one.
+    pub icon: Option<gpui_kit::assets::IconName>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -204,6 +206,7 @@ fn append_transient_tab_projection(
         active,
         kind,
         layout: None,
+        icon: None,
     });
     true
 }
