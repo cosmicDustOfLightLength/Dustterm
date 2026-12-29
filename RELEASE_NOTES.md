@@ -4,6 +4,10 @@ The newest version is at the top. Dustterm also shows the notes of a new version
 
 ## 0.1.6
 
+### Added
+
+- **Padlock in the toolbar** when a master password or a security key protects the key vault. Gray and closed means locked, green and open means unlocked. A click locks or unlocks the vault, and the tooltip tells how much time is left. Move or hide it like any other button, in **Settings → Toolbar** or by dragging.
+
 ### Changed
 
 - The lamp of a serial port now stands before its letters: lamp RX | lamp TX, and with the data rate lamp RX: 5KB/s | lamp TX: 5KB/s.

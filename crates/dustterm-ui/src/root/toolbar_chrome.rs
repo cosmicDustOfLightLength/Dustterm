@@ -13,6 +13,7 @@ use gpui_kit::{
         button::{Button, ButtonVariants as _},
         menu::{DropdownMenu as _, PopupMenu, PopupMenuItem},
         popover::Popover,
+        tooltip::Tooltip,
     },
     div,
     prelude::*,
@@ -130,6 +131,13 @@ pub(crate) fn builtin_action_presentation(action: WorkbenchActionItemId) -> Tool
             crate::locale::text("SFTP workbench"),
             crate::locale::text("Open the dual-pane file browser and SFTP transfer workbench"),
             IconName::ArrowLeftRight,
+        ),
+        WorkbenchActionItemId::KeyVault => ToolPresentation::new(
+            crate::locale::text("Key vault padlock"),
+            crate::locale::text(
+                "Appears after a master password or a security key is turned on. A click locks or unlocks the key vault",
+            ),
+            IconName::Lock,
         ),
     }
 }
@@ -265,6 +273,40 @@ pub(super) fn render_toolbar_item_button(
             }))
             .into_any_element();
             (button, presentation.icon(), label)
+        }
+        ToolbarItemId::Action(WorkbenchActionItemId::KeyVault) => {
+            let presentation = builtin_action_presentation(WorkbenchActionItemId::KeyVault);
+            let unlocked = root.key_vault_unlocked?;
+            let button = apply_zone_button_style(
+                Button::new("workbench-key-vault")
+                    .debug_selector(|| "workbench-key-vault".into())
+                    .icon(Icon::new(key_vault_icon(unlocked)).text_color(if unlocked {
+                        ctx.theme.accent
+                    } else {
+                        ctx.theme.muted
+                    }))
+                    .accessibility_label(key_vault_action(unlocked))
+                    .tab_stop(true),
+                zone,
+                false,
+                ctx,
+                cx,
+            )
+            .on_click(cx.listener(|root, _: &ClickEvent, _, cx| {
+                cx.stop_propagation();
+                root.toggle_key_vault(cx);
+            }));
+            let keys = root.services.vault_keys.clone();
+            // Made when it is shown, because the time left changes.
+            let button = div()
+                .id("workbench-key-vault-tooltip")
+                .tooltip(move |window, cx| {
+                    let left = keys.as_ref().and_then(|keys| keys.time_to_lock());
+                    Tooltip::new(super::key_vault::tooltip(left)).build(window, cx)
+                })
+                .child(button)
+                .into_any_element();
+            (button, presentation.icon(), presentation.label())
         }
         ToolbarItemId::Action(WorkbenchActionItemId::CreateHost) => {
             let presentation = builtin_action_presentation(WorkbenchActionItemId::CreateHost);
@@ -561,6 +603,21 @@ fn append_overflow_menu_item(
                     }),
             )
         }
+        ToolbarItemId::Action(WorkbenchActionItemId::KeyVault) => {
+            let Some(unlocked) = root_entity.read(app).key_vault_unlocked else {
+                return menu;
+            };
+            let click_root = root_entity.clone();
+            menu.item(
+                PopupMenuItem::new(key_vault_action(unlocked))
+                    .icon(key_vault_icon(unlocked))
+                    .on_click(move |_, window, app| {
+                        defer_root_action(click_root.clone(), window, app, |root, _, cx| {
+                            root.toggle_key_vault(cx);
+                        });
+                    }),
+            )
+        }
         ToolbarItemId::Tool(tool) => {
             let Some((presentation, is_active)) = ({
                 let live_root = root_entity.read(app);
@@ -600,6 +657,18 @@ fn append_overflow_menu_item(
                     }),
             )
         }
+    }
+}
+
+fn key_vault_icon(unlocked: bool) -> IconName {
+    if unlocked { IconName::LockOpen } else { IconName::Lock }
+}
+
+fn key_vault_action(unlocked: bool) -> SharedString {
+    if unlocked {
+        crate::locale::text("Lock the key vault")
+    } else {
+        crate::locale::text("Unlock the key vault")
     }
 }
 
@@ -667,6 +736,7 @@ fn toolbar_item_is_active(
         ToolbarItemId::Action(
             WorkbenchActionItemId::ToggleHostSidebar
             | WorkbenchActionItemId::CommandPalette
+            | WorkbenchActionItemId::KeyVault
             | WorkbenchActionItemId::CreateHost,
         ) => false,
         ToolbarItemId::Tool(tool) => {

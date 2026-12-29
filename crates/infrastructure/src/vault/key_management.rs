@@ -1,6 +1,6 @@
 //! Reads, imports, backs up and replaces the vault key.
 
-use std::{fs, path::PathBuf, str};
+use std::{time::Duration, fs, path::PathBuf, str};
 
 use async_trait::async_trait;
 use dustterm_application::{
@@ -424,16 +424,28 @@ impl VaultKeyRepository for VaultStore {
         self.set_lock_settings_sync(settings);
     }
 
+    fn lock_changes(&self) -> Option<tokio::sync::watch::Receiver<()>> {
+        Some(self.lock_changes_sync())
+    }
+
+    fn time_to_lock(&self) -> Option<Duration> {
+        self.time_to_lock_sync()
+    }
+
     async fn protect(&self, protection: NewProtection) -> AppResult<SecretValue> {
         self.protection_call("Protecting the vault failed", move |store| {
-            store.protect_sync(protection).map(SecretValue::from_zeroizing)
+            let code = store.protect_sync(protection)?;
+            store.protection_changed();
+            Ok(SecretValue::from_zeroizing(code))
         })
         .await
     }
 
     async fn unprotect(&self) -> AppResult<()> {
         self.protection_call("Turning off the vault protection failed", |store| {
-            store.with_unlocked(Self::unprotect_sync)
+            store.with_unlocked(Self::unprotect_sync)?;
+            store.protection_changed();
+            Ok(())
         })
         .await
     }

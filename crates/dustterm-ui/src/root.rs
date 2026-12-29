@@ -36,6 +36,7 @@ mod quick_open;
 mod quick_select;
 mod quit;
 mod serial_reconnect;
+mod key_vault;
 mod serial_toolbar;
 mod services;
 mod session_command_pump;
@@ -612,6 +613,9 @@ pub struct RootView {
     /// Shown in menus next to the action.
     pub(crate) clear_terminal_shortcut: Option<String>,
     terminal_filters: std::collections::HashMap<PaneId, terminal_filter::PaneFilter>,
+    /// The padlock in the toolbar; `None` while nothing protects the vault.
+    key_vault_unlocked: Option<bool>,
+    key_vault_busy: bool,
     /// Panes with the bar of the serial port open.
     serial_controls: std::collections::HashSet<PaneId>,
     updates: Option<Entity<crate::features::updates::Updates>>,
@@ -3803,6 +3807,8 @@ impl RootView {
             serial_reconnects: Default::default(),
             clear_terminal_shortcut: None,
             terminal_filters: Default::default(),
+            key_vault_unlocked: None,
+            key_vault_busy: false,
             serial_controls: Default::default(),
             updates,
             serial_requests: Default::default(),
@@ -4038,6 +4044,7 @@ impl RootView {
         root.start_cursor_blink_clock(window, cx);
         root.watch_lost_serial_ports(window, cx);
         root.answer_master_password_questions(window, cx);
+        root.watch_key_vault(cx);
         root.start_host_signal_listener(window, cx);
         if matches!(window_role, WindowRole::Secondary { .. }) {
             if let Some(settings) = initial_settings {

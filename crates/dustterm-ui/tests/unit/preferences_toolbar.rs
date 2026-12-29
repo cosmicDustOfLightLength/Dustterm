@@ -53,7 +53,10 @@ fn toolbar_settings_zone_switch_enforces_toggle_sidebar_constraint() {
 
 #[test]
 fn toolbar_settings_drop_onto_swaps_two_items_forward_and_supports_hidden_bucket() {
-    let editable = ToolbarItemId::default_toolbar_order();
+    let editable = ToolbarItemId::default_toolbar_order()
+        .into_iter()
+        .filter(|item| *item != ToolbarItemId::Action(WorkbenchActionItemId::KeyVault))
+        .collect::<Vec<_>>();
     let mut settings = ToolRailSettings::default();
     let sftp = ToolbarItemId::Action(WorkbenchActionItemId::SftpWorkbench);
     let palette = ToolbarItemId::Action(WorkbenchActionItemId::CommandPalette);

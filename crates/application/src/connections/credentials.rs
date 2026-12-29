@@ -1,6 +1,6 @@
 //! Ports for saving credentials and managing the vault key.
 
-use std::{path::PathBuf, sync::Arc};
+use std::{time::Duration, path::PathBuf, sync::Arc};
 
 use async_trait::async_trait;
 use dustterm_domain::{
@@ -168,6 +168,17 @@ pub trait VaultKeyRepository: Send + Sync + 'static {
 
     /// When the open vault locks itself.
     fn set_lock_settings(&self, _settings: VaultSettings) {}
+
+    /// Tells each time the vault may have been opened, locked, protected or left without protection.
+    fn lock_changes(&self) -> Option<tokio::sync::watch::Receiver<()>> {
+        None
+    }
+
+    /// How long the open vault stays open without use: `Duration::MAX` means until the program
+    /// closes, `None` that it is locked.
+    fn time_to_lock(&self) -> Option<Duration> {
+        None
+    }
 
     /// Encrypts everything with a new key and returns the recovery code, which is not stored
     /// anywhere. A new master password may replace the old one.
@@ -365,6 +376,14 @@ impl VaultKeyManagementService {
 
     pub fn set_lock_settings(&self, settings: VaultSettings) {
         self.repository.set_lock_settings(settings);
+    }
+
+    pub fn lock_changes(&self) -> Option<tokio::sync::watch::Receiver<()>> {
+        self.repository.lock_changes()
+    }
+
+    pub fn time_to_lock(&self) -> Option<Duration> {
+        self.repository.time_to_lock()
     }
 
     pub async fn protection(&self) -> AppResult<VaultProtection> {

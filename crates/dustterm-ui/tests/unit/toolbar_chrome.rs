@@ -76,6 +76,7 @@ fn default_toolbar_projection_places_sftp_top_right_and_splits_left_bottom() {
     assert_eq!(
         entries.top_right,
         [
+            ToolbarItemId::Action(WorkbenchActionItemId::KeyVault),
             ToolbarItemId::Action(WorkbenchActionItemId::SftpWorkbench),
             ToolbarItemId::Action(WorkbenchActionItemId::CommandPalette),
         ]
@@ -155,6 +156,7 @@ fn toolbar_item_presentation_covers_actions_and_tools() {
         WorkbenchActionItemId::Settings,
         WorkbenchActionItemId::CreateHost,
         WorkbenchActionItemId::SftpWorkbench,
+        WorkbenchActionItemId::KeyVault,
     ] {
         let presentation = toolbar_item_presentation(ToolbarItemId::Action(action), &tool_instances)
             .expect("builtin action must have presentation");

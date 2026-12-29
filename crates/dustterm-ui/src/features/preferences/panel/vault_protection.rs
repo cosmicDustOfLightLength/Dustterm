@@ -101,6 +101,20 @@ impl PreferencesPanel {
         self.run_vault_protection(cx, |_| async { Ok(None) });
     }
 
+    /// The vault was locked or unlocked somewhere else.
+    pub(crate) fn show_vault_protection(
+        &mut self,
+        protection: VaultProtection,
+        cx: &mut Context<Self>,
+    ) {
+        let state = &mut self.vault_protection;
+        // A running action reads the state itself when it ends.
+        if !state.running && state.protection.is_some() && state.protection != Some(protection) {
+            state.protection = Some(protection);
+            cx.notify();
+        }
+    }
+
     fn start_vault_action(&mut self, action: Action, cx: &mut Context<Self>) {
         self.run_vault_protection(cx, move |keys| async move {
             match action {

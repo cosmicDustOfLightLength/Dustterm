@@ -208,6 +208,7 @@ fn tool_rail_default_order_and_legacy_completion_are_stable() -> AppResult<()> {
         default.order,
         vec![
             ToolbarItemId::Action(WorkbenchActionItemId::ToggleHostSidebar),
+            ToolbarItemId::Action(WorkbenchActionItemId::KeyVault),
             ToolbarItemId::Action(WorkbenchActionItemId::SftpWorkbench),
             ToolbarItemId::Action(WorkbenchActionItemId::CommandPalette),
             ToolbarItemId::Action(WorkbenchActionItemId::Settings),
@@ -223,7 +224,7 @@ fn tool_rail_default_order_and_legacy_completion_are_stable() -> AppResult<()> {
     );
     assert!(default.hidden.is_empty());
     assert!(default.bottom.is_empty());
-    assert_eq!(default.zones.len(), 12);
+    assert_eq!(default.zones.len(), 13);
     assert_eq!(
         default.effective_zone(ToolbarItemId::Action(
             WorkbenchActionItemId::ToggleHostSidebar
@@ -231,6 +232,7 @@ fn tool_rail_default_order_and_legacy_completion_are_stable() -> AppResult<()> {
         ToolbarZone::TopLeft
     );
     for action in [
+        WorkbenchActionItemId::KeyVault,
         WorkbenchActionItemId::SftpWorkbench,
         WorkbenchActionItemId::CommandPalette,
     ] {
@@ -291,6 +293,7 @@ fn tool_rail_default_order_and_legacy_completion_are_stable() -> AppResult<()> {
         (WorkbenchActionItemId::Settings, "settings"),
         (WorkbenchActionItemId::CreateHost, "createHost"),
         (WorkbenchActionItemId::SftpWorkbench, "sftpWorkbench"),
+        (WorkbenchActionItemId::KeyVault, "keyVault"),
     ] {
         let item = ToolbarItemId::Action(action);
         assert_eq!(ToolbarItemId::from_id(wire).expect("valid action id"), item);
@@ -388,6 +391,8 @@ fn tool_rail_reorder_drop_onto_supports_same_zone_swap_and_cross_zone_drop() {
         rail.order
             .iter()
             .copied()
+            // The padlock is not what these tests move.
+            .filter(|item| *item != ToolbarItemId::Action(WorkbenchActionItemId::KeyVault))
             .filter(|item| !rail.is_hidden(*item) && rail.effective_zone(*item) == zone)
             .collect()
     };
@@ -471,6 +476,8 @@ fn tool_rail_reorder_drop_at_zone_end_appends_to_empty_and_non_empty_zones() {
         rail.order
             .iter()
             .copied()
+            // The padlock is not what these tests move.
+            .filter(|item| *item != ToolbarItemId::Action(WorkbenchActionItemId::KeyVault))
             .filter(|item| !rail.is_hidden(*item) && rail.effective_zone(*item) == zone)
             .collect()
     };
@@ -930,4 +937,20 @@ async fn stale_settings_revision_is_returned_without_overwriting_external_change
             .settings,
         external
     );
+}
+
+#[test]
+fn settings_without_the_padlock_get_it_next_to_its_neighbour() -> AppResult<()> {
+    let padlock = ToolbarItemId::Action(WorkbenchActionItemId::KeyVault);
+    let neighbour = ToolbarItemId::Action(WorkbenchActionItemId::SftpWorkbench);
+    let mut older = SettingsSnapshot::default();
+    older.tool_rail.order.retain(|item| *item != padlock);
+    older.tool_rail.order.reverse();
+    older.tool_rail.zones.remove(&padlock);
+
+    let rail = older.validated()?.tool_rail;
+    let position = |wanted| rail.order.iter().position(|item| *item == wanted).expect("item");
+    assert_eq!(position(padlock) + 1, position(neighbour));
+    assert_eq!(rail.effective_zone(padlock), ToolbarZone::TopRight);
+    Ok(())
 }

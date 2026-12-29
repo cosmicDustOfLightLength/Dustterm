@@ -870,6 +870,9 @@ impl RootView {
                 ToolbarItemId::Action(WorkbenchActionItemId::SftpWorkbench) => {
                     sftp_workbench_available
                 }
+                ToolbarItemId::Action(WorkbenchActionItemId::KeyVault) => {
+                    self.key_vault_unlocked.is_some()
+                }
                 ToolbarItemId::Action(
                     WorkbenchActionItemId::ToggleHostSidebar
                     | WorkbenchActionItemId::CommandPalette

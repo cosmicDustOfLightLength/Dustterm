@@ -203,6 +203,7 @@ App color scheme	Kolory aplikacji
 App color scheme: {name}	Kolory aplikacji: {}
 Appearance	Wygląd
 Appearance and font	Wygląd i czcionka
+Appears after a master password or a security key is turned on. A click locks or unlocks the key vault	Pojawia się po włączeniu hasła głównego lub klucza sprzętowego. Kliknięcie blokuje lub odblokowuje magazyn kluczy
 Application	Aplikacja
 Application version and license.	Wersja programu i licencja.
 Applies to new terminals only; restored or explicitly selected directories take precedence.	Dotyczy tylko nowych terminali; katalogi przywrócone lub wybrane jawnie mają pierwszeństwo.
@@ -1513,6 +1514,7 @@ Key passphrase (optional)	Hasło do klucza (opcjonalnie)
 Key saved	Klucz zapisano
 Key saved with a backup of the previous file	Klucz zapisano wraz z kopią poprzedniego pliku
 Key source	Źródło klucza
+Key vault padlock	Kłódka magazynu kluczy
 Keyboard shortcuts	Skróty klawiszowe
 Keyboard-interactive (keyboard-interactive)	Interaktywnie z klawiatury (keyboard-interactive)
 Keyword highlights	Wyróżnianie słów
@@ -1657,6 +1659,7 @@ Location	Położenie
 Location unavailable	Położenie niedostępne
 Location unknown	Nieznane położenie
 Lock now	Zablokuj teraz
+Lock the key vault	Zablokuj magazyn kluczy
 Lock the key vault after	Blokuj magazyn kluczy po
 Lock together with the Windows screen	Blokuj razem z ekranem Windows
 Log level: ERROR	Poziom logu: ERROR
@@ -3653,6 +3656,9 @@ The kept tab does not exist	Karty, która miała pozostać, nie ma
 The key document cannot be empty.	Dokument klucza nie może być pusty.
 The key stays in memory as long as Dustterm runs. Open connections are never closed.	Klucz zostaje w pamięci tak długo, jak działa Dustterm. Otwarte połączenia nie są rozłączane.
 The key vault is locked	Magazyn kluczy jest zablokowany
+The key vault is locked. Click to unlock it.	Magazyn kluczy jest zablokowany. Kliknij, żeby odblokować.
+The key vault is unlocked and locks in {time}. Click to lock it.	Magazyn kluczy jest odblokowany, zablokuje się za {time}. Kliknij, żeby zablokować.
+The key vault is unlocked until Dustterm closes. Click to lock it.	Magazyn kluczy jest odblokowany do zamknięcia programu. Kliknij, żeby zablokować.
 The last legacy data migration was interrupted and can be resumed; original files are untouched.	Ostatnią migrację starych danych przerwano i można ją wznowić; oryginalne pliki są nienaruszone.
 The latest workspace cannot be overwritten safely; reload it first	Najnowszego obszaru roboczego nie można bezpiecznie nadpisać; najpierw wczytaj go ponownie
 The latest workspace has no restorable v3 snapshot	Najnowszy obszar roboczy nie ma zapisu v3, który można przywrócić

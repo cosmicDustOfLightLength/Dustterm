@@ -350,6 +350,7 @@ pub enum WorkbenchActionItemId {
     Settings,
     CreateHost,
     SftpWorkbench,
+    KeyVault,
 }
 
 impl WorkbenchActionItemId {
@@ -360,6 +361,7 @@ impl WorkbenchActionItemId {
             "settings" => Some(Self::Settings),
             "createHost" => Some(Self::CreateHost),
             "sftpWorkbench" => Some(Self::SftpWorkbench),
+            "keyVault" => Some(Self::KeyVault),
             _ => None,
         }
     }
@@ -371,6 +373,7 @@ impl WorkbenchActionItemId {
             Self::Settings => "settings",
             Self::CreateHost => "createHost",
             Self::SftpWorkbench => "sftpWorkbench",
+            Self::KeyVault => "keyVault",
         }
     }
 }
@@ -411,6 +414,7 @@ impl ToolbarItemId {
     pub fn default_toolbar_order() -> Vec<Self> {
         vec![
             Self::Action(WorkbenchActionItemId::ToggleHostSidebar),
+            Self::Action(WorkbenchActionItemId::KeyVault),
             Self::Action(WorkbenchActionItemId::SftpWorkbench),
             Self::Action(WorkbenchActionItemId::CommandPalette),
             Self::Action(WorkbenchActionItemId::Settings),
@@ -429,7 +433,9 @@ impl ToolbarItemId {
         match self {
             Self::Action(WorkbenchActionItemId::ToggleHostSidebar) => ToolbarZone::TopLeft,
             Self::Action(
-                WorkbenchActionItemId::SftpWorkbench | WorkbenchActionItemId::CommandPalette,
+                WorkbenchActionItemId::KeyVault
+                | WorkbenchActionItemId::SftpWorkbench
+                | WorkbenchActionItemId::CommandPalette,
             ) => ToolbarZone::TopRight,
             Self::Action(WorkbenchActionItemId::Settings) => ToolbarZone::LeftBottom,
             Self::Action(WorkbenchActionItemId::CreateHost) => ToolbarZone::LeftBottomRight,
@@ -627,6 +633,14 @@ impl ToolRailSettings {
             if !order.contains(&item) {
                 order.push(item);
             }
+        }
+        // Settings of older versions do not know the padlock; it goes to its usual neighbour.
+        let padlock = ToolbarItemId::Action(WorkbenchActionItemId::KeyVault);
+        let neighbour = ToolbarItemId::Action(WorkbenchActionItemId::SftpWorkbench);
+        if !order.contains(&padlock)
+            && let Some(position) = order.iter().position(|item| *item == neighbour)
+        {
+            order.insert(position, padlock);
         }
         for item in ToolbarItemId::default_toolbar_order() {
             if !order.contains(&item) {

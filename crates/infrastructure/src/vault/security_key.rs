@@ -124,6 +124,7 @@ pub(crate) struct VaultLock {
     prompt: Option<Arc<MasterPasswordPrompt>>,
     open: Mutex<Option<OpenKey>>,
     settings: Mutex<VaultSettings>,
+    changes: tokio::sync::watch::Sender<()>,
     /// Only one question at a time; holds the time of the last refusal.
     question: Mutex<Option<Instant>>,
 }
@@ -154,7 +155,13 @@ impl VaultLock {
     }
 
     fn lock(&self) {
-        *self.open_key() = None;
+        self.close(&mut self.open_key());
+    }
+
+    fn close(&self, open: &mut Option<OpenKey>) {
+        if open.take().is_some() {
+            self.changes.send_replace(());
+        }
     }
 
     fn settings(&self) -> VaultSettings {
@@ -177,7 +184,7 @@ impl VaultLock {
         let mut open = self.open_key();
         let left = self.time_left(open.as_ref()?);
         if left.is_none() {
-            *open = None;
+            self.close(&mut open);
         }
         left
     }
@@ -403,7 +410,7 @@ impl VaultStore {
                 Ok(file.with_key(&open.key))
             }
             _ => {
-                *open = None;
+                self.lock.close(&mut open);
                 Err(VaultError::Locked)
             }
         }
@@ -454,6 +461,18 @@ impl VaultStore {
             .unwrap_or_else(PoisonError::into_inner) = settings;
         // A shorter time may be over already.
         self.lock.close_when_idle();
+    }
+
+    pub(super) fn protection_changed(&self) {
+        self.lock.changes.send_replace(());
+    }
+
+    pub(super) fn lock_changes_sync(&self) -> tokio::sync::watch::Receiver<()> {
+        self.lock.changes.subscribe()
+    }
+
+    pub(super) fn time_to_lock_sync(&self) -> Option<Duration> {
+        self.lock.time_left(self.lock.open_key().as_ref()?)
     }
 
     /// Windows locked its screen or goes to sleep.
@@ -545,6 +564,7 @@ impl VaultStore {
             key,
             last_used: Instant::now(),
         });
+        self.lock.changes.send_replace(());
         self.close_later();
         Ok(())
     }

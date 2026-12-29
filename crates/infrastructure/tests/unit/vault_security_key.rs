@@ -295,6 +295,37 @@ async fn an_unused_vault_locks_itself() {
 }
 
 #[tokio::test]
+async fn opening_and_locking_the_vault_is_announced() {
+    let f = fixture().await;
+    let mut changes = f.store.lock_changes().expect("changes");
+    let mut changed = || {
+        let changed = changes.has_changed().expect("open");
+        changes.mark_unchanged();
+        changed
+    };
+    assert_eq!(f.store.time_to_lock(), None);
+    f.store.protect(NewProtection::SecurityKey).await.expect("protected");
+    assert!(changed());
+    let left = f.store.time_to_lock().expect("open");
+    assert!(left > Duration::from_secs(59 * 60) && left <= Duration::from_secs(60 * 60));
+    f.store.set_lock_settings(VaultSettings { lock_after_minutes: 0, lock_with_screen: false });
+    assert_eq!(f.store.time_to_lock(), Some(Duration::MAX));
+
+    VaultKeyRepository::lock(&f.store).await.expect("locked");
+    assert!(changed());
+    assert_eq!(f.store.time_to_lock(), None);
+    // Asking for the state or for a password of the locked vault changes nothing.
+    f.store.protection().await.expect("state");
+    VaultKeyRepository::lock(&f.store).await.expect("locked");
+    assert!(!changed());
+
+    VaultKeyRepository::unlock(&f.store).await.expect("opened");
+    assert!(changed());
+    f.store.unprotect().await.expect("turned off");
+    assert!(changed());
+}
+
+#[tokio::test]
 async fn an_empty_vault_can_be_protected_and_a_changed_file_is_refused() {
     let root = tempfile::tempdir().expect("folder");
     let device = Arc::new(PretendedKey::default());
