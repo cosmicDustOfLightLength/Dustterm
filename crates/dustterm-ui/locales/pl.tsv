@@ -990,6 +990,8 @@ Display mode	Tryb wyświetlania
 Do not connect	Nie łącz
 Docker containers	Kontenery Dockera
 Docker disk usage	Miejsce zajęte przez Dockera
+Docker is installed, but it is not running on this host	Docker jest zainstalowany, ale nie działa na tym hoście
+Docker is not installed on this host, or it is not in PATH	Na tym hoście nie ma Dockera albo nie ma go w PATH
 Docker labels record the Compose path from container creation. If that deploy directory was moved, cleaned up, or came from another mount namespace, the file may no longer exist on this host.	Etykiety Dockera zapisują ścieżkę Compose z chwili utworzenia kontenera. Jeśli katalog przeniesiono, usunięto lub pochodził z innej przestrzeni montowania, pliku może już nie być na tym hoście.
 Docker logs	Logi Dockera
 Docker resource usage	Zużycie zasobów Dockera
@@ -2120,6 +2122,7 @@ Pinned	Przypięte
 Pinning a container requires the current SSH host context.	Przypięcie kontenera wymaga kontekstu bieżącego hosta SSH.
 Pipeline depth	Głębokość potoku
 Plain text (.log)	Zwykły tekst (.log)
+Podman is not installed on this host, or it is not in PATH	Na tym hoście nie ma Podmana albo nie ma go w PATH
 Polish	Polski
 Port	Port
 Port forward stopped.	Zatrzymano przekierowanie portu.
@@ -4738,6 +4741,7 @@ You can retry collecting system metrics for this target.	Możesz ponowić zbiera
 You do not have any snippets yet.	Nie masz jeszcze snippetów.
 You have the newest version.	Masz najnowszą wersję.
 Your data is from a newer version of Dustterm	Twoje dane pochodzą z nowszej wersji Dustterm
+Your user may not use Docker on this host. Add it to the group docker there (sudo usermod -aG docker USER) and start Dustterm again. Note that this group has the same power as root	Twoje konto nie ma uprawnień do Dockera na tym hoście. Dodaj je tam do grupy docker (sudo usermod -aG docker KONTO) i uruchom Dustterm ponownie. Pamiętaj, że ta grupa daje tyle samo co root
 Zoom pane	Powiększ panel
 Zoom terminal text in	Powiększ tekst terminala
 Zoom terminal text out	Pomniejsz tekst terminala

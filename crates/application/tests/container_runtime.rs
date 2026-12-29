@@ -645,6 +645,40 @@ async fn nonzero_runtime_exit_precedes_valid_json_parsing() {
 }
 
 #[tokio::test]
+async fn the_reason_why_docker_refuses_is_told() {
+    let message = |stderr: &'static str, code, runtime| async move {
+        let (service, _) = service_with_result(b"", stderr.as_bytes(), Some(code));
+        let error = service
+            .list(query(runtime), CancellationToken::new())
+            .await
+            .expect_err("refused");
+        assert_eq!(error.public_code(), dustterm_application::PublicErrorCode::RemoteExit);
+        error.public_message()
+    };
+    let docker = ContainerRuntime::Docker;
+    assert!(message("sh: docker: not found", 127, docker).await.starts_with("Docker is not installed"));
+    assert!(
+        message("sh: podman: not found", 127, ContainerRuntime::Podman)
+            .await
+            .starts_with("Podman is not installed")
+    );
+    for denied in [
+        "permission denied while trying to connect to the Docker daemon socket at unix:///var/run/docker.sock",
+        "Got permission denied while trying to connect to the Docker daemon socket",
+    ] {
+        assert!(message(denied, 1, docker).await.contains("group docker"));
+    }
+    for stopped in [
+        "Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?",
+        "failed to connect to the docker API at unix:///var/run/docker.sock; check if the path is correct",
+        "error during connect: open //./pipe/docker_engine: The system cannot find the file specified.",
+    ] {
+        assert!(message(stopped, 1, docker).await.ends_with("not running on this host"));
+    }
+    assert_eq!(message("something else", 1, docker).await, "The remote command exited");
+}
+
+#[tokio::test]
 async fn podman_cgroup_v2_stats_failure_has_specific_safe_message() {
     let stderr = b"Container stats resource only available for cgroup v2\r\n";
     let (service, executor) = service_with_result(b"", stderr, Some(125));

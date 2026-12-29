@@ -94,6 +94,21 @@ The server information panel opens its own SSH connection as your user and runs 
 
 By default it reads every 3 seconds; the panel lets you choose from 1 second to 5 minutes, or only by hand. It stops when you close the panel. The log of the server shows an ordinary SSH login, and nothing is added to the shell history. A server that records every started program (for example with auditd) records these too, so choose a longer time there.
 
+## What the container panel does on a server
+
+The container panel runs the `docker` or `podman` program that is already on the server, over its own SSH connection and as your user. It installs nothing, uses no `sudo` and does not open the Docker socket to the network.
+
+| When | What runs |
+| --- | --- |
+| The panel opens or you refresh it | `docker ps --no-trunc --all --format '{{json .}}'` |
+| You open a container | `docker inspect`, `docker stats --no-stream`, `docker logs --tail …` |
+| You click an action | `docker start`, `stop`, `restart` or `rm`; `docker compose up`, `stop`, `restart` or `down` |
+| You open a terminal or the files of a container | `docker exec` |
+
+Reading changes nothing on the server. The actions do, exactly as if you typed them, and removing asks first.
+
+If the list does not appear, the panel tells why. Most often the user is not in the group `docker`: run `sudo usermod -aG docker USER` on the server and start Dustterm again. Whoever is in that group can do as much as root there. Rootless Podman shows only the containers of your own user.
+
 ## Updates
 
 What changed in each version is in the [release notes](RELEASE_NOTES.md).

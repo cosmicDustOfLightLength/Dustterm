@@ -118,7 +118,7 @@ impl ContainerRuntimeService {
             )
             .await?;
         ensure_complete(&output)?;
-        ensure_success(&output)?;
+        ensure_success(&output, query.runtime)?;
         let containers = parse_container_list_output(&output.stdout, host_id, query.runtime)?;
         for container in &containers {
             let Some(metadata) = container.compose.as_ref() else {
@@ -196,7 +196,7 @@ impl ContainerRuntimeService {
             )
             .await?;
         ensure_complete(&output)?;
-        ensure_success(&output)?;
+        ensure_success(&output, target.runtime)?;
         let document: Value = serde_json::from_slice(&output.stdout)
             .map_err(|_| AppError::infrastructure("The container inspect result could not be parsed"))?;
         let item = document
@@ -271,7 +271,7 @@ impl ContainerRuntimeService {
                 cancel,
             )
             .await?;
-        ensure_success(&output)?;
+        ensure_success(&output, target.runtime)?;
         Ok(ContainerLogs {
             target,
             stdout: String::from_utf8_lossy(&output.stdout).into_owned(),
@@ -328,7 +328,7 @@ impl ContainerRuntimeService {
                 .to_ascii_lowercase()
                 .contains("no such container");
         if output.exit_code != Some(0) && !missing_remove {
-            return Err(AppError::remote_exit(output.exit_code));
+            return Err(runtime_failure(&output, target.runtime));
         }
         Ok(ContainerMutationReceipt {
             target,
@@ -381,7 +381,7 @@ impl ContainerRuntimeService {
         .await
         .map_err(map_mutation_outcome_error)?;
         ensure_complete(&output)?;
-        ensure_success(&output)?;
+        ensure_success(&output, target.runtime)?;
         Ok(ComposeActionReceipt {
             target,
             action,
@@ -528,11 +528,46 @@ fn ensure_complete(output: &super::CommandExecutionResult) -> AppResult<()> {
     }
 }
 
-fn ensure_success(output: &super::CommandExecutionResult) -> AppResult<()> {
+fn ensure_success(
+    output: &super::CommandExecutionResult,
+    runtime: ContainerRuntime,
+) -> AppResult<()> {
     if output.exit_code == Some(0) {
         Ok(())
     } else {
-        Err(AppError::remote_exit(output.exit_code))
+        Err(runtime_failure(output, runtime))
+    }
+}
+
+/// Tells in plain words why Docker or Podman refused, for the reasons met most often.
+fn runtime_failure(output: &super::CommandExecutionResult, runtime: ContainerRuntime) -> AppError {
+    let reason = String::from_utf8_lossy(&output.stderr).to_ascii_lowercase();
+    let says = |texts: &[&str]| texts.iter().any(|text| reason.contains(text));
+    let docker = runtime == ContainerRuntime::Docker;
+    let message = if output.exit_code == Some(127) {
+        if docker {
+            "Docker is not installed on this host, or it is not in PATH"
+        } else {
+            "Podman is not installed on this host, or it is not in PATH"
+        }
+    } else if docker && says(&["permission denied", "access is denied"]) {
+        "Your user may not use Docker on this host. Add it to the group docker there (sudo usermod -aG docker USER) and start Dustterm again. Note that this group has the same power as root"
+    } else if docker
+        && says(&[
+            "cannot connect to the docker daemon",
+            "failed to connect to the docker api",
+            "is the docker daemon running",
+            "error during connect",
+        ])
+    {
+        "Docker is installed, but it is not running on this host"
+    } else {
+        return AppError::remote_exit(output.exit_code);
+    };
+    AppError::DiagnosticSource {
+        code: PublicErrorCode::RemoteExit,
+        message,
+        source: Arc::new(AppError::remote_exit(output.exit_code)),
     }
 }
 
@@ -564,7 +599,7 @@ fn ensure_stats_success(
         });
     }
 
-    Err(AppError::remote_exit(output.exit_code))
+    Err(runtime_failure(output, runtime))
 }
 
 fn parse_container_summary(

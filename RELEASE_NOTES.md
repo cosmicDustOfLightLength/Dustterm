@@ -7,10 +7,11 @@ The newest version is at the top. Dustterm also shows the notes of a new version
 ### Fixed
 
 - The server information panel works on OpenWrt and other systems with BusyBox: load, memory, disks, network, processes, the name of the system and the model of the router. A part that a server cannot give no longer empties the whole panel.
+- The container panel tells why the list is empty: Docker is not installed, not running, or your user may not use it, and what to do then. Before it said only that the command had exited.
 
 ### Added
 
-- The README tells what the server panel does on a server and links to the whole script.
+- The README tells what the server and container panels do on a server and links to the script of the first one.
 
 ## 0.1.6
 
