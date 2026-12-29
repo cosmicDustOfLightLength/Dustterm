@@ -327,7 +327,7 @@ fn navigation_targets(
             "settings-terminal-interaction-panel",
             PreferencesSection::Terminal,
             "",
-            "copy right click close confirm dialog tab reconnect scrollback",
+            "copy right click close confirm dialog tab reconnect scrollback start startup restore tray exit zasobnik zamykanie karty",
             1,
         ),
         (

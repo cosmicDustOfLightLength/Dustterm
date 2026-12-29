@@ -11,7 +11,7 @@ mod terminal;
 
 use self::keybindings::default_keybindings;
 pub use advanced::{
-    AndroidSettings, DesktopNotificationSettings, SERIAL_LAMP_BLINK, SERIAL_SPEEDS, SerialPortSettings, UpdateSettings,
+    AndroidSettings, DesktopNotificationSettings, SERIAL_LAMP_BLINK, SERIAL_SPEEDS, SerialPortSettings, StartupSettings, UpdateSettings,
     SftpPerformanceSettings, ToolRailPanelPlacement, ToolRailSettings, ToolRailToolId,
     ToolbarItemId, ToolbarZone, WorkbenchActionItemId, WorkbenchLayoutSettings,
 };
@@ -51,6 +51,8 @@ pub struct SettingsSnapshot {
     pub serial_ports: SerialPortSettings,
     #[serde(default)]
     pub android: AndroidSettings,
+    #[serde(default)]
+    pub startup: StartupSettings,
     pub updates: UpdateSettings,
     pub tool_rail: ToolRailSettings,
     pub workbench_layout: WorkbenchLayoutSettings,
@@ -85,6 +87,7 @@ impl Default for SettingsSnapshot {
             sftp: SftpPerformanceSettings::default(),
             serial_ports: SerialPortSettings::default(),
             android: AndroidSettings::default(),
+            startup: StartupSettings::default(),
             updates: UpdateSettings::default(),
             tool_rail: ToolRailSettings::default(),
             workbench_layout: WorkbenchLayoutSettings::default(),

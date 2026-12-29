@@ -344,6 +344,16 @@ impl WorkspacePinnedContainer {
 }
 
 impl WorkspaceSessionSnapshot {
+    /// The same workspace with nothing open; pinned containers stay.
+    pub fn without_tabs(mut self) -> Self {
+        self.active_tab_id = None;
+        self.focused_pane_id = None;
+        self.terminal_tabs.clear();
+        self.terminal_panes.clear();
+        self.tab_groups.clear();
+        self
+    }
+
     pub fn validate(&self) -> Result<(), WorkspaceSessionInvalidReason> {
         let mut pinned_container_ids = BTreeSet::new();
         for container in &self.pinned_containers {

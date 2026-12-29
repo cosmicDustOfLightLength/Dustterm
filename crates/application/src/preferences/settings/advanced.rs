@@ -145,6 +145,25 @@ impl AndroidSettings {
     }
 }
 
+/// What happens when the program starts and when its window is closed.
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct StartupSettings {
+    /// Opens the tabs of the last run again. When off, they are not saved either.
+    pub restore_tabs: bool,
+    /// The X of the window hides it in the tray; when off, the program ends.
+    pub close_to_tray: bool,
+}
+
+impl Default for StartupSettings {
+    fn default() -> Self {
+        Self {
+            restore_tabs: true,
+            close_to_tray: true,
+        }
+    }
+}
+
 /// New versions of the program.
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", default)]

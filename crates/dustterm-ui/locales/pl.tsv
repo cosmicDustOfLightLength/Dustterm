@@ -1966,6 +1966,7 @@ Open command history	Otwórz historię poleceń
 Open command snippets	Otwórz snippety poleceń
 Open config folder	Otwórz folder konfiguracji
 Open configuration folder	Otwórz folder konfiguracji
+Open connections keep running. When off, the X button closes the program completely.	Otwarte połączenia działają dalej. Po wyłączeniu przycisk X zamyka program całkowicie.
 Open container files	Otwórz pliki kontenera
 Open container terminal	Otwórz terminal kontenera
 Open containers	Otwórz kontenery
@@ -1998,6 +1999,7 @@ Open the command palette.	Otwiera paletę poleceń.
 Open the container management tool window.	Otwiera zarządzanie kontenerami.
 Open the current terminal's command history.	Otwiera historię poleceń bieżącego terminala.
 Open the dual-pane file browser and SFTP transfer workbench	Otwórz dwupanelową przeglądarkę plików i przesyłanie SFTP
+Open the last tabs at start	Otwieraj ostatnie karty przy starcie
 Open the port forwarding tool window.	Otwiera przekierowanie portów.
 Open the shortcut and action list directly.	Otwiera od razu listę skrótów i akcji.
 Open the snippets tool window.	Otwiera snippety.
@@ -3267,6 +3269,7 @@ The Telnet host address is invalid	Adres hosta Telnet jest nieprawidłowy
 The Telnet port must be greater than zero	Port telnetu musi być większy od zera
 The Telnet session is closed	Sesja Telnet jest zamknięta
 The Vault key service is unavailable.	Usługa klucza sejfu jest niedostępna.
+The X button hides the window in the tray	Przycisk X chowa okno do zasobnika
 The absolute path of the data root could not be resolved	Nie udało się ustalić pełnej ścieżki folderu danych
 The action completed; refresh failed and can be retried separately.	Działanie wykonano; odświeżanie się nie powiodło i można je ponowić osobno.
 The active pane's runtime state is not ready.	Stan aktywnego panelu nie jest gotowy.
@@ -4645,6 +4648,7 @@ Warning	Ostrzeżenie
 Web ports	Porty WWW
 Web server processes	Procesy serwerów WWW
 When a device restarts or is plugged in again, its open tab connects by itself. Works for saved serial hosts too.	Gdy urządzenie się zrestartuje albo podłączysz je ponownie, otwarta karta połączy się sama. Działa też dla zapisanych hostów szeregowych.
+When off, Dustterm starts without tabs and does not save which ones were open.	Po wyłączeniu Dustterm startuje bez kart i nie zapisuje, które były otwarte.
 Whole word	Cały wyraz
 Wildcard or negated patterns are not imported as separate hosts	Wzorców z gwiazdką lub negacją nie importuje się jako osobnych hostów
 Will be sent to {} panes	Zostanie wysłane do paneli: {}

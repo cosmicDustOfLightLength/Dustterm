@@ -2032,6 +2032,15 @@ impl RootView {
                 return;
             }
         };
+        let remembers_tabs = self
+            .settings_snapshot
+            .as_ref()
+            .is_none_or(|settings| settings.startup.restore_tabs);
+        let persisted_snapshot = if remembers_tabs {
+            persisted_snapshot
+        } else {
+            persisted_snapshot.without_tabs()
+        };
         let request = match self
             .workspace_controller
             .as_mut()

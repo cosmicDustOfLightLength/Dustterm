@@ -133,6 +133,7 @@ impl RootView {
     pub(super) fn install_workspace_load(
         &mut self,
         load: WorkspaceSessionLoad,
+        restore_tabs: bool,
         cx: &mut Context<RootView>,
     ) {
         let previous_load = self.workspace_session_state.clone();
@@ -153,7 +154,12 @@ impl RootView {
         };
 
         let controller = match controller {
-            Ok(controller) => controller,
+            Ok(mut controller) => {
+                if !restore_tabs {
+                    controller.forget_tabs();
+                }
+                controller
+            }
             Err(error) => {
                 self.workspace_controller = None;
                 self.workspace_runtime = WorkspaceRuntime::default();

@@ -3726,18 +3726,27 @@ impl RootView {
         };
         let workspace_load_pending = initial_workspace_sessions.is_some();
         let workspace_executor = services.executor.clone();
+        let workspace_preferences = services.preferences.clone();
         cx.spawn(async move |this, cx| {
             let Some(workspace_sessions) = initial_workspace_sessions else {
                 return;
             };
             let workspace_result = workspace_executor
-                .run(move |cancellation| async move { workspace_sessions.load(cancellation).await })
+                .run(move |cancellation| async move {
+                    let load = workspace_sessions.load(cancellation).await?;
+                    // Unreadable settings must not lose the tabs.
+                    let restore_tabs = workspace_preferences
+                        .load_settings()
+                        .await
+                        .map_or(true, |loaded| loaded.settings.startup.restore_tabs);
+                    Ok((load, restore_tabs))
+                })
                 .await;
             let _ = this.update(cx, |root, cx| {
                 match workspace_result {
-                    Ok(load) => {
+                    Ok((load, restore_tabs)) => {
                         let initial_install = root.workspace_load_pending;
-                        root.install_workspace_load(load, cx);
+                        root.install_workspace_load(load, restore_tabs, cx);
                         root.workspace_load_pending = false;
                         root.request_startup_workspace_focus(initial_install, cx);
                     }

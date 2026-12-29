@@ -1321,6 +1321,22 @@ fn restore_plan_and_projection_preserve_all_supported_tab_kinds() {
             },
         )]),
     };
+    // With the tabs turned off nothing opens, and the next save removes them from the file.
+    let mut without_tabs = WorkspaceController::from_loaded(
+        document_for(&snapshot),
+        WorkspaceSessionRevision::new("revision-a"),
+    )
+    .unwrap();
+    without_tabs.forget_tabs();
+    assert!(without_tabs.restore_plan().is_empty());
+    assert_eq!(without_tabs.snapshot().active_tab_id, None);
+    let request = without_tabs.begin_save().unwrap().expect("something to save");
+    assert!(request.desired_snapshot.terminal_tabs.is_empty());
+    assert_eq!(
+        request.desired_snapshot.pinned_containers,
+        snapshot.pinned_containers
+    );
+
     let controller = WorkspaceController::from_loaded(
         document_for(&snapshot),
         WorkspaceSessionRevision::new("revision-a"),

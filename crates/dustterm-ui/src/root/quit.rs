@@ -562,7 +562,11 @@ impl RootView {
         }
         let policy = window_close_policy(
             self.host_shutdown_requested,
-            self.tray_owner_installed,
+            self.tray_owner_installed
+                && self
+                    .settings_snapshot
+                    .as_ref()
+                    .is_none_or(|settings| settings.startup.close_to_tray),
             self.quit_preparation_failure.is_some(),
         );
         if matches!(

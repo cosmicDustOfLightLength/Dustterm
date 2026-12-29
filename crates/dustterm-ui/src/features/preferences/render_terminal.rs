@@ -241,6 +241,7 @@ impl PreferencesPanel {
         };
         let locked = self.settings_controls_locked();
         let terminal = settings.terminal;
+        let startup = settings.startup;
         let rem = window.rem_size().as_f32().max(12.0);
         let readable_width = settings_readable_width(&self.content_scroll, window);
         let medium_layout = readable_width >= rem * 28.0;
@@ -728,6 +729,44 @@ impl PreferencesPanel {
                         cx.listener(|panel, enabled: &bool, _, cx| {
                             panel.edit_settings(
                                 |settings| settings.terminal.reuse_host_tab = *enabled,
+                                cx,
+                            );
+                        }),
+                    ))
+                    .child(policy_switch(
+                        PolicySwitchSpec {
+                            id: "startup-restore-tabs",
+                            label: crate::locale::text("Open the last tabs at start"),
+                            description: Some(crate::locale::text(
+                                "When off, Dustterm starts without tabs and does not save which ones were open.",
+                            )),
+                            checked: startup.restore_tabs,
+                            disabled: locked,
+                            divider: true,
+                        },
+                        theme,
+                        cx.listener(|panel, enabled: &bool, _, cx| {
+                            panel.edit_settings(
+                                |settings| settings.startup.restore_tabs = *enabled,
+                                cx,
+                            );
+                        }),
+                    ))
+                    .child(policy_switch(
+                        PolicySwitchSpec {
+                            id: "startup-close-to-tray",
+                            label: crate::locale::text("The X button hides the window in the tray"),
+                            description: Some(crate::locale::text(
+                                "Open connections keep running. When off, the X button closes the program completely.",
+                            )),
+                            checked: startup.close_to_tray,
+                            disabled: locked,
+                            divider: true,
+                        },
+                        theme,
+                        cx.listener(|panel, enabled: &bool, _, cx| {
+                            panel.edit_settings(
+                                |settings| settings.startup.close_to_tray = *enabled,
                                 cx,
                             );
                         }),

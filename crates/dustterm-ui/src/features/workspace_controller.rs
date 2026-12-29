@@ -228,6 +228,13 @@ impl WorkspaceController {
         )
     }
 
+    /// Starts with no tabs, whatever the file holds; the next save clears them there too.
+    pub fn forget_tabs(&mut self) {
+        self.snapshot = self.snapshot.clone().without_tabs();
+        self.restore_status.clear();
+        self.mark_changed();
+    }
+
     pub fn from_missing() -> AppResult<Self> {
         Self::from_baseline(
             WorkspaceSessionDocument::empty_v3(),
