@@ -7,6 +7,7 @@ The newest version is at the top. Dustterm also shows the notes of a new version
 ### Added
 
 - **Start of the shell** on the Terminal page of an SSH host: with the extras of Dustterm, as before, or by the server, like a usual login.
+- **Settings → Terminal → Close the tab after logging out of SSH**, off by default: `exit` closes the tab too.
 
 ### Changed
 

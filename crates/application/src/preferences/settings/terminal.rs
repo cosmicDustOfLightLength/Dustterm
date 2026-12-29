@@ -373,6 +373,8 @@ pub struct TerminalSettings {
     pub confirm_close_tab: bool,
     /// A double-click on a host shows its open tab instead of opening another one.
     pub reuse_host_tab: bool,
+    /// Logging out of an SSH server closes the pane, and the tab with its last pane.
+    pub close_tab_on_logout: bool,
     pub inline_suggestion: TerminalInlineSuggestionSettings,
     pub keyword_highlights: TerminalKeywordHighlightSettings,
     pub scrollback: u32,
@@ -409,6 +411,7 @@ impl Default for TerminalSettings {
             show_tab_numbers: false,
             confirm_close_tab: true,
             reuse_host_tab: false,
+            close_tab_on_logout: false,
             inline_suggestion: TerminalInlineSuggestionSettings::default(),
             keyword_highlights: TerminalKeywordHighlightSettings::default(),
             scrollback: 5000,

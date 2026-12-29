@@ -36,6 +36,7 @@ mod quick_open;
 mod quick_select;
 mod quit;
 mod serial_reconnect;
+mod close_on_logout;
 mod key_vault;
 mod serial_toolbar;
 mod services;

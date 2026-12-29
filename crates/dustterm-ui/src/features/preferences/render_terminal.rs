@@ -737,6 +737,27 @@ impl PreferencesPanel {
                     ))
                     .child(policy_switch(
                         PolicySwitchSpec {
+                            id: "terminal-close-tab-on-logout",
+                            label: crate::locale::text(
+                                "Close the tab after logging out of SSH",
+                            ),
+                            description: Some(crate::locale::text(
+                                "After exit or Ctrl+D the tab closes without a question; in a split tab only that pane closes. When the connection is lost, the tab stays.",
+                            )),
+                            checked: terminal.close_tab_on_logout,
+                            disabled: locked,
+                            divider: true,
+                        },
+                        theme,
+                        cx.listener(|panel, enabled: &bool, _, cx| {
+                            panel.edit_settings(
+                                |settings| settings.terminal.close_tab_on_logout = *enabled,
+                                cx,
+                            );
+                        }),
+                    ))
+                    .child(policy_switch(
+                        PolicySwitchSpec {
                             id: "startup-restore-tabs",
                             label: crate::locale::text("Open the last tabs at start"),
                             description: Some(crate::locale::text(

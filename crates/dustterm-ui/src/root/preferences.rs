@@ -137,6 +137,7 @@ pub(super) fn terminal_interaction_only_update(
     let mut comparable = previous.clone();
     comparable.terminal.confirm_close_tab = next.terminal.confirm_close_tab;
     comparable.terminal.reuse_host_tab = next.terminal.reuse_host_tab;
+    comparable.terminal.close_tab_on_logout = next.terminal.close_tab_on_logout;
     comparable.terminal.show_tab_numbers = next.terminal.show_tab_numbers;
     comparable.terminal.selection_copy = next.terminal.selection_copy;
     comparable.terminal.confirm_multiline_paste = next.terminal.confirm_multiline_paste;

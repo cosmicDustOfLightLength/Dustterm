@@ -1169,6 +1169,7 @@ impl RootView {
         } = request;
         let lifecycle_sessions = self.services.sessions.clone();
         let lifecycle_executor = self.services.executor.clone();
+        let opened = std::time::Instant::now();
         cx.spawn(async move |this, cx| {
             loop {
                 let change = match updates.recv(&cancellation).await {
@@ -1342,6 +1343,17 @@ impl RootView {
                     .unwrap_or(false);
                 if !session_is_current || change.kind == SessionChangeKind::Closed {
                     break;
+                }
+                if change.kind == SessionChangeKind::Lifecycle {
+                    let _ = this.update(cx, |root, cx| {
+                        root.close_pane_after_logout(
+                            tab_id.clone(),
+                            pane_id.clone(),
+                            watch_session_id.clone(),
+                            opened,
+                            cx,
+                        );
+                    });
                 }
                 if change.kind == SessionChangeKind::Output {
                     let _ = this.update(cx, |root, cx| {

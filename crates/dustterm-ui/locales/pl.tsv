@@ -162,6 +162,7 @@ Advanced notification settings	Zaawansowane ustawienia powiadomień
 Advanced options	Opcje zaawansowane
 Advanced transfer settings	Zaawansowane ustawienia przesyłania
 Affected: {en}	Dotyczy: {}
+After exit or Ctrl+D the tab closes without a question; in a split tab only that pane closes. When the connection is lost, the tab stays.	Po exit lub Ctrl+D karta zamyka się bez pytania, a w podzielonej karcie tylko ten panel. Gdy połączenie się zerwie, karta zostaje.
 After reconnecting, the original terminal session could not be confirmed as running with a new generation	Po ponownym połączeniu nie udało się potwierdzić, że pierwotna sesja działa z nową generacją
 After reconnecting, the session identity or generation could not be confirmed.	Po ponownym połączeniu nie udało się potwierdzić tożsamości lub generacji sesji.
 Algorithm: {}	Algorytm: {}
@@ -489,6 +490,7 @@ Close the current split when multiple panes are open.	Zamyka bieżący podział,
 Close the current terminal workspace tab.	Zamyka bieżącą kartę terminala.
 Close the filter	Zamknij filtr
 Close the snippet editor before switching workspaces	Zamknij edytor snippetu przed zmianą obszaru roboczego
+Close the tab after logging out of SSH	Zamykaj kartę po wylogowaniu z SSH
 Close tool instance	Zamykanie narzędzia
 Close tool panel	Zamknij panel narzędzia
 Close was not confirmed; the resource is retained for retry: {message}	Zamknięcia nie potwierdzono; zasób zachowano do ponowienia: {}
