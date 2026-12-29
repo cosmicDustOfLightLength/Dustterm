@@ -22,6 +22,7 @@ use dustterm_application::{
         CredentialResolver, HostConnectionRepository, KnownHostsRepository,
         RemoteConnectionService, SerialPortRepository, SerialPortService,
         android::AndroidDeviceService,
+        master_password::MasterPasswordPrompt,
         credentials::{
             CredentialService, CredentialVaultRepository, VaultKeyManagementService,
             VaultKeyRepository,
@@ -178,9 +179,11 @@ impl DesktopComposition {
         let configuration_changes =
             ConfigurationChangeService::new(Arc::new(configuration.clone()));
 
-        let vault = Arc::new(VaultStore::with_security_key(
+        let master_password = Arc::new(MasterPasswordPrompt::default());
+        let vault = Arc::new(VaultStore::with_protection(
             storage.clone(),
             system_security_key(),
+            Some(master_password.clone()),
         ));
         let vault_credential_resolver: Arc<dyn CredentialResolver> = vault.clone();
         let saved_host_repository =
@@ -449,6 +452,7 @@ impl DesktopComposition {
             profiles.clone(),
         )
         .with_vault_keys(vault_keys)
+        .with_master_password(master_password)
         .with_host_reachability(Arc::new(NetworkReachability::default()))
         .with_screen_color_sampler(Arc::new(
             dustterm_infrastructure::platform::color_sampler::PlatformScreenColorSampler,

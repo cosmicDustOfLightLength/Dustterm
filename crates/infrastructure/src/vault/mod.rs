@@ -13,6 +13,8 @@ pub use security_key::{KeySecret, SecurityKey, SecurityKeyError};
 
 use std::sync::Arc;
 
+use dustterm_application::connections::master_password::MasterPasswordPrompt;
+
 use crate::storage::StorageCoordinator;
 
 #[derive(Clone)]
@@ -37,9 +39,18 @@ impl VaultStore {
         storage: StorageCoordinator,
         device: Option<Arc<dyn SecurityKey>>,
     ) -> Self {
+        Self::with_protection(storage, device, None)
+    }
+
+    /// `prompt` asks for the master password when one protects the vault key.
+    pub fn with_protection(
+        storage: StorageCoordinator,
+        device: Option<Arc<dyn SecurityKey>>,
+        prompt: Option<Arc<MasterPasswordPrompt>>,
+    ) -> Self {
         Self {
             storage,
-            lock: Arc::new(security_key::VaultLock::with_device(device)),
+            lock: Arc::new(security_key::VaultLock::new(device, prompt)),
         }
     }
 

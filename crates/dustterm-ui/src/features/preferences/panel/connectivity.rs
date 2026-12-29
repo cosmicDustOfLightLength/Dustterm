@@ -385,7 +385,7 @@ async fn read_vault_key_document(
 
     let protected = matches!(
         service.protection().await,
-        Ok(VaultProtection::Locked | VaultProtection::Unlocked)
+        Ok(VaultProtection::On { .. })
     );
     let document = if protected || matches!(&availability, VaultKeyAvailability::NotInitialized) {
         Ok(None)

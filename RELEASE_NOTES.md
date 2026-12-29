@@ -2,6 +2,13 @@
 
 The newest version is at the top. Dustterm also shows the notes of a new version in **Settings → About → Updates**.
 
+## 0.1.4
+
+### Added
+
+- **Master password for saved passwords and keys.** Turn it on in **Settings → Data & key**. The key file next to the vault disappears, so a copied data folder is not enough to read the passwords. The first connection that needs a saved password asks for it, and 15 minutes without use lock the vault again. You also get a recovery code. Off by default; the security key stays as the other option.
+- The open vault key is kept out of the Windows page file and out of crash reports.
+
 ## 0.1.3
 
 ### Added

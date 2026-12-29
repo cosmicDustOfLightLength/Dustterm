@@ -20,12 +20,16 @@ pub enum VaultError {
     ExportTargetMissing,
     RecoveryRequired,
     LockUnavailable,
-    /// The security key or the recovery code is needed first.
+    /// The master password, the security key or the recovery code is needed first.
     Locked,
     /// The recovery code (or the secret of the security key) does not open the vault key.
     WrongUnlockSecret,
-    /// Not possible while a security key protects the vault.
+    /// Not possible while the vault is protected.
     Protected,
+    /// The user closed the question about the master password.
+    PasswordNotGiven,
+    /// The new master password is too weak; the text tells why.
+    WeakPassword(&'static str),
     SecurityKey(SecurityKeyError),
 }
 
@@ -46,7 +50,9 @@ impl fmt::Display for VaultError {
             Self::LockUnavailable => "vault storage lock is unavailable",
             Self::Locked => "vault is locked",
             Self::WrongUnlockSecret => "vault key cannot be opened with this secret",
-            Self::Protected => "vault is protected by a security key",
+            Self::Protected => "vault is protected",
+            Self::PasswordNotGiven => "master password was not given",
+            Self::WeakPassword(_) => "master password is too weak",
             Self::SecurityKey(SecurityKeyError::Unsupported) => "security key is not supported",
             Self::SecurityKey(SecurityKeyError::Cancelled) => "security key was not used",
             Self::SecurityKey(SecurityKeyError::Failed(code)) => {
@@ -93,8 +99,12 @@ pub(super) fn to_app_error(context: &'static str, error: VaultError) -> AppError
         }
         VaultError::WrongUnlockSecret => AppError::invalid("The recovery code is not correct"),
         error @ VaultError::Protected => {
-            AppError::conflict("Turn off the security key protection first").with_source(error)
+            AppError::conflict("Turn off the vault protection first").with_source(error)
         }
+        VaultError::PasswordNotGiven => AppError::cancelled(
+            "The master password was not given, so the password vault stays locked",
+        ),
+        VaultError::WeakPassword(problem) => AppError::invalid(problem),
         VaultError::SecurityKey(SecurityKeyError::Cancelled) => AppError::cancelled(
             "The security key was not used, so the password vault stays locked",
         ),

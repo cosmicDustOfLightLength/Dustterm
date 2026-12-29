@@ -53,6 +53,7 @@ A document changed after the close check; nothing was closed.	Dokument zmienił 
 A file path in the clipboard contains terminal control characters; nothing was pasted	Ścieżka pliku w schowku zawiera znaki sterujące terminala; niczego nie wklejono
 A file path in the clipboard is not valid Unicode; nothing was pasted	Ścieżka pliku w schowku nie jest poprawnym Unicode; niczego nie wklejono
 A file target or selection changed. The unsubmitted transfer was canceled.	Cel lub zaznaczenie plików się zmieniło. Anulowano niewysłane przesyłanie.
+A good master password is a few unrelated words. Nobody can recover it.	Dobre hasło główne to kilka niezwiązanych ze sobą słów. Nikt go nie odzyska.
 A group editor is already open. Save or cancel it first.	Edytor grupy jest już otwarty. Najpierw go zapisz lub anuluj.
 A group send connection or pane changed; the remaining sends stopped.	Połączenie lub panel wysyłania grupowego się zmieniły; pozostałe wysyłanie zatrzymano.
 A group send connection or selection changed; synchronized input stopped.	Połączenie lub wybór wysyłania grupowego się zmieniły; wspólne wpisywanie zatrzymano.
@@ -268,6 +269,7 @@ Blue	Niebieski
 Bold	Pogrubiona
 Bookmark current path	Dodaj bieżącą ścieżkę do zakładek
 Bookmark this path	Dodaj tę ścieżkę do zakładek
+Both passwords have to be the same	Oba hasła muszą być takie same
 Bottom	Dół
 Bottom left	Lewy dolny róg
 Bottom right	Prawy dolny róg
@@ -1669,6 +1671,7 @@ Machine	Komputer
 Manage icon placement, order, visibility, and tool panel direction across the top bar, left sidebar footer (left/right), and right rail. You can also drag icons directly on the workbench toolbars.	Położenie, kolejność i widoczność ikon oraz kierunek paneli. Ikony możesz też przeciągać bezpośrednio na paskach.
 Manual	Ręcznie
 Mark secret	Oznacz jako tajne
+Master password	Hasło główne
 Match case	Uwzględniaj wielkość liter
 Match case ({case_shortcut_hint})	Uwzględniaj wielkość liter ({})
 Match case, disabled	Uwzględnianie wielkości liter, wyłączone
@@ -1768,6 +1771,7 @@ New local host in this group…	Nowy host lokalny w tej grupie…
 New local host…	Nowy host lokalny…
 New local terminal	Nowy terminal lokalny
 New local terminal; right-click to choose a host	Nowy terminal lokalny; prawy przycisk pozwala wybrać host
+New master password	Nowe hasło główne
 New name	Nowa nazwa
 New or import	Nowe lub importuj
 New profile	Nowy profil
@@ -1921,8 +1925,10 @@ Octal mode, e.g. 0755	Tryb ósemkowy, np. 0755
 Odd	Nieparzysta
 Off	Wył.
 Off. When it is on, saved passwords open only after the PIN and a touch of a key such as a YubiKey.	Wyłączone. Po włączeniu zapisane hasła otworzy dopiero PIN i dotknięcie klucza, np. YubiKey.
+Off. When it is on, saved passwords open only after you type it. The key on the disk disappears, so a copied folder is not enough to read them.	Wyłączone. Po włączeniu zapisane hasła otworzą się dopiero po jego wpisaniu. Klucz znika z dysku, więc skopiowany folder nie wystarczy, żeby je odczytać.
 Offline	Offline
 On. Saved passwords are locked; the first connection asks for the key.	Włączone. Zapisane hasła są zablokowane, pierwsze połączenie poprosi o klucz.
+On. Saved passwords are locked; the first connection asks for the master password.	Włączone. Zapisane hasła są zablokowane; pierwsze połączenie zapyta o hasło główne.
 On. Saved passwords are unlocked and lock again after 15 minutes without use.	Włączone. Zapisane hasła są odblokowane, zablokują się po 15 minutach bez użycia.
 One KEY=VALUE per line	Jedna para KLUCZ=WARTOŚĆ w wierszu
 One argument per line	Jeden argument w wierszu
@@ -2158,6 +2164,7 @@ Profile name is required and must be at most 256 bytes.	Nazwa profilu jest wymag
 Profile saved.	Profil zapisano.
 Profile validation failed. Review the messages below.	Profil zawiera błędy. Sprawdź komunikaty poniżej.
 Profiles	Profile
+Protect with this password	Chroń tym hasłem
 Protecting the copied password file failed	Nie udało się zabezpieczyć skopiowanego pliku z hasłami
 Protecting the vault failed	Nie udało się zabezpieczyć magazynu
 ProxyCommand is not supported	ProxyCommand nie jest obsługiwane
@@ -2371,6 +2378,7 @@ Rename…	Zmień nazwę…
 Render programming ligatures such as ->, =>, and != when supported by the font.	Pokazuj ligatury takie jak ->, => i !=, jeśli czcionka je obsługuje.
 Rendering	Generowanie
 Repeat the image as a tile.	Powtarza obraz jak kafelki.
+Repeat the master password	Powtórz hasło główne
 Replace	Zamień
 Replace all	Zamień wszystko
 Replace all matches	Zamień wszystkie dopasowania
@@ -3689,6 +3697,9 @@ The log path is not a directory	Ścieżka logów nie jest folderem
 The log queue is full.	Kolejka dziennika jest pełna.
 The log writer stopped.	Zapis dziennika się zatrzymał.
 The main window could not receive the exit request; try again.	Główne okno nie odebrało żądania zakończenia; spróbuj ponownie.
+The master password is not correct	Hasło główne jest nieprawidłowe
+The master password needs at least 10 characters	Hasło główne musi mieć co najmniej 10 znaków
+The master password was not given, so the password vault stays locked	Nie podano hasła głównego, więc magazyn haseł pozostaje zablokowany
 The message from another Dustterm copy is invalid	Wiadomość od innej kopii Dustterm jest nieprawidłowa
 The migration journal is damaged; original files are preserved.	Dziennik migracji jest uszkodzony; oryginalne pliki zachowano.
 The migration journal is incomplete; original files are preserved.	Dziennik migracji jest niepełny; oryginalne pliki zachowano.
@@ -4379,6 +4390,7 @@ This local host draft has not been saved.	Szkic tego hosta lokalnego nie został
 This local host no longer exists. Refresh the list and try again.	Tego hosta lokalnego już nie ma. Odśwież listę i spróbuj ponownie.
 This local host no longer exists. Refresh the list.	Tego hosta lokalnego już nie ma. Odśwież listę.
 This local path cannot be represented losslessly as clipboard text.	Tej ścieżki lokalnej nie da się bez strat zapisać jako tekst w schowku.
+This master password is too easy to guess	To hasło główne jest zbyt łatwe do odgadnięcia
 This operation is not supported for the selected location.	Ta operacja nie jest obsługiwana w wybranym miejscu.
 This operation is not supported in the current context.	Ta operacja nie jest obsługiwana w bieżącym kontekście.
 This pane already has another close intent; the original target was not replaced. Finish or keep that close first.	Ten panel ma już inne żądanie zamknięcia; pierwotnego celu nie zmieniono. Najpierw zakończ tamto zamknięcie lub je odwołaj.
@@ -4493,10 +4505,11 @@ Tunnel operation was cancelled.	Anulowano operację na tunelu.
 Tunnel outcome is unknown; refresh the list to verify.	Wynik operacji na tunelu jest nieznany; odśwież listę, aby sprawdzić.
 Tunnel {} failed. Check the connection.	Tunel {} nie działa. Sprawdź połączenie.
 Turn off	Wyłącz
-Turn off the security key protection first	Najpierw wyłącz ochronę kluczem sprzętowym
+Turn off the vault protection first	Najpierw wyłącz ochronę magazynu
 Turn on	Włącz
 Turning off the vault protection failed	Nie udało się wyłączyć ochrony magazynu
 Type	Typ
+Type the master password to open the saved passwords and keys.	Wpisz hasło główne, żeby otworzyć zapisane hasła i klucze.
 Unable to collect system metrics for this target.	Nie udało się zebrać pomiarów systemu dla tego celu.
 Unable to load {} containers	Nie można wczytać kontenerów {}
 Unable to preview Compose YAML	Nie można pokazać Compose YAML
@@ -4518,6 +4531,7 @@ Unknown result	Wynik nieznany
 Unknown shortcut action '{}' ({}) is preserved but will not run.	Nieznaną akcję skrótu „{}” ({}) zachowano, ale nie będzie działać.
 Unknown state	Nieznany stan
 Unlock	Odblokuj
+Unlock saved passwords	Odblokuj zapisane hasła
 Unlock with the code	Odblokuj kodem
 Unlocking the password vault failed	Nie udało się odblokować magazynu haseł
 Unpin group	Odepnij grupę
@@ -4693,7 +4707,7 @@ Workspace state was unloaded while its save was running.	Stan obszaru roboczego 
 Workspace terminal target	Cel terminala w obszarze roboczym
 Workspace, host, and host-group bindings need a target ID	Powiązania z obszarem roboczym, hostem i grupą hostów wymagają ID celu
 Write result unknown ({:?})	Wynik zapisu nieznany ({})
-Write this recovery code down and keep it away from this computer. It opens the saved passwords if the key is lost or broken, and it is shown only now.	Zapisz ten kod odzyskiwania i trzymaj go poza tym komputerem. Otworzy zapisane hasła, gdy klucz się zgubi lub zepsuje. Widzisz go tylko teraz.
+Write this recovery code down and keep it away from this computer. It opens the saved passwords if you forget the password or lose the key, and it is shown only now.	Zapisz ten kod odzyskiwania i trzymaj go z dala od tego komputera. Otworzy zapisane hasła, gdy zapomnisz hasła głównego albo zgubisz klucz, i jest pokazywany tylko teraz.
 Writing SSH known_hosts failed	Zapis pliku SSH known_hosts nie powiódł się
 Writing the Telnet terminal output failed	Wyświetlanie danych z telnetu nie powiodło się
 Writing the file was cancelled	Zapis pliku anulowano

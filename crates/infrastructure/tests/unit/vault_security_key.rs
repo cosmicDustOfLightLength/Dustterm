@@ -54,6 +54,10 @@ struct Fixture {
     store: VaultStore,
 }
 
+const LOCKED: VaultProtection = VaultProtection::On {
+    method: ProtectionMethod::SecurityKey,
+    unlocked: false,
+};
 const PASSWORD: &str = "correct horse";
 
 fn open(root: &tempfile::TempDir, device: &Arc<PretendedKey>) -> VaultStore {
@@ -108,16 +112,16 @@ fn key_file(root: &tempfile::TempDir) -> String {
 #[tokio::test]
 async fn the_default_vault_never_asks_for_a_key() {
     let f = fixture().await;
-    assert_eq!(f.store.protection().await.expect("state"), VaultProtection::Off);
+    assert_eq!(f.store.protection().await.expect("state"), VaultProtection::Off { security_key: true });
     assert_eq!(password(&f.store).await.expect("password"), PASSWORD);
     f.store.unlock_sync().expect("nothing to unlock");
     assert_eq!(f.device.touches.load(Ordering::SeqCst), 0);
     let without = VaultStore::open(StorageCoordinator::new(f.root.path().to_path_buf()));
     assert_eq!(
         without.protection().await.expect("state"),
-        VaultProtection::Unavailable
+        VaultProtection::Off { security_key: false }
     );
-    assert!(without.protect().await.is_err());
+    assert!(without.protect(NewProtection::SecurityKey).await.is_err());
 }
 
 #[tokio::test]
@@ -126,7 +130,7 @@ async fn protected_vault_opens_only_after_a_touch() {
     let old_key = parse_key_bytes(key_file(&f.root).as_bytes()).expect("plain key");
     let folder = f.root.path().join("secrets");
     fs::write(folder.join("vault-key.toml.bak.1"), key_file(&f.root)).expect("old copy");
-    f.store.protect().await.expect("protected");
+    f.store.protect(NewProtection::SecurityKey).await.expect("protected");
 
     // Nothing in the folder opens the vault: neither the old key nor the file.
     assert!(!key_file(&f.root).contains("master_key"));
@@ -156,7 +160,7 @@ async fn protected_vault_opens_only_after_a_touch() {
     restarted.lock().await.expect("locked");
     assert_eq!(
         restarted.protection().await.expect("state"),
-        VaultProtection::Locked
+        LOCKED
     );
     restarted
         .save(reference(), Zeroizing::new("new".to_owned()))
@@ -177,7 +181,7 @@ fn walk(folder: &std::path::Path) -> Vec<std::path::PathBuf> {
 #[tokio::test]
 async fn another_key_or_a_refusal_does_not_open_it() {
     let f = fixture().await;
-    f.store.protect().await.expect("protected");
+    f.store.protect(NewProtection::SecurityKey).await.expect("protected");
     let other = Arc::new(PretendedKey {
         seed: 8,
         ..PretendedKey::default()
@@ -204,7 +208,7 @@ async fn another_key_or_a_refusal_does_not_open_it() {
 #[tokio::test]
 async fn the_recovery_code_opens_the_vault_without_the_key() {
     let f = fixture().await;
-    let code = f.store.protect().await.expect("protected").into_zeroizing();
+    let code = f.store.protect(NewProtection::SecurityKey).await.expect("protected").into_zeroizing();
     assert_eq!(code.len(), 39);
     let lost = VaultStore::open(StorageCoordinator::new(f.root.path().to_path_buf()));
     assert!(password(&lost).await.is_err());
@@ -231,8 +235,8 @@ async fn the_recovery_code_opens_the_vault_without_the_key() {
 async fn turning_off_needs_the_key_and_protected_keys_are_not_handed_out() {
     let f = fixture().await;
     let plain = key_file(&f.root);
-    f.store.protect().await.expect("protected");
-    assert!(f.store.protect().await.is_err());
+    f.store.protect(NewProtection::SecurityKey).await.expect("protected");
+    assert!(f.store.protect(NewProtection::SecurityKey).await.is_err());
     assert!(f.store.read_key().await.is_err());
     assert!(f.store.export_key().await.is_err());
     assert!(f.store.rotate_key(false).await.is_err());
@@ -243,20 +247,20 @@ async fn turning_off_needs_the_key_and_protected_keys_are_not_handed_out() {
     assert!(restarted.unprotect().await.is_err());
     f.device.refuse.store(false, Ordering::SeqCst);
     restarted.unprotect().await.expect("turned off");
-    assert_eq!(restarted.protection().await.expect("state"), VaultProtection::Off);
+    assert_eq!(restarted.protection().await.expect("state"), VaultProtection::Off { security_key: true });
     assert_eq!(password(&restarted).await.expect("password"), PASSWORD);
 }
 
 #[tokio::test]
 async fn an_unused_vault_locks_itself() {
     let f = fixture().await;
-    f.store.protect().await.expect("protected");
+    f.store.protect(NewProtection::SecurityKey).await.expect("protected");
     f.store.lock.open_key().as_mut().expect("open").last_used = Instant::now()
         .checked_sub(LOCK_AFTER)
         .expect("time");
     assert_eq!(
         f.store.protection().await.expect("state"),
-        VaultProtection::Locked
+        LOCKED
     );
     assert!(f.store.lock.close_when_idle().is_none());
     assert!(f.store.lock.open_key().is_none());
@@ -267,7 +271,7 @@ async fn an_empty_vault_can_be_protected_and_a_changed_file_is_refused() {
     let root = tempfile::tempdir().expect("folder");
     let device = Arc::new(PretendedKey::default());
     let store = open(&root, &device);
-    store.protect().await.expect("protected");
+    store.protect(NewProtection::SecurityKey).await.expect("protected");
     store
         .save(reference(), Zeroizing::new(PASSWORD.to_owned()))
         .await
@@ -278,4 +282,151 @@ async fn an_empty_vault_can_be_protected_and_a_changed_file_is_refused() {
     let changed = key_file(&root).replace("workspace-default", "workspace-changed");
     fs::write(root.path().join(KEY_RELATIVE_PATH), changed).expect("written");
     assert!(password(&open(&root, &device)).await.is_err());
+}
+
+const MASTER: &str = "koń bateria zszywka";
+
+/// Answers the questions in turn; `None` closes the window.
+fn window(prompt: &MasterPasswordPrompt, answers: Vec<Option<&'static str>>) -> Arc<AtomicUsize> {
+    let mut questions = prompt.listen();
+    let asked = Arc::new(AtomicUsize::new(0));
+    let count = asked.clone();
+    std::thread::spawn(move || {
+        for answer in answers {
+            let Some(question) = questions.blocking_recv() else {
+                return;
+            };
+            count.fetch_add(1, Ordering::SeqCst);
+            std::thread::sleep(Duration::from_millis(50));
+            if let Some(answer) = answer {
+                question.answer(Zeroizing::new(answer.to_owned()));
+            }
+        }
+    });
+    asked
+}
+
+fn open_with_prompt(root: &tempfile::TempDir) -> (VaultStore, Arc<MasterPasswordPrompt>) {
+    let prompt = Arc::new(MasterPasswordPrompt::default());
+    let storage = StorageCoordinator::new(root.path().to_path_buf());
+    (
+        VaultStore::with_protection(storage, None, Some(prompt.clone())),
+        prompt,
+    )
+}
+
+fn master(password: &str) -> NewProtection {
+    NewProtection::MasterPassword(SecretValue::new(password.to_owned()))
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_master_password_opens_the_vault_and_nothing_on_the_disk_does() {
+    let f = fixture().await;
+    let old_key = parse_key_bytes(key_file(&f.root).as_bytes()).expect("plain key");
+    let (store, _) = open_with_prompt(&f.root);
+    for weak in ["krótkie", "aaaaaaaaaaaa"] {
+        assert!(store.protect(master(weak)).await.is_err());
+    }
+    assert!(key_file(&f.root).contains("master_key"), "unchanged");
+    store.protect(master(MASTER)).await.expect("protected");
+    let file = key_file(&f.root);
+    assert!(!file.contains(MASTER) && !file.contains("master_key"));
+    assert!(file.contains("schema_version = 3"));
+    assert!(is_valid_key_file(file.as_bytes()));
+    let vault = fs::read(f.root.path().join("secrets/vault.toml")).expect("vault");
+    let vault = parse_vault_bytes(Some(&vault)).expect("vault");
+    assert!(validate_key_against_vault(&old_key, &vault).is_err());
+
+    // After a restart: a wrong password is asked again, and one answer serves all connections.
+    let (store, prompt) = open_with_prompt(&f.root);
+    assert_eq!(
+        store.protection().await.expect("state"),
+        VaultProtection::On {
+            method: ProtectionMethod::MasterPassword,
+            unlocked: false
+        }
+    );
+    let asked = window(&prompt, vec![Some("kon bateria zszywka"), Some(MASTER)]);
+    let (first, second) = tokio::join!(password(&store), password(&store));
+    assert_eq!(first.expect("password"), PASSWORD);
+    assert_eq!(second.expect("password"), PASSWORD);
+    assert_eq!(asked.load(Ordering::SeqCst), 2);
+
+    // Closing the question refuses all waiting connections.
+    let (store, prompt) = open_with_prompt(&f.root);
+    let asked = window(&prompt, vec![None]);
+    let (first, second) = tokio::join!(password(&store), password(&store));
+    for result in [first, second] {
+        assert_eq!(
+            result.expect_err("refused").public_code(),
+            dustterm_application::PublicErrorCode::Cancelled
+        );
+    }
+    assert_eq!(asked.load(Ordering::SeqCst), 1);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_master_password_can_be_changed_and_turned_off() {
+    let f = fixture().await;
+    let (store, prompt) = open_with_prompt(&f.root);
+    let old_code = store
+        .protect(master(MASTER))
+        .await
+        .expect("protected")
+        .into_zeroizing();
+    let old_file = key_file(&f.root);
+    store.lock().await.expect("locked");
+    // Changing asks for the old password first.
+    window(&prompt, vec![None, Some(MASTER)]);
+    assert!(store.protect(master("nowe hasło główne 7")).await.is_err());
+    assert_eq!(key_file(&f.root), old_file);
+    let code = store
+        .protect(master("nowe hasło główne 7"))
+        .await
+        .expect("changed")
+        .into_zeroizing();
+    assert_eq!(password(&store).await.expect("password"), PASSWORD);
+
+    let (store, prompt) = open_with_prompt(&f.root);
+    assert!(
+        store
+            .unlock_with_code(SecretValue::new(old_code.to_string()))
+            .await
+            .is_err()
+    );
+    store
+        .unlock_with_code(SecretValue::new(code.to_string()))
+        .await
+        .expect("the new code");
+    store.lock().await.expect("locked");
+    window(&prompt, vec![Some(MASTER), Some("nowe hasło główne 7")]);
+    store.unprotect().await.expect("turned off");
+    assert_eq!(password(&store).await.expect("password"), PASSWORD);
+    assert!(key_file(&f.root).contains("master_key"));
+
+    // The old key file with the old password is useless too.
+    fs::write(f.root.path().join(KEY_RELATIVE_PATH), old_file).expect("written");
+    let (store, prompt) = open_with_prompt(&f.root);
+    window(&prompt, vec![Some(MASTER)]);
+    assert!(password(&store).await.is_err());
+}
+
+#[test]
+fn a_changed_cost_of_the_password_is_refused() {
+    let file = |memory: u32, passes: u32| {
+        let empty = "nonce = \"\"\nciphertext = \"\"\n";
+        format!(
+            "schema_version = 3\nkey_id = \"k\"\nalgorithm = \"{}\"\ncreated_at = \"\"\n\
+             [password]\nsalt = \"{}\"\nmemory_kib = {memory}\npasses = {passes}\n\
+             [password.key]\n{empty}[recovery]\n{empty}",
+            format::VAULT_ALGORITHM,
+            BASE64.encode([1; 32]),
+        )
+    };
+    let valid = |text: String| ProtectedKeyFile::parse(text.as_bytes()).is_ok();
+    assert!(valid(file(256 * 1024, 3)));
+    assert!(!valid(file(8, 3)));
+    assert!(!valid(file(u32::MAX, 3)));
+    assert!(!valid(file(256 * 1024, 0)));
+    assert!(!valid(file(256 * 1024, 5_000)));
 }

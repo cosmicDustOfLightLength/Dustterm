@@ -74,18 +74,33 @@ pub enum VaultKeyAvailability {
     Created { key_id: String },
     MissingForExistingVault,
     RecoveryRequired { reason: VaultRecoveryReason },
-    /// Protected by a security key that has not been used yet.
+    /// Protected, and nobody has given the password or used the security key yet.
     Locked,
 }
 
-/// Extra protection of the vault key by a security key such as a YubiKey.
+/// Extra protection of the vault key.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum VaultProtection {
-    /// Off, and this system cannot turn it on.
-    Unavailable,
-    Off,
-    Locked,
-    Unlocked,
+    Off {
+        /// Whether this system can use a security key.
+        security_key: bool,
+    },
+    On {
+        method: ProtectionMethod,
+        unlocked: bool,
+    },
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ProtectionMethod {
+    /// A FIDO2 key such as a YubiKey.
+    SecurityKey,
+    MasterPassword,
+}
+
+pub enum NewProtection {
+    SecurityKey,
+    MasterPassword(SecretValue),
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -150,10 +165,11 @@ pub trait VaultKeyRepository: Send + Sync + 'static {
 
     async fn protection(&self) -> AppResult<VaultProtection>;
 
-    /// Asks for the security key and returns the recovery code, which is not stored anywhere.
-    async fn protect(&self) -> AppResult<SecretValue>;
+    /// Encrypts everything with a new key and returns the recovery code, which is not stored
+    /// anywhere. A new master password may replace the old one.
+    async fn protect(&self, protection: NewProtection) -> AppResult<SecretValue>;
 
-    /// Back to the plain key file. Asks for the security key if the vault is locked.
+    /// Back to the plain key file. Asks for the password or the security key if the vault is locked.
     async fn unprotect(&self) -> AppResult<()>;
 
     async fn unlock(&self) -> AppResult<()>;
@@ -347,8 +363,8 @@ impl VaultKeyManagementService {
         self.repository.protection().await
     }
 
-    pub async fn protect(&self) -> AppResult<SecretValue> {
-        self.repository.protect().await
+    pub async fn protect(&self, protection: NewProtection) -> AppResult<SecretValue> {
+        self.repository.protect(protection).await
     }
 
     pub async fn unprotect(&self) -> AppResult<()> {

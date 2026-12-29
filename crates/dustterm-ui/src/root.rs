@@ -23,6 +23,7 @@ mod keybinding_actions;
 mod keybinding_focus;
 mod keybindings;
 mod keyword_triggers;
+mod master_password;
 mod notice_kind;
 mod operations;
 pub(crate) mod pane_input;
@@ -4020,6 +4021,7 @@ impl RootView {
         root.observe_application_executor(cx);
         root.start_cursor_blink_clock(window, cx);
         root.watch_lost_serial_ports(window, cx);
+        root.answer_master_password_questions(window, cx);
         root.start_host_signal_listener(window, cx);
         if matches!(window_role, WindowRole::Secondary { .. }) {
             if let Some(settings) = initial_settings {

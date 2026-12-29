@@ -11,7 +11,7 @@ use dustterm_application::{
     AppError, AppResult, PublicErrorCode,
     connections::credentials::{
         SecretValue, VaultKeyAvailability, VaultKeyDocument, VaultKeyExportMode,
-        VaultKeyManagementService, VaultKeyOperationReceipt, VaultKeyRepository, VaultProtection,
+        NewProtection, VaultKeyManagementService, VaultKeyOperationReceipt, VaultKeyRepository, VaultProtection,
         VaultRecoveryReason,
     },
 };
@@ -180,10 +180,10 @@ impl VaultKeyRepository for KeyRepositoryFixture {
     }
 
     async fn protection(&self) -> AppResult<VaultProtection> {
-        Ok(VaultProtection::Unavailable)
+        Ok(VaultProtection::Off { security_key: false })
     }
 
-    async fn protect(&self) -> AppResult<SecretValue> {
+    async fn protect(&self, _protection: NewProtection) -> AppResult<SecretValue> {
         panic!("settings document loading must not change the protection")
     }
 

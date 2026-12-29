@@ -6,6 +6,7 @@ pub mod configuration_directory;
 pub mod default_shell;
 pub mod file_clipboard;
 pub mod local_shells;
+pub(crate) mod locked_memory;
 pub mod notification;
 pub mod parent_exit;
 pub mod security_key;

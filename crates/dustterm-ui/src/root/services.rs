@@ -1,5 +1,6 @@
 //! Application services used by the root view.
 
+use dustterm_application::connections::master_password::MasterPasswordPrompt;
 use std::sync::Arc;
 
 use dustterm_application::{
@@ -64,6 +65,7 @@ pub struct AppServices {
     pub ssh_config_import: Option<Arc<dyn SshConfigImportService>>,
     pub serial_ports: Option<Arc<SerialPortService>>,
     pub updates: Option<Arc<dyn UpdateService>>,
+    pub master_password: Option<Arc<MasterPasswordPrompt>>,
     pub serial_debug: Option<Arc<dyn SerialDebugRegistry>>,
     pub known_hosts: Option<Arc<dyn KnownHostsRepository>>,
     pub operations: Option<Arc<OperationsService>>,
@@ -135,6 +137,7 @@ impl AppServices {
             connection_probe: None,
             ssh_config_import: None,
             serial_ports: None,
+            master_password: None,
             updates: None,
             serial_debug: None,
             known_hosts: None,
@@ -237,6 +240,12 @@ impl AppServices {
 
     pub fn with_serial_ports(mut self, service: Arc<SerialPortService>) -> Self {
         self.serial_ports = Some(service);
+        self
+    }
+
+    /// The window asks for the master password when the vault needs it.
+    pub fn with_master_password(mut self, prompt: Arc<MasterPasswordPrompt>) -> Self {
+        self.master_password = Some(prompt);
         self
     }
 

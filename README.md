@@ -79,7 +79,12 @@ The dot next to a saved host is green when the host answers and red when it does
 
 Saved passwords and keys are encrypted with XChaCha20-Poly1305. By default the vault key lies next to them in `secrets/vault-key.toml`, so whoever can read your data folder can read the passwords.
 
-On Windows, **Settings → Data & key → Security key** removes that file. A FIDO2 key such as a YubiKey then computes a secret after its PIN and a touch, and only that secret opens the vault. Nothing on the disk is enough to open it. Dustterm keeps the opened key in memory only and drops it after 15 minutes without use. A recovery code, shown once, opens the vault if the security key is lost. Copies of the data folder made earlier still hold the old key, so delete them.
+**Settings → Data & key** offers two ways to remove that file:
+
+- **Master password.** The key is computed from your password with Argon2id (256 MiB of memory, three passes), which makes guessing slow. Works on every system.
+- **Security key**, on Windows. A FIDO2 key such as a YubiKey then computes a secret after its PIN and a touch, and only that secret opens the vault.
+
+Nothing on the disk is then enough to open it. Dustterm keeps the opened key in memory only and drops it after 15 minutes without use. That memory is kept out of the page file and out of crash reports; hibernation still writes it to the disk. A recovery code, shown once, opens the vault if you forget the password or lose the security key. Copies of the data folder made earlier still hold the old key, so delete them.
 
 This protects a stolen disk or a copied folder. It does not protect against a program that already runs under your account while the vault is unlocked.
 

@@ -7,7 +7,7 @@ use dustterm_application::{
     AppError, AppResult,
     connections::credentials::{
         SecretValue, VaultKeyAvailability, VaultKeyDocument, VaultKeyExportMode,
-        VaultKeyOperationReceipt, VaultKeyRepository, VaultProtection, VaultRecoveryReason,
+        VaultKeyOperationReceipt, VaultKeyRepository, NewProtection, VaultProtection, VaultRecoveryReason,
     },
 };
 use tokio::task;
@@ -408,18 +408,20 @@ impl VaultKeyRepository for VaultStore {
     async fn protection(&self) -> AppResult<VaultProtection> {
         self.protection_call("Checking the vault state failed", |store| {
             Ok(match store.protection_sync()? {
-                ProtectionState::Off if store.can_be_protected() => VaultProtection::Off,
-                ProtectionState::Off => VaultProtection::Unavailable,
-                ProtectionState::Locked => VaultProtection::Locked,
-                ProtectionState::Unlocked => VaultProtection::Unlocked,
+                ProtectionState::Off => VaultProtection::Off {
+                    security_key: store.has_security_key(),
+                },
+                ProtectionState::On { method, unlocked } => {
+                    VaultProtection::On { method, unlocked }
+                }
             })
         })
         .await
     }
 
-    async fn protect(&self) -> AppResult<SecretValue> {
-        self.protection_call("Protecting the vault failed", |store| {
-            store.protect_sync().map(SecretValue::from_zeroizing)
+    async fn protect(&self, protection: NewProtection) -> AppResult<SecretValue> {
+        self.protection_call("Protecting the vault failed", move |store| {
+            store.protect_sync(protection).map(SecretValue::from_zeroizing)
         })
         .await
     }
@@ -611,6 +613,8 @@ fn recovery_reason(error: &VaultError) -> VaultRecoveryReason {
         | VaultError::Locked
         | VaultError::WrongUnlockSecret
         | VaultError::Protected
+        | VaultError::PasswordNotGiven
+        | VaultError::WeakPassword(_)
         | VaultError::SecurityKey(_) => VaultRecoveryReason::StorageUnavailable,
     }
 }

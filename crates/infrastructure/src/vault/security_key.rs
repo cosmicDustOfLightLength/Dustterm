@@ -1,8 +1,9 @@
-//! Vault key protected by a security key (FIDO2), with a recovery code as the second way in.
+//! Vault key protected by a master password or by a security key (FIDO2), with a recovery code as
+//! the second way in.
 //!
-//! The key file then holds the vault key only in encrypted form. The security key computes the
-//! secret for it from a stored random value (extension hmac-secret) after a PIN and a touch; that
-//! secret never touches the disk.
+//! The key file then holds the vault key only in encrypted form. Its secret is computed from the
+//! password (Argon2id, slow and with a lot of memory on purpose) or by the security key from a
+//! stored random value (extension hmac-secret) after a PIN and a touch. It never touches the disk.
 
 use std::{
     fs, io, str,
@@ -10,14 +11,21 @@ use std::{
     time::{Duration, Instant},
 };
 
+use argon2::{Algorithm, Argon2, Params, Version};
 use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
 use chacha20poly1305::{
     XChaCha20Poly1305, XNonce,
     aead::{Aead, KeyInit, Payload},
 };
+use dustterm_application::connections::{
+    credentials::{NewProtection, ProtectionMethod},
+    master_password::{MasterPasswordPrompt, master_password_problem},
+};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use zeroize::Zeroizing;
+
+use crate::platform::locked_memory::LockedKey;
 
 use super::{
     VaultStore,
@@ -28,11 +36,17 @@ use super::{
     transaction::{self, KEY_RELATIVE_PATH, PairUpdate, VAULT_RELATIVE_PATH, read_pair},
 };
 
-const PROTECTED_SCHEMA_VERSION: u32 = 2;
+const SECURITY_KEY_SCHEMA_VERSION: u32 = 2;
+const PASSWORD_SCHEMA_VERSION: u32 = 3;
 const KEY_BYTES: usize = 32;
 const NONCE_BYTES: usize = 24;
 const RECOVERY_BYTES: usize = 20;
 const CODE_ALPHABET: &[u8; 32] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+/// One guess costs this much memory (in KiB) and that many passes over it: about half a second.
+const PASSWORD_COST: (u32, u32) = if cfg!(test) { (19 * 1024, 1) } else { (256 * 1024, 3) };
+/// Limits for a file that somebody has changed.
+const PASSWORD_MEMORY: std::ops::RangeInclusive<u32> = 19 * 1024..=2 * 1024 * 1024;
+const PASSWORD_PASSES: std::ops::RangeInclusive<u32> = 1..=20;
 /// The vault locks itself after this time without use.
 const LOCK_AFTER: Duration = Duration::from_secs(15 * 60);
 
@@ -67,8 +81,20 @@ struct ProtectedKeyFile {
     key_id: String,
     algorithm: String,
     created_at: String,
-    security_key: SecurityKeySlot,
+    /// Exactly one of these two.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    security_key: Option<SecurityKeySlot>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    password: Option<PasswordSlot>,
     recovery: WrappedKey,
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+struct PasswordSlot {
+    salt: String,
+    memory_kib: u32,
+    passes: u32,
+    key: WrappedKey,
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -87,13 +113,14 @@ struct WrappedKey {
 struct OpenKey {
     /// Ties the open key to the exact file it came from.
     file: WrappedKey,
-    key: SecretString,
+    key: LockedKey,
     last_used: Instant,
 }
 
 #[derive(Default)]
 pub(crate) struct VaultLock {
     device: Option<Arc<dyn SecurityKey>>,
+    prompt: Option<Arc<MasterPasswordPrompt>>,
     open: Mutex<Option<OpenKey>>,
     /// Only one question at a time; holds the time of the last refusal.
     question: Mutex<Option<Instant>>,
@@ -102,14 +129,20 @@ pub(crate) struct VaultLock {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum ProtectionState {
     Off,
-    Locked,
-    Unlocked,
+    On {
+        method: ProtectionMethod,
+        unlocked: bool,
+    },
 }
 
 impl VaultLock {
-    pub(super) fn with_device(device: Option<Arc<dyn SecurityKey>>) -> Self {
+    pub(super) fn new(
+        device: Option<Arc<dyn SecurityKey>>,
+        prompt: Option<Arc<MasterPasswordPrompt>>,
+    ) -> Self {
         Self {
             device,
+            prompt,
             ..Self::default()
         }
     }
@@ -142,24 +175,60 @@ impl ProtectedKeyFile {
         }
         let text = str::from_utf8(source).map_err(|_| VaultError::InvalidData)?;
         let version: Version = toml::from_str(text).map_err(|_| VaultError::InvalidData)?;
-        if version.schema_version != PROTECTED_SCHEMA_VERSION {
+        if ![SECURITY_KEY_SCHEMA_VERSION, PASSWORD_SCHEMA_VERSION].contains(&version.schema_version)
+        {
             return Ok(None);
         }
         let file: Self = toml::from_str(text).map_err(|_| VaultError::InvalidData)?;
-        if file.algorithm != format::VAULT_ALGORITHM
-            || file.key_id.trim().is_empty()
-            || decode(&file.security_key.credential_id)?.is_empty()
-            || decode(&file.security_key.salt)?.len() != KEY_BYTES
-        {
+        let valid = match (&file.security_key, &file.password) {
+            (Some(slot), None) => {
+                file.schema_version == SECURITY_KEY_SCHEMA_VERSION
+                    && !decode(&slot.credential_id)?.is_empty()
+                    && decode(&slot.salt)?.len() == KEY_BYTES
+            }
+            (None, Some(slot)) => {
+                file.schema_version == PASSWORD_SCHEMA_VERSION
+                    && decode(&slot.salt)?.len() == KEY_BYTES
+                    && PASSWORD_MEMORY.contains(&slot.memory_kib)
+                    && PASSWORD_PASSES.contains(&slot.passes)
+            }
+            _ => false,
+        };
+        if !valid || file.algorithm != format::VAULT_ALGORITHM || file.key_id.trim().is_empty() {
             return Err(VaultError::InvalidData);
         }
         Ok(Some(file))
     }
 
+    fn method(&self) -> ProtectionMethod {
+        if self.password.is_some() {
+            ProtectionMethod::MasterPassword
+        } else {
+            ProtectionMethod::SecurityKey
+        }
+    }
+
+    /// The vault key encrypted by the password or by the security key.
+    fn main_key(&self) -> &WrappedKey {
+        match (&self.security_key, &self.password) {
+            (Some(slot), _) => &slot.key,
+            (_, Some(slot)) => &slot.key,
+            (None, None) => &self.recovery,
+        }
+    }
+
     fn binding(&self, slot: &str) -> Vec<u8> {
+        let way = match (&self.security_key, &self.password) {
+            (Some(slot), _) => format!("{}\n{}", slot.credential_id, slot.salt),
+            (_, Some(slot)) => format!(
+                "argon2id\n{}\n{}\n{}",
+                slot.memory_kib, slot.passes, slot.salt
+            ),
+            (None, None) => String::new(),
+        };
         format!(
-            "dustterm-vault-key\n{slot}\n{}\n{}\n{}\n{}",
-            self.key_id, self.created_at, self.security_key.credential_id, self.security_key.salt
+            "dustterm-vault-key\n{slot}\n{}\n{}\n{way}",
+            self.key_id, self.created_at
         )
         .into_bytes()
     }
@@ -182,11 +251,11 @@ impl ProtectedKeyFile {
         })
     }
 
-    fn unwrap(&self, slot: &str, secret: &[u8]) -> Result<SecretString, VaultError> {
+    fn unwrap(&self, slot: &str, secret: &[u8]) -> Result<LockedKey, VaultError> {
         let wrapped = if slot == SLOT_RECOVERY {
             &self.recovery
         } else {
-            &self.security_key.key
+            self.main_key()
         };
         let nonce: [u8; NONCE_BYTES] = decode(&wrapped.nonce)?
             .try_into()
@@ -202,24 +271,26 @@ impl ProtectedKeyFile {
                 )
                 .map_err(|_| VaultError::WrongUnlockSecret)?,
         );
-        if key.len() != KEY_BYTES {
-            return Err(VaultError::InvalidData);
-        }
-        Ok(SecretString::new(BASE64.encode(key.as_slice())))
+        let key = key
+            .as_slice()
+            .try_into()
+            .map_err(|_| VaultError::InvalidData)?;
+        Ok(LockedKey::new(key)?)
     }
 
-    fn with_key(&self, key: &str) -> VaultKeyFile {
+    fn with_key(&self, key: &LockedKey) -> VaultKeyFile {
         VaultKeyFile {
             schema_version: format::KEY_SCHEMA_VERSION,
             key_id: self.key_id.clone(),
             algorithm: self.algorithm.clone(),
             created_at: self.created_at.clone(),
-            master_key: SecretString::new(key.to_owned()),
+            master_key: SecretString::new(BASE64.encode(key.as_bytes())),
         }
     }
 }
 
 const SLOT_SECURITY_KEY: &str = "security-key";
+const SLOT_PASSWORD: &str = "master-password";
 const SLOT_RECOVERY: &str = "recovery-code";
 
 fn cipher(slot: &str, secret: &[u8]) -> Result<XChaCha20Poly1305, VaultError> {
@@ -230,6 +301,23 @@ fn cipher(slot: &str, secret: &[u8]) -> Result<XChaCha20Poly1305, VaultError> {
     hash.update(secret);
     let key = Zeroizing::new(<[u8; KEY_BYTES]>::from(hash.finalize()));
     XChaCha20Poly1305::new_from_slice(key.as_slice()).map_err(|_| VaultError::InvalidData)
+}
+
+/// The secret of a password. Slow on purpose, so that guessing takes years.
+fn password_secret(slot: &PasswordSlot, password: &str) -> Result<KeySecret, VaultError> {
+    let params = Params::new(slot.memory_kib, slot.passes, 1, Some(KEY_BYTES))
+        .map_err(|_| VaultError::InvalidData)?;
+    let mut secret = Zeroizing::new([0_u8; KEY_BYTES]);
+    Argon2::new(Algorithm::Argon2id, Version::V0x13, params)
+        .hash_password_into(password.as_bytes(), &decode(&slot.salt)?, secret.as_mut_slice())
+        .map_err(|_| VaultError::InvalidData)?;
+    Ok(secret)
+}
+
+fn random() -> Result<[u8; KEY_BYTES], VaultError> {
+    let mut bytes = [0_u8; KEY_BYTES];
+    getrandom::fill(&mut bytes).map_err(|_| VaultError::InvalidData)?;
+    Ok(bytes)
 }
 
 fn decode(text: &str) -> Result<Vec<u8>, VaultError> {
@@ -287,16 +375,16 @@ pub(super) fn is_valid_key_file(source: &[u8]) -> bool {
 }
 
 impl VaultStore {
-    /// The vault key of this file; `Locked` when the security key has to be used first.
+    /// The vault key of this file; `Locked` when it has to be opened first.
     pub(super) fn load_key(&self, source: &[u8]) -> Result<VaultKeyFile, VaultError> {
         let Some(file) = ProtectedKeyFile::parse(source)? else {
             return parse_key_bytes(source);
         };
         let mut open = self.lock.open_key();
         match open.as_mut() {
-            Some(open) if open.file == file.security_key.key && open.last_used.elapsed() < LOCK_AFTER => {
+            Some(open) if open.file == *file.main_key() && open.last_used.elapsed() < LOCK_AFTER => {
                 open.last_used = Instant::now();
-                Ok(file.with_key(open.key.as_str()))
+                Ok(file.with_key(&open.key))
             }
             _ => {
                 *open = None;
@@ -309,7 +397,7 @@ impl VaultStore {
         ProtectedKeyFile::parse(source).map(|file| file.is_some())
     }
 
-    pub(super) fn can_be_protected(&self) -> bool {
+    pub(super) fn has_security_key(&self) -> bool {
         self.lock.device.is_some()
     }
 
@@ -330,12 +418,11 @@ impl VaultStore {
             return Ok(ProtectionState::Off);
         };
         let unlocked = self.lock.open_key().as_ref().is_some_and(|open| {
-            open.file == file.security_key.key && open.last_used.elapsed() < LOCK_AFTER
+            open.file == *file.main_key() && open.last_used.elapsed() < LOCK_AFTER
         });
-        Ok(if unlocked {
-            ProtectionState::Unlocked
-        } else {
-            ProtectionState::Locked
+        Ok(ProtectionState::On {
+            method: file.method(),
+            unlocked,
         })
     }
 
@@ -343,7 +430,7 @@ impl VaultStore {
         self.lock.lock();
     }
 
-    /// Asks for the security key if the vault is locked. The storage lock is not held meanwhile.
+    /// Asks for the password or the security key if the vault is locked. The storage lock is not held meanwhile.
     pub(super) fn unlock_sync(&self) -> Result<(), VaultError> {
         let asked = Instant::now();
         let mut refused = self
@@ -351,26 +438,53 @@ impl VaultStore {
             .question
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
-        if self.protection_sync()? != ProtectionState::Locked {
+        if !matches!(self.protection_sync()?, ProtectionState::On { unlocked: false, .. }) {
             return Ok(());
-        }
-        // Several connections started together: one refusal answers all of them.
-        if refused.is_some_and(|refused| refused >= asked) {
-            return Err(VaultError::SecurityKey(SecurityKeyError::Cancelled));
         }
         let Some(file) = self.protected_file()? else {
             return Ok(());
+        };
+        // Several connections started together: one refusal answers all of them.
+        if refused.is_some_and(|refused| refused >= asked) {
+            return Err(match file.method() {
+                ProtectionMethod::SecurityKey => {
+                    VaultError::SecurityKey(SecurityKeyError::Cancelled)
+                }
+                ProtectionMethod::MasterPassword => VaultError::PasswordNotGiven,
+            });
+        }
+        if let Some(slot) = file.password.as_ref() {
+            let mut wrong = false;
+            loop {
+                let password = self
+                    .lock
+                    .prompt
+                    .as_ref()
+                    .and_then(|prompt| prompt.ask_blocking(wrong));
+                let Some(password) = password else {
+                    *refused = Some(Instant::now());
+                    return Err(VaultError::PasswordNotGiven);
+                };
+                let secret = password_secret(slot, &password)?;
+                match self.open_with(&file, SLOT_PASSWORD, secret.as_slice()) {
+                    Err(VaultError::WrongUnlockSecret) => wrong = true,
+                    result => return result,
+                }
+            }
+        }
+        let Some(slot) = file.security_key.as_ref() else {
+            return Err(VaultError::InvalidData);
         };
         let device = self
             .lock
             .device
             .as_ref()
             .ok_or(VaultError::SecurityKey(SecurityKeyError::Unsupported))?;
-        let salt = decode(&file.security_key.salt)?
+        let salt = decode(&slot.salt)?
             .try_into()
             .map_err(|_| VaultError::InvalidData)?;
         let secret = device
-            .secret(&decode(&file.security_key.credential_id)?, &salt)
+            .secret(&decode(&slot.credential_id)?, &salt)
             .map_err(|error| {
                 *refused = Some(Instant::now());
                 VaultError::SecurityKey(error)
@@ -394,7 +508,7 @@ impl VaultStore {
     ) -> Result<(), VaultError> {
         let key = file.unwrap(slot, secret)?;
         *self.lock.open_key() = Some(OpenKey {
-            file: file.security_key.key.clone(),
+            file: file.main_key().clone(),
             key,
             last_used: Instant::now(),
         });
@@ -403,22 +517,61 @@ impl VaultStore {
     }
 
     /// Turns the protection on and returns the recovery code. Every password is encrypted again with
-    /// a new key, so an old copy of the plain key file does not open the vault any more.
-    pub(super) fn protect_sync(&self) -> Result<Zeroizing<String>, VaultError> {
-        if self.protected_file()?.is_some() {
+    /// a new key, so an old copy of the plain key file does not open the vault any more. A new
+    /// master password replaces the old one in the same way.
+    pub(super) fn protect_sync(
+        &self,
+        protection: NewProtection,
+    ) -> Result<Zeroizing<String>, VaultError> {
+        let current = self.protected_file()?.map(|file| file.method());
+        let changes_password = current == Some(ProtectionMethod::MasterPassword)
+            && matches!(protection, NewProtection::MasterPassword(_));
+        if current.is_some() && !changes_password {
             return Err(VaultError::Protected);
         }
-        let device = self
-            .lock
-            .device
-            .as_ref()
-            .ok_or(VaultError::SecurityKey(SecurityKeyError::Unsupported))?;
-        let credential = device.register().map_err(VaultError::SecurityKey)?;
-        let mut salt = [0_u8; KEY_BYTES];
-        getrandom::fill(&mut salt).map_err(|_| VaultError::InvalidData)?;
-        let secret = device
-            .secret(&credential, &salt)
-            .map_err(VaultError::SecurityKey)?;
+        if changes_password {
+            self.unlock_sync()?;
+        }
+        let empty = WrappedKey {
+            nonce: String::new(),
+            ciphertext: String::new(),
+        };
+        let (mut security_key, mut password) = (None, None);
+        let (slot, secret) = match protection {
+            NewProtection::SecurityKey => {
+                let device = self
+                    .lock
+                    .device
+                    .as_ref()
+                    .ok_or(VaultError::SecurityKey(SecurityKeyError::Unsupported))?;
+                let credential = device.register().map_err(VaultError::SecurityKey)?;
+                let salt = random()?;
+                let secret = device
+                    .secret(&credential, &salt)
+                    .map_err(VaultError::SecurityKey)?;
+                security_key = Some(SecurityKeySlot {
+                    credential_id: BASE64.encode(&credential),
+                    salt: BASE64.encode(salt),
+                    key: empty.clone(),
+                });
+                (SLOT_SECURITY_KEY, secret)
+            }
+            NewProtection::MasterPassword(text) => {
+                let text = text.into_zeroizing();
+                if let Some(problem) = master_password_problem(&text) {
+                    return Err(VaultError::WeakPassword(problem));
+                }
+                let slot = PasswordSlot {
+                    salt: BASE64.encode(random()?),
+                    memory_kib: PASSWORD_COST.0,
+                    passes: PASSWORD_COST.1,
+                    key: empty.clone(),
+                };
+                let secret = password_secret(&slot, &text)?;
+                password = Some(slot);
+                (SLOT_PASSWORD, secret)
+            }
+        };
         let (code, code_bytes) = new_recovery_code()?;
 
         let _guard = self
@@ -430,33 +583,36 @@ impl VaultStore {
         let mut vault = parse_vault_bytes(vault_source.as_ref().map(|source| source.as_slice()))?;
         let new_key = format::new_key()?;
         if let Some(source) = old_source.as_ref() {
-            if Self::is_protected(source.as_slice())? {
+            if Self::is_protected(source.as_slice())? && !changes_password {
                 return Err(VaultError::Protected);
             }
-            let old_key = parse_key_bytes(source.as_slice())?;
+            let old_key = self.load_key(source.as_slice())?;
             vault.entries = format::reencrypt(&old_key, &new_key, &vault)?;
         } else if !vault.entries.is_empty() {
             return Err(VaultError::MissingKey);
         }
 
         let key_bytes = format::decode_key(&new_key)?;
-        let empty = WrappedKey {
-            nonce: String::new(),
-            ciphertext: String::new(),
-        };
         let mut file = ProtectedKeyFile {
-            schema_version: PROTECTED_SCHEMA_VERSION,
+            schema_version: if password.is_some() {
+                PASSWORD_SCHEMA_VERSION
+            } else {
+                SECURITY_KEY_SCHEMA_VERSION
+            },
             key_id: new_key.key_id.clone(),
             algorithm: new_key.algorithm.clone(),
             created_at: new_key.created_at.clone(),
-            security_key: SecurityKeySlot {
-                credential_id: BASE64.encode(&credential),
-                salt: BASE64.encode(salt),
-                key: empty.clone(),
-            },
+            security_key,
+            password,
             recovery: empty,
         };
-        file.security_key.key = file.wrap(SLOT_SECURITY_KEY, secret.as_slice(), &key_bytes)?;
+        let main_key = file.wrap(slot, secret.as_slice(), &key_bytes)?;
+        if let Some(way) = file.security_key.as_mut() {
+            way.key = main_key.clone();
+        }
+        if let Some(way) = file.password.as_mut() {
+            way.key = main_key;
+        }
         file.recovery = file.wrap(SLOT_RECOVERY, &code_bytes, &key_bytes)?;
 
         // Both ways in are checked on the finished text before anything is written.
@@ -465,10 +621,10 @@ impl VaultStore {
         let written = ProtectedKeyFile::parse(key_text.as_bytes())?.ok_or(VaultError::InvalidData)?;
         let written_vault = format::parse_vault(&vault_text)?;
         for (slot, secret) in [
-            (SLOT_SECURITY_KEY, secret.as_slice()),
+            (slot, secret.as_slice()),
             (SLOT_RECOVERY, read_recovery_code(&code)?.as_slice()),
         ] {
-            let key = written.with_key(written.unwrap(slot, secret)?.as_str());
+            let key = written.with_key(&written.unwrap(slot, secret)?);
             validate_key_against_vault(&key, &written_vault)?;
         }
         transaction::commit_pair_updates(
@@ -481,7 +637,7 @@ impl VaultStore {
         if let Err(error) = self.remove_plain_backups() {
             tracing::warn!(%error, "old copies of the vault key could not be deleted");
         }
-        self.open_with(&file, SLOT_SECURITY_KEY, secret.as_slice())?;
+        self.open_with(&file, slot, secret.as_slice())?;
         Ok(code)
     }
 
@@ -530,7 +686,7 @@ impl VaultStore {
         Ok(())
     }
 
-    /// Runs `work`; if the vault turns out to be locked, asks for the security key and runs it again.
+    /// Runs `work`; if the vault turns out to be locked, asks for the password or the security key and runs it again.
     pub(super) fn with_unlocked<T>(
         &self,
         work: impl Fn(&Self) -> Result<T, VaultError>,

@@ -5,6 +5,7 @@ pub mod android;
 pub mod credentials;
 pub mod leased_session_transport;
 pub mod management;
+pub mod master_password;
 pub mod probe;
 pub mod reachability;
 pub mod serial_port_hosts;
