@@ -16,6 +16,20 @@ const POSIX_CLEANUP_FUNCTION: &str = "__dustterm_cleanup() {\n\
     exit \"$__dustterm_status\"\n\
   }";
 
+/// An SSH server shows the message of the day only when it starts the shell itself. Here the shell
+/// is started by a command, so the message is printed the same way: not for `~/.hushlogin`.
+const POSIX_PRINT_MOTD: &str = r#"__dustterm_print_motd() {
+  [ ! -e "${HOME:-}/.hushlogin" ] || return 0
+  for __dustterm_motd in /run/motd.dynamic /etc/motd /etc/motd.d/*; do
+    [ -f "$__dustterm_motd" ] && [ -r "$__dustterm_motd" ] || continue
+    if [ "$__dustterm_motd" = /etc/motd ] && [ /etc/motd -ef /run/motd.dynamic ] 2>/dev/null; then
+      continue
+    fi
+    cat "$__dustterm_motd" 2>/dev/null
+  done
+  return 0
+}"#;
+
 #[cfg(test)]
 #[path = "../../tests/unit/remote_startup.rs"]
 mod tests;
@@ -246,6 +260,7 @@ fn posix_exec_wrapper_body(child_script: &str) -> String {
          __dustterm_write_script() {{ printf '%s' \"$2\" > \"$1\"; }}\n\
          trap '__dustterm_cleanup' 0\n\
          trap 'exit 129' HUP\ntrap 'exit 130' INT\ntrap 'exit 143' TERM\n\
+         {POSIX_PRINT_MOTD}\n__dustterm_print_motd\n\
          {child_script}"
     );
     wrapper

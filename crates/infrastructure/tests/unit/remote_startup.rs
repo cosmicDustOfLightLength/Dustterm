@@ -3,7 +3,7 @@ use dustterm_application::connections::RemoteShellKind;
 use dustterm_domain::connections::RemoteShellDialect;
 
 use super::{
-    POSIX_CLEANUP_FUNCTION, posix_exec_wrapper_body, posix_quote, powershell_quote,
+    POSIX_CLEANUP_FUNCTION, POSIX_PRINT_MOTD, posix_exec_wrapper_body, posix_quote, powershell_quote,
     remote_interactive_startup, zsh_startup_scripts,
 };
 
@@ -162,4 +162,39 @@ fn cwd_with_nul_is_rejected() {
         )
         .is_err()
     );
+}
+
+#[cfg(unix)]
+#[test]
+fn the_message_of_the_day_is_printed_unless_the_user_is_quiet() {
+    let root = tempfile::tempdir().unwrap();
+    let path = |name: &str| root.path().join(name);
+    std::fs::create_dir_all(path("run")).unwrap();
+    std::fs::create_dir_all(path("etc/motd.d")).unwrap();
+    std::fs::create_dir(path("home")).unwrap();
+    std::fs::write(path("run/motd.dynamic"), "dynamic\n").unwrap();
+    std::fs::write(path("etc/motd"), "welcome\n").unwrap();
+    std::fs::write(path("etc/motd.d/tips"), "tips\n").unwrap();
+    let base = root.path().to_str().unwrap();
+    let script = POSIX_PRINT_MOTD
+        .replace("/run/", &format!("{base}/run/"))
+        .replace("/etc/", &format!("{base}/etc/"));
+    let print = || {
+        let output = std::process::Command::new("/bin/sh")
+            .args(["-c", &format!("{script}\n__dustterm_print_motd")])
+            .env("HOME", path("home"))
+            .output()
+            .unwrap();
+        assert!(output.status.success() && output.stderr.is_empty());
+        String::from_utf8(output.stdout).unwrap()
+    };
+    assert_eq!(print(), "dynamic\nwelcome\ntips\n");
+
+    // On some systems both names mean the same file.
+    std::fs::remove_file(path("etc/motd")).unwrap();
+    std::os::unix::fs::symlink(path("run/motd.dynamic"), path("etc/motd")).unwrap();
+    assert_eq!(print(), "dynamic\ntips\n");
+
+    std::fs::write(path("home/.hushlogin"), "").unwrap();
+    assert_eq!(print(), "");
 }
