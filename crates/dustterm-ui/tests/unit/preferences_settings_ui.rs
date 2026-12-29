@@ -262,6 +262,7 @@ impl ProfileRepository for MemorySettingsRepository {
         state.profile_saves += 1;
         let row = VersionedProfile {
             profile: dustterm_domain::preferences::TerminalProfile {
+                icon: None,
                 id,
                 name: draft.name,
                 shell: draft.shell,

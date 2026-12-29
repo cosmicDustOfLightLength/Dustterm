@@ -1697,6 +1697,7 @@ fn transfer_enqueue_blocks_only_targeted_close_and_batch(app: &mut TestAppContex
 
 fn saved_sftp_host(id: HostId) -> ManagedHost {
     ManagedHost {
+        icon: None,
         name: id.as_str().to_owned(),
         id,
         group_id: None,

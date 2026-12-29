@@ -63,6 +63,7 @@ struct HostFile {
     protocol: String,
     id: String,
     group_id: Option<String>,
+    icon: Option<String>,
     name: String,
     #[serde(default)]
     note: Option<String>,
@@ -205,6 +206,7 @@ impl HostConfigurationRepository {
         }
         let (endpoint, serial) = decode_endpoint(protocol, &file)?;
         Ok(ManagedHost {
+            icon: file.icon,
             id: host_id,
             group_id: file.group_id,
             name: file.name,
@@ -1060,6 +1062,7 @@ fn apply_host_draft(
     set_string(root, "id", host_id.as_str());
     set_optional_string(root, "group_id", draft.group_id.as_deref());
     set_string(root, "name", draft.name.trim());
+    set_optional_string(root, "icon", draft.icon.as_deref());
     set_optional_string(
         root,
         "note",

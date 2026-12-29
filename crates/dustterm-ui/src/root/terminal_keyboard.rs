@@ -36,7 +36,7 @@ pub(super) fn is_transient_disconnect_status(status: &str) -> bool {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum TerminalClipboardAction {
+pub(super) enum TerminalClipboardAction {
     CopySelection,
     Interrupt,
 }
@@ -117,7 +117,7 @@ fn terminal_clipboard_action_for_platform(
     }
 }
 
-fn terminal_clipboard_shortcut(
+pub(super) fn terminal_clipboard_shortcut(
     key: TerminalKey,
     event: &KeyDownEvent,
     has_selection: bool,
@@ -429,6 +429,10 @@ impl RootView {
             }
             window.prevent_default();
             cx.stop_propagation();
+            return;
+        }
+        if !ime_composing && self.handle_filter_copy_key(&binding, event, terminal_event, cx) {
+            self.consume_local_terminal_key(event, window, cx);
             return;
         }
         let selection_tools = match &binding.owner {
@@ -781,6 +785,11 @@ impl RootView {
             snapshot.selection.is_some() || active_gesture || selection_update_pending;
         let modifiers = self.terminal_input_modifiers(event.keystroke.modifiers);
         let terminal_event = terminal_key_down_event(event, modifiers);
+
+        if self.handle_filter_copy_key(&binding, event, terminal_event, cx) {
+            self.keybinding_runtime.clear_pending();
+            return true;
+        }
 
         if terminal_event
             .is_some_and(|key| key.key == TerminalKey::Escape && key.phase == KeyPhase::Press)

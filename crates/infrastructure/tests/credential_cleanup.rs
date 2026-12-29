@@ -56,6 +56,7 @@ impl Fixture {
         );
         let id = HostId::parse("coverage-local").expect("host id");
         let draft = LocalHostDraft {
+            icon: None,
             id: Some(id.clone()),
             group_id: None,
             name: "Local".to_owned(),

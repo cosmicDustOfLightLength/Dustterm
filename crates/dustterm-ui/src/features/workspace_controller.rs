@@ -28,6 +28,29 @@ use super::{
     },
 };
 
+fn connection_icon(pane: &WorkspaceSessionPane) -> Option<IconName> {
+    let host = match pane.mode {
+        WorkspacePaneMode::Local => HostIconKind::Local,
+        WorkspacePaneMode::Ssh => HostIconKind::Remote(RemoteProtocol::Ssh),
+        WorkspacePaneMode::Telnet => HostIconKind::Remote(RemoteProtocol::Telnet),
+        WorkspacePaneMode::Serial => HostIconKind::Remote(RemoteProtocol::Serial),
+        WorkspacePaneMode::Container => return Some(IconName::Box),
+        WorkspacePaneMode::Preview => return None,
+    };
+    Some(host_icon_name(host))
+}
+
+/// Identifier of the remote or local host; a container keeps its own icon.
+fn saved_host(pane: &WorkspaceSessionPane) -> Option<String> {
+    match pane.target.as_ref()? {
+        WorkspaceTargetRef::Local { profile_id } => profile_id.clone(),
+        WorkspaceTargetRef::Ssh { host_id }
+        | WorkspaceTargetRef::Telnet { host_id }
+        | WorkspaceTargetRef::Serial { host_id } => Some(host_id.as_str().to_owned()),
+        WorkspaceTargetRef::DockerContainer { .. } | WorkspaceTargetRef::Unavailable { .. } => None,
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum WorkspaceRestoreItem {
     TerminalPane {
@@ -455,6 +478,12 @@ impl WorkspaceController {
                         None,
                     ),
                 };
+                // The first pane decides, so the icon stays while the focus moves.
+                let first_pane = layout.as_ref().and_then(|layout: &TerminalLayoutNode| {
+                    let first = layout.pane_ids().into_iter().next()?;
+                    let mut panes = self.snapshot.terminal_panes.iter();
+                    panes.find(|pane| pane.id == first)
+                });
                 WorkspaceTabProjection {
                     id: tab.id().clone(),
                     title: SharedString::from(tab.title().to_owned()),
@@ -463,30 +492,12 @@ impl WorkspaceController {
                         .map(|group_id| group_id.as_str().to_owned()),
                     active: self.snapshot.active_tab_id.as_ref() == Some(tab.id()),
                     kind,
-                    icon: layout.as_ref().and_then(|layout| self.connection_icon(layout)),
+                    icon: first_pane.and_then(connection_icon),
+                    host: first_pane.and_then(saved_host),
                     layout,
                 }
             })
             .collect()
-    }
-
-    /// The first pane decides, so the icon stays the same while the focus moves between panes.
-    fn connection_icon(&self, layout: &TerminalLayoutNode) -> Option<IconName> {
-        let first = layout.pane_ids().into_iter().next()?;
-        let pane = self
-            .snapshot
-            .terminal_panes
-            .iter()
-            .find(|pane| pane.id == first)?;
-        let host = match pane.mode {
-            WorkspacePaneMode::Local => HostIconKind::Local,
-            WorkspacePaneMode::Ssh => HostIconKind::Remote(RemoteProtocol::Ssh),
-            WorkspacePaneMode::Telnet => HostIconKind::Remote(RemoteProtocol::Telnet),
-            WorkspacePaneMode::Serial => HostIconKind::Remote(RemoteProtocol::Serial),
-            WorkspacePaneMode::Container => return Some(IconName::Box),
-            WorkspacePaneMode::Preview => return None,
-        };
-        Some(host_icon_name(host))
     }
 
     pub fn tab_group_projections(&self) -> Vec<WorkspaceTabGroupProjection> {

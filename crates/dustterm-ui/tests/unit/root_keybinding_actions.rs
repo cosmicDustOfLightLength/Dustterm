@@ -21,6 +21,7 @@ fn projection(id: &str, kind: WorkspaceTabKind, group_id: Option<&str>) -> Works
         kind,
         layout: None,
         icon: None,
+        host: None,
     }
 }
 

@@ -1,6 +1,10 @@
 //! RX and TX lamps of serial ports: dark at rest, blinking while bytes pass, as on old modems.
 
-use std::{collections::HashMap, sync::Arc, time::Duration};
+use std::{
+    collections::HashMap,
+    sync::Arc,
+    time::{Duration, Instant},
+};
 
 use dustterm_application::sessions::{SerialDebugRegistry, SerialTraffic};
 use dustterm_domain::connections::RemoteProtocol;
@@ -11,6 +15,8 @@ use crate::theme::ThemeTokens;
 
 /// Nothing is open, so there is nothing to show.
 const IDLE: Duration = Duration::from_millis(300);
+/// The data rate is counted over at least this time; a shorter one makes the number jump.
+const RATE_TIME: Duration = Duration::from_millis(500);
 const AMBER: u32 = 0xffb000;
 const GREEN: u32 = 0x5dff6e;
 
@@ -60,6 +66,74 @@ impl SerialLamps {
     }
 }
 
+/// Bytes per second.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(super) struct DataRate {
+    received: f64,
+    sent: f64,
+}
+
+#[derive(Default)]
+pub(super) struct DataRates {
+    ports: HashMap<String, (Instant, SerialTraffic, DataRate)>,
+}
+
+impl DataRates {
+    pub(super) fn of(&self, device: &str) -> Option<DataRate> {
+        self.ports.get(device).map(|(_, _, rate)| *rate)
+    }
+
+    /// Takes the counters of the open ports. Returns whether any shown rate changed.
+    fn update(&mut self, now: Instant, open: &[(String, SerialTraffic)]) -> bool {
+        let before = self.ports.len();
+        self.ports
+            .retain(|device, _| open.iter().any(|(name, _)| name == device));
+        let mut changed = self.ports.len() != before;
+        for (device, traffic) in open {
+            let Some((since, counted, rate)) = self.ports.get_mut(device) else {
+                self.ports
+                    .insert(device.clone(), (now, *traffic, DataRate::default()));
+                changed = true;
+                continue;
+            };
+            let time = now.saturating_duration_since(*since);
+            // A port opened again counts from zero.
+            let reopened = traffic.received < counted.received || traffic.sent < counted.sent;
+            if time < RATE_TIME && !reopened {
+                continue;
+            }
+            let of = |now: u64, then: u64| {
+                now.checked_sub(then)
+                    .filter(|_| !reopened)
+                    .map_or(0., |bytes| bytes as f64 / time.as_secs_f64())
+            };
+            let new = DataRate {
+                received: of(traffic.received, counted.received),
+                sent: of(traffic.sent, counted.sent),
+            };
+            changed |= new != *rate;
+            (*since, *counted, *rate) = (now, *traffic, new);
+        }
+        changed
+    }
+}
+
+/// At most three digits: the host list is narrow.
+fn rate_text(bytes: f64) -> String {
+    let (value, unit) = if bytes < 1024. {
+        return format!("{bytes:.0} B/s");
+    } else if bytes < 1024. * 1024. {
+        (bytes / 1024., "KB/s")
+    } else {
+        (bytes / 1024. / 1024., "MB/s")
+    };
+    if value < 9.95 {
+        format!("{value:.1} {unit}")
+    } else {
+        format!("{value:.0} {unit}")
+    }
+}
+
 impl HostNavigation {
     pub(crate) fn watch_serial_traffic(
         &mut self,
@@ -82,7 +156,12 @@ impl HostNavigation {
                 // How long a lamp stays lit, and the pause before it can light again.
                 let blink = Duration::from_millis(navigation.serial_ports.lamp_blink());
                 let pause = if open.is_empty() { IDLE } else { blink };
-                if navigation.serial_lamps.update(open) {
+                let rates_changed = if navigation.serial_ports.shows_data_rate() {
+                    navigation.data_rates.update(Instant::now(), &open)
+                } else {
+                    navigation.data_rates.update(Instant::now(), &[])
+                };
+                if navigation.serial_lamps.update(open) | rates_changed {
                     cx.notify();
                 }
                 pause
@@ -94,18 +173,34 @@ impl HostNavigation {
     }
 }
 
-pub(super) fn render_lamps(lamps: Lamps, theme: ThemeTokens) -> impl IntoElement {
-    let lamp = |id: &'static str, label: &'static str, lit: bool, color: u32| {
+pub(super) fn render_lamps(
+    lamps: Lamps,
+    rate: Option<DataRate>,
+    theme: ThemeTokens,
+) -> impl IntoElement {
+    let lamp = |id: &'static str, label: &'static str, rate: Option<f64>, lit: bool, color: u32| {
         let color: Hsla = rgb(color).into();
         div()
             .id(id)
+            .min_w(px(0.))
             .flex()
             .items_center()
-            .gap(px(3.))
-            .child(label)
+            .gap(px(2.))
+            .child(div().flex_shrink_0().child(label))
+            .children(rate.map(|rate| {
+                // A fixed width keeps the lamps in place while the number changes.
+                div()
+                    .w(px(39.))
+                    .min_w(px(0.))
+                    .truncate()
+                    .text_right()
+                    .text_color(theme.foreground)
+                    .child(rate_text(rate))
+            }))
             .child(
                 div()
                     .size(px(7.))
+                    .flex_shrink_0()
                     .rounded_full()
                     .border_1()
                     .border_color(color.opacity(if lit { 1. } else { 0.35 }))
@@ -121,20 +216,47 @@ pub(super) fn render_lamps(lamps: Lamps, theme: ThemeTokens) -> impl IntoElement
                     }),
             )
     };
+    // In a narrow list the numbers get shorter, not the name of the port.
     div()
-        .flex_shrink_0()
+        .when(rate.is_none(), |lamps| lamps.flex_shrink_0())
+        .min_w(px(0.))
         .flex()
         .items_center()
-        .gap(px(6.))
+        .gap(px(if rate.is_some() { 5. } else { 6. }))
         .text_size(px(9.))
         .text_color(theme.subtle)
-        .child(lamp("serial-lamp-rx", "RX", lamps.rx, AMBER))
-        .child(lamp("serial-lamp-tx", "TX", lamps.tx, GREEN))
+        .child(lamp("serial-lamp-rx", "RX", rate.map(|rate| rate.received), lamps.rx, AMBER))
+        .child(lamp("serial-lamp-tx", "TX", rate.map(|rate| rate.sent), lamps.tx, GREEN))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_data_rate_is_counted_twice_a_second_and_falls_to_zero() {
+        let mut rates = DataRates::default();
+        let start = Instant::now();
+        let mut at = |milliseconds, received, sent| {
+            let now = start + Duration::from_millis(milliseconds);
+            let open = [("COM16".to_owned(), SerialTraffic { received, sent })];
+            let changed = rates.update(now, &open);
+            let rate = rates.of("COM16").unwrap();
+            (changed, rate_text(rate.received), rate_text(rate.sent))
+        };
+        let text = |changed, received: &str, sent: &str| (changed, received.into(), sent.into());
+        // Bytes that came before the first look are not a rate.
+        assert_eq!(at(0, 9_000, 7), text(true, "0 B/s", "0 B/s"));
+        assert_eq!(at(20, 9_500, 7), text(false, "0 B/s", "0 B/s"));
+        assert_eq!(at(500, 13_352, 57), text(true, "8.5 KB/s", "100 B/s"));
+        assert_eq!(at(1_000, 13_352, 57), text(true, "0 B/s", "0 B/s"));
+        // Opened again: the counters start from zero.
+        assert_eq!(at(1_100, 40, 0), text(false, "0 B/s", "0 B/s"));
+        assert!(rates.update(start, &[]));
+        assert!(rates.of("COM16").is_none());
+        assert_eq!(rate_text(11.3 * 1024.), "11 KB/s");
+        assert_eq!(rate_text(3. * 1024. * 1024.), "3.0 MB/s");
+    }
 
     #[test]
     fn a_lamp_lights_for_new_bytes_and_blinks_in_steady_traffic() {

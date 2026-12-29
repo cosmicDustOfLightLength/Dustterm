@@ -20,6 +20,7 @@ fn candidate(id: &str, name: &str, file: &str, args: &[&str]) -> LocalShellCandi
 fn stored(id: &str, name: &str, shell: &str, args: &[&str]) -> VersionedProfile {
     VersionedProfile {
         profile: TerminalProfile {
+            icon: None,
             id: id.to_owned(),
             name: name.to_owned(),
             shell: shell.to_owned(),

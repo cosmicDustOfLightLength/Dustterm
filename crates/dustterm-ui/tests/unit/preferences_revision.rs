@@ -317,6 +317,7 @@ mod profile_watcher {
     fn profile(id: &str, revision: &str, is_default: bool) -> VersionedProfile {
         VersionedProfile {
             profile: TerminalProfile {
+                icon: None,
                 id: id.into(),
                 name: format!("Profile {id}"),
                 shell: "cmd.exe".into(),

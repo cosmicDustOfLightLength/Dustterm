@@ -29,6 +29,7 @@ mod workspace_tabs_drag_gpui {
                     kind: WorkspaceTabKind::Terminal,
                     layout: None,
                     icon: None,
+                    host: None,
                 })
                 .collect();
             let tabs = cx.new(|_| WorkspaceTabs::new(projection));

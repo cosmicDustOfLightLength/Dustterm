@@ -140,6 +140,24 @@ impl PreferencesPanel {
                                 cx,
                             );
                         }),
+                    )).child(policy_switch(
+                        PolicySwitchSpec {
+                            id: "serial-data-rate",
+                            label: crate::locale::text("Show the data rate"),
+                            description: Some(crate::locale::text(
+                                "Shows how fast data passes right now next to the RX and TX lamps of an open port. Make the host list wider if the numbers do not fit.",
+                            )),
+                            checked: settings.show_data_rate,
+                            disabled: locked,
+                            divider: true,
+                        },
+                        theme,
+                        cx.listener(|panel, enabled: &bool, _, cx| {
+                            panel.edit_settings(
+                                |settings| settings.serial_ports.show_data_rate = *enabled,
+                                cx,
+                            );
+                        }),
                     )))
                     .child(
                         settings_group(theme).child(

@@ -55,6 +55,7 @@ pub(super) fn serial_port_host(
     let name = serial_port_name(host_id)?;
     let speed = settings.speed_of(&name);
     Some(ManagedHost {
+        icon: None,
         id: host_id.clone(),
         group_id: None,
         name: name.clone(),

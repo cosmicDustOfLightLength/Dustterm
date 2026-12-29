@@ -15,6 +15,7 @@ use gpui_kit::{
         Disableable, FocusTrapElement as _, Icon, Sizable as _, WindowExt as _,
         button::{Button, ButtonVariants},
         resizable::{h_resizable, resizable_panel, v_resizable},
+        spinner::Spinner,
         tooltip::Tooltip,
     },
     div,
@@ -35,8 +36,9 @@ use crate::theme::ThemeTokens;
 #[cfg(target_os = "windows")]
 use super::windows_title_bar::windows_workbench_title_bar;
 use super::{
-    CenterPanel, RootConfirmationOwner, RootView, logical_input_modal_blocked, workbench_drawers,
-    workbench_layout, workbench_motion::MotionTargets, workspace_files::WorkspaceFileRestoreState,
+    CenterPanel, RootConfirmationOwner, RootView, logical_input_modal_blocked,
+    notice_kind::NoticeKind, workbench_drawers, workbench_layout, workbench_motion::MotionTargets,
+    workspace_files::WorkspaceFileRestoreState,
 };
 #[cfg(not(target_os = "windows"))]
 use gpui_kit::component::TitleBar;
@@ -3584,6 +3586,7 @@ fn render_workbench_feedback(
             .preferences_panel
             .read(cx)
             .is_workbench_layout_save_in_flight();
+    let notice = status.as_ref().map(|status| NoticeKind::of(status));
     let mut feedback = div()
         .id(if show_layout {
             "workbench-feedback-toast"
@@ -3609,7 +3612,7 @@ fn render_workbench_feedback(
         .py(theme.metrics.gap)
         .rounded(theme.radius)
         .border_1()
-        .border_color(theme.border)
+        .border_color(notice.map_or(theme.border, |kind| kind.color(theme).opacity(0.65)))
         .bg(panel_background);
 
     if let Some(error) = layout_error {
@@ -3680,10 +3683,19 @@ fn render_workbench_feedback(
             .id("workbench-status-toast-message-row")
             .w_full()
             .flex()
-            .items_start()
+            .items_center()
             .gap_2()
             .text_size(theme.text_xs)
             .text_color(theme.foreground)
+            .when_some(notice, |row, kind| {
+                row.child(div().flex_none().text_color(kind.color(theme)).map(|slot| {
+                    if kind == NoticeKind::Progress && !cx.reduce_motion() {
+                        slot.child(Spinner::new().small().color(kind.color(theme)))
+                    } else {
+                        slot.child(Icon::new(kind.icon()).size(px(16.)))
+                    }
+                }))
+            })
             .child(div().flex_1().min_w(px(0.)).child(crate::locale::text(status)));
         feedback = feedback.child(status_row.when(show_layout, |status_row| {
             status_row.child(

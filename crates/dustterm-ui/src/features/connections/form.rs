@@ -33,6 +33,7 @@ use dustterm_domain::{
 };
 use zeroize::Zeroizing;
 
+use super::host_icon_select::{HostIconSelect, HostIconSelectEvent, icon_select};
 use super::{
     editor_text::{ListSeparator, format_list, parse_list},
     panel::ConnectionsPanel,
@@ -48,6 +49,8 @@ pub(super) struct HostEditor {
     pub(super) authentication_mode: HostAuthenticationMode,
     pub(super) private_key_input_mode: PrivateKeyInputMode,
     pub(super) selected_group: Option<String>,
+    pub(super) icon: Option<String>,
+    pub(super) icon_select: Entity<HostIconSelect>,
     pub(super) forward_agent: bool,
     pub(super) host_key_policy: SshHostKeyPolicy,
     pub(super) sftp_enabled: bool,
@@ -74,6 +77,7 @@ pub(super) struct HostEditor {
     protocol_drafts: Vec<(RemoteProtocol, HostProtocolDraft)>,
     _probe_subscriptions: Vec<Subscription>,
     _group_select_subscription: Subscription,
+    _icon_select_subscription: Subscription,
     _serial_select_subscriptions: Vec<Subscription>,
 }
 
@@ -260,6 +264,7 @@ struct HostEditorCommonBaseline {
     name: String,
     tags: String,
     selected_group: Option<String>,
+    icon: Option<String>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -439,6 +444,16 @@ impl HostEditor {
             |panel, _, event: &SelectEvent<Vec<HostGroupOption>>, cx| {
                 if let SelectEvent::Confirm(Some(group_id)) = event {
                     panel.select_editor_group(group_id.clone(), cx);
+                }
+            },
+        );
+        let icon = host.as_ref().and_then(|value| value.icon.clone());
+        let icon_select = icon_select(icon.as_ref(), window, cx);
+        let icon_select_subscription = cx.subscribe(
+            &icon_select,
+            |panel, _, event: &HostIconSelectEvent, cx| {
+                if let SelectEvent::Confirm(Some(icon)) = event {
+                    panel.select_editor_icon(icon.clone(), cx);
                 }
             },
         );
@@ -735,6 +750,8 @@ impl HostEditor {
             loaded_target_passphrase: None,
             touched_secret_inputs: HashSet::new(),
             group_select,
+            icon,
+            icon_select,
             serial_data_bits_select,
             serial_stop_bits_select,
             serial_parity_select,
@@ -745,6 +762,7 @@ impl HostEditor {
                     name: String::new(),
                     tags: String::new(),
                     selected_group: None,
+                    icon: None,
                 },
                 protocol: HostProtocolBaseline {
                     protocol,
@@ -766,6 +784,7 @@ impl HostEditor {
             protocol_drafts: Vec::new(),
             _probe_subscriptions: Vec::new(),
             _group_select_subscription: group_select_subscription,
+            _icon_select_subscription: icon_select_subscription,
             _serial_select_subscriptions: serial_select_subscriptions,
         };
         editor.baseline = editor.snapshot(cx);
@@ -1249,6 +1268,7 @@ impl HostEditor {
             name: read_input(&self.inputs.name, cx),
             tags: read_input(&self.inputs.tags, cx),
             selected_group: self.selected_group.clone(),
+            icon: self.icon.clone(),
         }
     }
 
@@ -1371,6 +1391,7 @@ impl HostEditor {
             |_| AppError::invalid("Invalid tag format; put a tag that contains a comma in double quotes and double any inner quotes"),
         )?;
         Ok(HostDraft {
+            icon: self.icon.clone(),
             id: self.original.as_ref().map(|value| value.id.clone()),
             group_id: self.selected_group.clone(),
             name,

@@ -23,6 +23,7 @@ mod keybinding_actions;
 mod keybinding_focus;
 mod keybindings;
 mod keyword_triggers;
+mod notice_kind;
 mod operations;
 pub(crate) mod pane_input;
 mod pane_input_runtime;

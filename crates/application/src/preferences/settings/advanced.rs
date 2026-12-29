@@ -75,6 +75,8 @@ pub struct SerialPortSettings {
     pub default_speed: u32,
     /// How long an RX or TX lamp stays lit, in milliseconds.
     pub lamp_blink: u32,
+    /// Shows how many bytes pass every second next to the lamps of an open port.
+    pub show_data_rate: bool,
     /// Speeds chosen for particular ports, such as `COM16`.
     pub speeds: BTreeMap<String, u32>,
 }
@@ -94,6 +96,7 @@ impl Default for SerialPortSettings {
             auto_reconnect: true,
             default_speed: 115_200,
             lamp_blink: 20,
+            show_data_rate: false,
             speeds: BTreeMap::new(),
         }
     }

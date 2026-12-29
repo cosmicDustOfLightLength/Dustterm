@@ -129,6 +129,7 @@ fn sidebar_density_scales_geometry_with_interface_text() {
 
 fn host(name: &str, address: &str, group_id: Option<&str>, tags: &[&str]) -> ManagedHost {
     ManagedHost {
+        icon: None,
         id: HostId::new(),
         group_id: group_id.map(str::to_owned),
         name: name.to_owned(),
@@ -157,6 +158,7 @@ fn host(name: &str, address: &str, group_id: Option<&str>, tags: &[&str]) -> Man
 fn profile(id: &str, group_id: Option<&str>) -> VersionedProfile {
     VersionedProfile {
         profile: TerminalProfile {
+            icon: None,
             id: id.to_owned(),
             name: id.to_owned(),
             shell: "pwsh".to_owned(),

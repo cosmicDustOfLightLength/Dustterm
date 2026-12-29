@@ -67,6 +67,8 @@ pub struct ConfigurationRecoveryState {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TerminalProfile {
+    /// Icon chosen for a local host; other profiles have none.
+    pub icon: Option<String>,
     pub id: String,
     pub name: String,
     pub shell: String,

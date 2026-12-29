@@ -34,8 +34,9 @@ pub(crate) const fn local_host_icon_name() -> IconName {
     host_icon_name(HostIconKind::Local)
 }
 
-pub(crate) fn host_icon(kind: HostIconKind) -> Icon {
-    Icon::new(host_icon_name(kind))
+/// The icon chosen by the user or, without a choice, the one of the host type.
+pub(crate) fn host_icon(chosen: Option<&str>, kind: HostIconKind) -> Icon {
+    Icon::new(super::host_icon_select::chosen_icon(chosen).unwrap_or(host_icon_name(kind)))
 }
 
 #[cfg(test)]

@@ -276,6 +276,7 @@ impl AcceptanceHostManagementRepository {
 
 fn fixture_managed_host(profile: &HostConnectionProfile) -> ManagedHost {
     ManagedHost {
+        icon: None,
         id: profile.host_id.clone(),
         group_id: None,
         name: "Task-private OpenSSH acceptance".to_owned(),

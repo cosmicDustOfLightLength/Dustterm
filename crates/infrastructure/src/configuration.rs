@@ -1209,6 +1209,7 @@ struct ProfileTomlWrite {
 impl ProfileTomlWrite {
     fn into_profile(self) -> TerminalProfile {
         TerminalProfile {
+            icon: None,
             id: self.id,
             name: self.name,
             shell: self.shell,
@@ -1227,6 +1228,7 @@ impl ProfileTomlWrite {
 impl ProfileTomlDocument {
     fn into_profile(self) -> TerminalProfile {
         TerminalProfile {
+            icon: None,
             id: self.id,
             name: self.name,
             shell: self.shell,

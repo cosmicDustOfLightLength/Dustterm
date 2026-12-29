@@ -1472,6 +1472,7 @@ fn format_environment(environment: &BTreeMap<String, String>) -> String {
 
 fn profile_to_draft(profile: TerminalProfile) -> ProfileDraft {
     ProfileDraft {
+        icon: None,
         id: Some(profile.id),
         name: profile.name,
         shell: profile.shell,

@@ -392,7 +392,12 @@ impl WorkspaceTabs {
         let tab_kind = tab.kind.clone();
         let tab_icon = match tab_kind {
             WorkspaceTabKind::Preferences => Some(AssetIconName::Settings),
-            _ => tab.icon,
+            _ => tab
+                .host
+                .as_deref()
+                .zip(self.host_navigation.as_ref())
+                .and_then(|(host, navigation)| navigation.read(cx).chosen_icon(host))
+                .or(tab.icon),
         };
         let view = cx.entity().clone();
         let drag_validity_view = view.clone();

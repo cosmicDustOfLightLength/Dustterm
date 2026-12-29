@@ -43,7 +43,7 @@ use crate::features::workspace_controller::WorkspaceSplitTargetOption;
 use crate::theme::{ThemeTokens, UiMetrics};
 
 use super::host_reachability::HostReachabilityState;
-use super::serial_lamps::{SerialLamps, render_lamps};
+use super::serial_lamps::{DataRates, SerialLamps, render_lamps};
 use super::serial_port_group::{
     SERIAL_GROUP_COLLAPSED, SERIAL_GROUP_ID, SerialPortGroup, serial_port_menu,
 };
@@ -345,6 +345,7 @@ pub struct HostNavigation {
     pub(super) reachability: HostReachabilityState,
     pub(super) serial_ports: SerialPortGroup,
     pub(super) serial_lamps: SerialLamps,
+    pub(super) data_rates: DataRates,
     collapsed_groups: HashSet<String>,
     search_collapsed_groups: HashSet<String>,
     group_state_initialized: bool,
@@ -428,6 +429,7 @@ impl HostNavigation {
             reachability: HostReachabilityState::default(),
             serial_ports: SerialPortGroup::default(),
             serial_lamps: SerialLamps::default(),
+            data_rates: DataRates::default(),
             collapsed_groups: HashSet::new(),
             search_collapsed_groups: HashSet::new(),
             group_state_initialized: false,
@@ -692,6 +694,20 @@ impl HostNavigation {
             .map(|host| host.name.clone())
             .or_else(|| serial_port_name(host_id))
             .map(Into::into)
+    }
+
+    /// The icon chosen for a saved host, by the identifier of a remote or of a local host.
+    pub(crate) fn chosen_icon(&self, host: &str) -> Option<gpui_kit::assets::IconName> {
+        let remote = self.rows.iter().find(|row| row.id.as_str() == host);
+        let name = match remote {
+            Some(row) => row.icon.as_deref(),
+            None => self
+                .profile_rows
+                .iter()
+                .find(|row| row.profile.id == host)
+                .and_then(|row| row.profile.icon.as_deref()),
+        };
+        super::host_icon_select::chosen_icon(name)
     }
 
     pub fn display_names(&self) -> HashMap<HostId, gpui_kit::SharedString> {
@@ -3076,6 +3092,7 @@ fn local_profile_row(
         .clone();
     let name = row.profile.name.clone();
     let accessible_name = name.clone();
+    let chosen_icon = row.profile.icon.clone();
     let shell = row.profile.shell.clone();
     let group_id = row.profile.sidebar_group_id.clone();
     let entity = cx.entity().clone();
@@ -3100,7 +3117,7 @@ fn local_profile_row(
         .track_focus(&focus_handle)
         .child(
             host_row_icon_container(selected, true, theme, metrics)
-                .child(host_icon(HostIconKind::Local).size(theme.metrics.icon_size)),
+                .child(host_icon(chosen_icon.as_deref(), HostIconKind::Local).size(theme.metrics.icon_size)),
         )
         .child(
             div()
@@ -3248,7 +3265,7 @@ fn local_profile_row(
                 });
                 app.new(|_| HostDragPreview {
                     title: preview_title.clone(),
-                    icon: host_icon(HostIconKind::Local),
+                    icon: host_icon(chosen_icon.as_deref(), HostIconKind::Local),
                     cursor_offset,
                 })
             })
@@ -3570,6 +3587,7 @@ fn host_row(
         .read(cx)
         .clone();
     let protocol = host.protocol;
+    let chosen_icon = host.icon.clone();
     let menu_actions = host_context_menu_actions(&host);
     let can_copy_network_address =
         protocol != RemoteProtocol::Serial && !host.endpoint.host.trim().is_empty();
@@ -3579,8 +3597,9 @@ fn host_row(
         .filter(|_| protocol == RemoteProtocol::Serial)
         .map(|serial| {
             let device = serial.device.to_str().unwrap_or_default();
-            navigation.serial_lamps.of(device)
+            (navigation.serial_lamps.of(device), navigation.data_rates.of(device))
         });
+    let shows_rate = lamps.is_some_and(|(_, rate)| rate.is_some());
     // The icon of a serial device tells whether it is in the system, the dot whether it is open.
     let serial_icon_color = (protocol == RemoteProtocol::Serial).then(|| {
         if navigation.serial_ports.is_connected(&host) {
@@ -3668,7 +3687,10 @@ fn host_row(
         host_row_icon_container(selected, true, theme, metrics)
             .when_some(serial_icon_color, |icon, color| icon.text_color(color))
             .relative()
-            .child(host_icon(HostIconKind::Remote(protocol)).size(theme.metrics.icon_size))
+            .child(
+                host_icon(chosen_icon.as_deref(), HostIconKind::Remote(protocol))
+                    .size(theme.metrics.icon_size),
+            )
             .child(host_dot(dot_color, selected, theme)),
     )
     .child(
@@ -3690,11 +3712,16 @@ fn host_row(
                         div()
                             .min_w(px(0.))
                             .truncate()
+                            .when(shows_rate, |mut name| {
+                                // A long name gives way to the numbers, but only down to "COM16".
+                                name.style().flex_shrink = Some(1_000.);
+                                name.min_w(px(46.))
+                            })
                             .text_size(px(13.))
                             .font_weight(gpui_kit::FontWeight::MEDIUM)
                             .child(name.clone()),
                     )
-                    .children(lamps.map(|lamps| render_lamps(lamps, theme))),
+                    .children(lamps.map(|(lamps, rate)| render_lamps(lamps, rate, theme))),
             )
             .child(
                 div()
@@ -3706,16 +3733,19 @@ fn host_row(
                     .child(endpoint),
             ),
     )
-    .child(
-        div()
-            .w_4()
-            .flex_shrink_0()
-            .flex()
-            .justify_center()
-            .when(pending, |slot| {
-                slot.child(Spinner::new().small().color(theme.muted))
-            }),
-    )
+    // An open port needs no spinner; its data rate takes that place.
+    .when(!shows_rate, |row| {
+        row.child(
+            div()
+                .w_4()
+                .flex_shrink_0()
+                .flex()
+                .justify_center()
+                .when(pending, |slot| {
+                    slot.child(Spinner::new().small().color(theme.muted))
+                }),
+        )
+    })
     .accessibility_label({
         let label = if menu_actions.show_primary {
             crate::locale::text(format!(
@@ -3897,7 +3927,7 @@ fn host_row(
                 });
                 app.new(|_| HostDragPreview {
                     title: preview_title.clone(),
-                    icon: host_icon(HostIconKind::Remote(protocol)),
+                    icon: host_icon(chosen_icon.as_deref(), HostIconKind::Remote(protocol)),
                     cursor_offset,
                 })
             })

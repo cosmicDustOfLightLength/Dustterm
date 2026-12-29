@@ -40,6 +40,10 @@ impl SerialPortGroup {
         self.settings.lamp_blink.into()
     }
 
+    pub(super) fn shows_data_rate(&self) -> bool {
+        self.settings.show_data_rate
+    }
+
     pub(super) fn visible(&self) -> bool {
         self.settings.show_group
     }

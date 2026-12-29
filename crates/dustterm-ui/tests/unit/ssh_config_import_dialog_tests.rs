@@ -474,6 +474,7 @@ impl SshConfigImportService for ControlledImportService {
             entries
                 .into_iter()
                 .map(|item| ManagedHost {
+                    icon: None,
                     id: HostId::new(),
                     group_id: group_id.clone(),
                     name: item.name,

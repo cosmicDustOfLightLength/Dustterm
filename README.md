@@ -4,7 +4,8 @@
   <p><strong>Native Rust + GPUI desktop terminal & remote workbench — multi-protocol sessions in one app.</strong></p>
   <p>
     <a href="#quick-start">Quick start</a> ·
-    <a href="#architecture">Architecture</a>
+    <a href="#architecture">Architecture</a> ·
+    <a href="RELEASE_NOTES.md">Release notes</a>
   </p>
 </div>
 
@@ -84,6 +85,8 @@ This protects a stolen disk or a copied folder. It does not protect against a pr
 
 ## Updates
 
+What changed in each version is in the [release notes](RELEASE_NOTES.md).
+
 An installed or portable Dustterm asks GitHub once a day whether there is a newer [release](https://github.com/cosmicDustOfLightLength/Dustterm/releases). A button with the new version then appears in the title bar. Nothing is downloaded or installed without your click, and **Settings → About → Updates** turns the daily question off. GitHub sees your IP address; nothing else is sent.
 
 Before installing, Dustterm checks the SHA-256 sum of the file and the Ed25519 signature of the list of sums. Someone who takes over the releases, but does not have the signing key, cannot push a changed program to you. Programs built from source only show that a new version exists.
@@ -130,6 +133,8 @@ GitHub builds both, see [release.yml](.github/workflows/release.yml):
 
 - **Actions > Release > Run workflow** makes a trial build; the files are attached to the run.
 - **Pushing a tag** such as `v0.1.0`, equal to the version in `Cargo.toml`, publishes a release with the `.msi`, the portable `.zip` and their SHA-256 sums.
+
+Before a release, describe it in [RELEASE_NOTES.md](RELEASE_NOTES.md) under a heading such as `## 0.1.2`; GitHub and the update page of the program show that part. Without it they show the list of commits.
 
 Raise the version in `Cargo.toml` for every release: running programs compare version numbers and do not notice a release published again under the same number.
 

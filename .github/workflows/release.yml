@@ -83,6 +83,15 @@ jobs:
       # Dustterm shows this text next to the new version.
       - name: List the changes
         run: |
+          # The part of the release notes under the heading of this version.
+          version="${GITHUB_REF_NAME#v}"
+          awk -v version="$version" '
+            /^## / { inside = ($2 == version); next }
+            inside
+          ' RELEASE_NOTES.md | sed -e '/./,$!d' > changes.md
+          if [ -s changes.md ]; then
+            exit 0
+          fi
           previous=$(git describe --tags --abbrev=0 --match 'v*' "$GITHUB_REF_NAME^" 2>/dev/null || true)
           if [ -n "$previous" ]; then
             git log --no-merges --max-count=50 --format='- %s' "$previous..$GITHUB_REF_NAME" > changes.md

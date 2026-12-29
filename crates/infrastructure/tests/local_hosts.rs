@@ -44,6 +44,7 @@ fn fixture() -> (TempDir, HostManagementService, HostManagementService) {
 
 fn draft(id: &str, group_id: Option<&str>) -> LocalHostDraft {
     LocalHostDraft {
+        icon: None,
         id: Some(HostId::parse(id).unwrap()),
         group_id: group_id.map(str::to_owned),
         name: "Local test".to_owned(),
@@ -69,6 +70,7 @@ fn saved(outcome: RecoverableLocalHostSaveOutcome) -> ManagedLocalHost {
 async fn local_host_environment_is_encrypted_and_saved_with_revision() {
     let (root, service, without_resolver) = fixture();
     let mut input = draft("local-encrypted", None);
+    input.icon = Some("house".to_owned());
     input
         .env
         .insert("PASSWORD".into(), "secret-local-value".into());
@@ -81,6 +83,8 @@ async fn local_host_environment_is_encrypted_and_saved_with_revision() {
             .unwrap(),
     );
     assert!(host.environment_ref.is_some());
+    let loaded = service.load_local_host(&host.id).await.unwrap().unwrap();
+    assert_eq!(loaded.icon.as_deref(), Some("house"));
     let raw =
         fs::read_to_string(root.path().join("hosts/local-encrypted.toml")).unwrap();
     assert!(!raw.contains("secret-local-value"));

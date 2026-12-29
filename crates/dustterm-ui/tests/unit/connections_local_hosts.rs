@@ -51,6 +51,7 @@ use super::super::panel::ConnectionsPanel;
 #[test]
 fn local_host_projection_keeps_host_identity_and_explicit_environment() {
     let host = ManagedLocalHost {
+        icon: None,
         id: HostId::parse("local-host").unwrap(),
         group_id: Some("team".to_owned()),
         name: "PowerShell".to_owned(),
@@ -276,6 +277,7 @@ fn explicit_zero_argument_shell_choice_rejects_a_late_default_target_projection(
 
 fn baseline(name: &str, shell: &str, cwd: &str, args: &str, env: &str) -> LocalHostInputBaseline {
     LocalHostInputBaseline {
+        icon: None,
         name: name.to_owned(),
         shell: shell.to_owned(),
         cwd: cwd.to_owned(),
@@ -438,6 +440,7 @@ fn renaming_local_editor_preserves_typed_arguments_and_environment(app: &mut Tes
             panel.update(app, |panel, cx| {
                 let env = BTreeMap::from([("TOKEN".to_owned(), "first\nEXTRA=second".to_owned())]);
                 let draft = ProfileDraft {
+                    icon: None,
                     id: Some("local-roundtrip".to_owned()),
                     name: "original".to_owned(),
                     shell: "pwsh.exe".to_owned(),
@@ -824,6 +827,7 @@ impl DefaultLocalShellProvider for NoLocalShell {
 fn delayed_local_host_repository() -> Arc<DelayedLocalHosts> {
     Arc::new(DelayedLocalHosts {
         host: Mutex::new(Some(ManagedLocalHost {
+            icon: None,
             id: HostId::parse("local-delete-test").unwrap(),
             group_id: None,
             name: "Original".into(),

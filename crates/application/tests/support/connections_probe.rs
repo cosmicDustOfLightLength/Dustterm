@@ -5,6 +5,7 @@ use std::path::PathBuf;
 
 fn ssh_draft(mode: HostAuthenticationMode) -> HostDraft {
     HostDraft {
+        icon: None,
         id: None,
         group_id: None,
         name: "probe test".to_owned(),

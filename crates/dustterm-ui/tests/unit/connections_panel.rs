@@ -150,6 +150,7 @@ fn confirmation_layer_plan_matches_panel_and_overlay_order() {
 
 fn managed_host_snapshot(id: HostId, name: &str, revision: &str) -> ManagedHost {
     ManagedHost {
+        icon: None,
         id,
         group_id: None,
         name: name.to_owned(),
@@ -750,6 +751,7 @@ fn saved_selection_event_preserves_host_and_profile_identity() {
 
 fn deletion_test_host(name: &str) -> ManagedHost {
     ManagedHost {
+        icon: None,
         id: HostId::new(),
         group_id: None,
         name: name.to_owned(),
@@ -1284,6 +1286,7 @@ fn pending_delete_lookup_waits_for_queued_reload_and_guards_mutations(app: &mut 
             panel.local_hosts.pending_delete =
                 Some(dustterm_application::preferences::VersionedProfile {
                     profile: dustterm_domain::preferences::TerminalProfile {
+                        icon: None,
                         id: "local-busy".into(),
                         name: "Local busy".into(),
                         shell: "pwsh".into(),

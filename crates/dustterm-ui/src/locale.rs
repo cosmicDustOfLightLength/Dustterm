@@ -46,6 +46,14 @@ pub fn static_text(en_us: &'static str) -> &'static str {
     }
 }
 
+/// The English source of a text that may be shown in the current language already.
+pub fn english(shown: &str) -> String {
+    match current_language() {
+        UiLanguage::EnUs => shown.to_owned(),
+        UiLanguage::PlPl => pl::english(shown).unwrap_or_else(|| shown.to_owned()),
+    }
+}
+
 /// Whether `shown` is one of these fixed texts, in English or as shown in the current language.
 pub fn is_text(shown: &str, en_us: &[&'static str]) -> bool {
     en_us
@@ -72,6 +80,12 @@ pub fn language_from_locale(locale: &str) -> UiLanguage {
 /// Polish text for an English source text, for screens shown before the UI language is set.
 pub fn polish(en_us: &str) -> String {
     pl::translate(en_us.to_owned().into()).to_string()
+}
+
+/// English source of a Polish text, whatever the current language is.
+#[cfg(test)]
+pub fn source_of_polish(shown: &str) -> Option<String> {
+    pl::english(shown)
 }
 
 /// Resolves the setting and the system language to English or Polish.

@@ -92,6 +92,8 @@ impl HostSftpOptions {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ManagedHost {
+    /// Name of a Lucide icon chosen by the user, such as `router`.
+    pub icon: Option<String>,
     pub id: HostId,
     pub group_id: Option<String>,
     pub name: String,
@@ -114,6 +116,8 @@ pub struct ManagedHost {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ManagedLocalHost {
+    /// Name of a Lucide icon chosen by the user, such as `router`.
+    pub icon: Option<String>,
     pub id: HostId,
     pub group_id: Option<String>,
     pub name: String,
@@ -136,6 +140,8 @@ pub struct HostCatalog {
 
 #[derive(Clone, Eq, PartialEq)]
 pub struct LocalHostDraft {
+    /// Name of a Lucide icon chosen by the user, such as `router`.
+    pub icon: Option<String>,
     pub id: Option<HostId>,
     pub group_id: Option<String>,
     pub name: String,
@@ -150,6 +156,7 @@ impl std::fmt::Debug for LocalHostDraft {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         formatter
             .debug_struct("LocalHostDraft")
+            .field("icon", &self.icon)
             .field("id", &self.id)
             .field("group_id", &self.group_id)
             .field("name", &self.name)
@@ -244,6 +251,8 @@ pub enum RecoverableLocalHostSaveOutcome {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct HostDraft {
+    /// Name of a Lucide icon chosen by the user, such as `router`.
+    pub icon: Option<String>,
     pub id: Option<HostId>,
     pub group_id: Option<String>,
     pub name: String,
@@ -777,6 +786,7 @@ impl HostManagementService {
             .await?
             .ok_or_else(|| AppError::not_found("The host to copy does not exist"))?;
         Ok(HostDraft {
+            icon: source.icon,
             id: None,
             group_id: source.group_id,
             name,
@@ -1564,6 +1574,9 @@ fn validate_host_draft(draft: &HostDraft) -> AppResult<()> {
     {
         return Err(AppError::invalid("The SFTP start directory or host concurrency is invalid"));
     }
+    if draft.icon.as_deref().is_some_and(|icon| !valid_icon_name(icon)) {
+        return Err(AppError::invalid("The host icon is invalid"));
+    }
     if draft
         .tags
         .iter()
@@ -1581,6 +1594,14 @@ fn validate_host_draft(draft: &HostDraft) -> AppResult<()> {
         ));
     }
     Ok(())
+}
+
+/// Lucide names have lowercase letters, digits and dashes only.
+fn valid_icon_name(name: &str) -> bool {
+    (1..=64).contains(&name.len())
+        && name
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
 }
 
 pub(super) fn valid_remote_start_directory(path: &str) -> bool {

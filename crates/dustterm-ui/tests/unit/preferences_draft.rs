@@ -598,6 +598,7 @@ fn missing_default_keybindings_keep_existing_and_unknown_rows() {
 #[test]
 fn profile_validation_checks_launch_fields_without_reparsing_arguments() {
     let mut profile = ProfileDraft {
+        icon: None,
         id: None,
         name: "Development Shell".to_string(),
         shell: "pwsh".to_string(),

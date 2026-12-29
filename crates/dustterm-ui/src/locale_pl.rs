@@ -114,6 +114,33 @@ fn translate_formatted(english: &str) -> Option<String> {
     Some(result)
 }
 
+/// Finds the English source of a shown Polish text; `None` when it is not in the table.
+pub(super) fn english(polish: &str) -> Option<String> {
+    let table = table();
+    // Several sources may share one translation; always pick the same one.
+    let exact = table
+        .exact
+        .iter()
+        .filter(|(_, shown)| **shown == polish)
+        .map(|(english, _)| *english)
+        .min();
+    if let Some(english) = exact {
+        return Some(english.to_owned());
+    }
+    let (pattern, values) = table
+        .patterns
+        .iter()
+        .filter(|pattern| pattern.target.len() == pattern.source.len())
+        .filter_map(|pattern| Some((pattern, capture(&pattern.target, polish)?)))
+        .max_by_key(|(pattern, _)| pattern.target.iter().map(|part| part.len()).sum::<usize>())?;
+    let mut result = String::from(pattern.source[0]);
+    for (value, literal) in values.iter().zip(&pattern.source[1..]) {
+        result.push_str(value);
+        result.push_str(literal);
+    }
+    Some(result)
+}
+
 fn translate_word(english: &str) -> String {
     match table().exact.get(english) {
         Some(polish) if !polish.is_empty() => (*polish).to_owned(),
@@ -250,6 +277,16 @@ mod tests {
             pl("Group: Settings, 3 items, expanded. Press Enter or Space to collapse."),
             "Grupa: Settings, elementy: 3, rozwinięta. Naciśnij Enter lub spację, aby zwinąć."
         );
+    }
+
+    #[test]
+    fn the_source_of_a_shown_text_is_found() {
+        for source in ["Resolving the credential failed", "Deleted 2/5 items."] {
+            let shown = pl(source);
+            assert_ne!(shown, source);
+            assert_eq!(english(&shown).as_deref(), Some(source));
+        }
+        assert_eq!(english("Zupełnie nieznane zdanie"), None);
     }
 
     #[test]

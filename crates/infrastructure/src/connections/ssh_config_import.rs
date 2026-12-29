@@ -290,6 +290,7 @@ fn entry_to_draft(
 ) -> HostDraft {
     let (authentication, authentication_mode) = authentication_for_path(entry.identity_file);
     HostDraft {
+        icon: None,
         id: Some(id),
         group_id,
         name: entry.name,

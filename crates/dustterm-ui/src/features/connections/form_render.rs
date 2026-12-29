@@ -26,6 +26,7 @@ use dustterm_domain::connections::{RemoteProtocol, SshHostKeyPolicy};
 use crate::theme::ThemeTokens;
 use gpui_kit::base::{FocusTrapElement as _, Selectable, TestTextExt as _};
 
+use super::host_icon_select::HostIconSelect;
 use super::{
     form::{HostEditor, HostEditorField, HostEditorSection, PrivateKeyInputMode},
     form_layout::{
@@ -505,6 +506,7 @@ fn render_local_host_editor(
                 &field_scope,
                 cx,
             ))
+            .child(icon_field(&editor.icon_select, disabled, theme, &field_scope))
             .child(field(
                 "Profile",
                 local_profile_picker(panel, disabled, theme, cx),
@@ -1200,6 +1202,27 @@ fn group_field(
     )
 }
 
+fn icon_field(
+    select: &gpui_kit::Entity<HostIconSelect>,
+    disabled: bool,
+    theme: ThemeTokens,
+    scope: &EditorFieldScope,
+) -> impl IntoElement {
+    let label = crate::locale::text("Icon");
+    field(
+        label.clone(),
+        Select::new(select)
+            .w_full()
+            .h(theme.metrics.control_height)
+            .disabled(disabled)
+            .accessibility_label(label)
+            .search_placeholder(crate::locale::text("Search, for example router, ssh or phone"))
+            .placeholder(crate::locale::text("Default for the connection type")),
+        theme,
+        scope,
+    )
+}
+
 fn path_field(
     label: impl Into<gpui_kit::SharedString>,
     input: Input,
@@ -1637,6 +1660,7 @@ fn render_properties(
             HostEditorField::Group,
             theme,
         ))
+        .child(icon_field(&editor.icon_select, disabled, theme, &field_scope))
         .child(render_endpoint(editor, disabled, theme));
     match editor.protocol {
         RemoteProtocol::Ssh | RemoteProtocol::Sftp => {

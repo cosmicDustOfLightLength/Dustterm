@@ -2,10 +2,19 @@
 
 use std::time::{Duration, Instant};
 
-use dustterm_domain::identity::{PaneId, SessionId};
-use gpui_kit::{Context, Entity, Subscription, Task, Window, prelude::*};
+use dustterm_domain::{
+    identity::{PaneId, SessionId},
+    sessions::SessionOwner,
+};
+use dustterm_terminal::input::{KeyPhase, TerminalKey, TerminalKeyEvent};
+use gpui_kit::{
+    ClipboardItem, Context, Entity, KeyDownEvent, Subscription, Task, Window, prelude::*,
+};
 
-use super::RootView;
+use super::{
+    RootView, UiSessionBinding,
+    terminal_keyboard::{TerminalClipboardAction, terminal_clipboard_shortcut},
+};
 use crate::features::terminal_filter::{TerminalFilter, TerminalFilterEvent};
 
 const PAUSE: Duration = Duration::from_millis(100);
@@ -37,10 +46,17 @@ impl RootView {
         let subscription = cx.subscribe_in(
             &view,
             window,
-            move |root, _, event: &TerminalFilterEvent, window, cx| match event {
+            move |root, filter, event: &TerminalFilterEvent, window, cx| match event {
                 TerminalFilterEvent::Close => root.close_terminal_filter(&event_pane, window, cx),
                 TerminalFilterEvent::FocusTerminal => {
                     root.focus_filtered_terminal(&event_pane, window, cx);
+                }
+                TerminalFilterEvent::Selected => {
+                    let wanted = super::preferences::interaction_policy(root)
+                        .is_some_and(|policy| policy.copy_on_selection());
+                    if wanted && let Some(text) = filter.read(cx).selected_text() {
+                        cx.write_to_clipboard(ClipboardItem::new_string(text));
+                    }
                 }
             },
         );
@@ -91,6 +107,53 @@ impl RootView {
         );
         self.refresh_workspace_views(cx);
         cx.notify();
+    }
+
+    /// The filtered lines cover the terminal, so copying takes the text selected in them.
+    pub(super) fn handle_filter_copy_key(
+        &mut self,
+        binding: &UiSessionBinding,
+        event: &KeyDownEvent,
+        key: Option<TerminalKeyEvent>,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let SessionOwner::Ui { pane_id, .. } = &binding.owner else {
+            return false;
+        };
+        let covered = self
+            .terminal_snapshot_for_binding(binding)
+            .is_some_and(|snapshot| !snapshot.modes.alternate_screen);
+        let Some(filter) = self
+            .terminal_filters
+            .get(pane_id)
+            .map(|filter| filter.view.clone())
+            .filter(|filter| covered && filter.read(cx).is_active())
+        else {
+            return false;
+        };
+        let Some(key) = key else {
+            return false;
+        };
+        let selected = filter.read(cx).selected_text();
+        if key.key == TerminalKey::Escape && key.phase == KeyPhase::Press {
+            return filter.update(cx, |filter, cx| filter.clear_selection(cx));
+        }
+        if terminal_clipboard_shortcut(key.key, event, selected.is_some(), false)
+            != Some(TerminalClipboardAction::CopySelection)
+        {
+            return false;
+        }
+        match selected {
+            Some(text) => cx.write_to_clipboard(ClipboardItem::new_string(text)),
+            None => {
+                self.status =
+                    Some(crate::locale::text("There is no terminal selection to copy."));
+                cx.notify();
+            }
+        }
+        self.keybinding_runtime
+            .remember_terminal_shortcut_key(&event.keystroke);
+        true
     }
 
     fn close_terminal_filter(

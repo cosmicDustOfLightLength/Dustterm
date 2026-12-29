@@ -32,6 +32,7 @@ use super::{
 
 fn saved_sftp() -> ManagedHost {
     ManagedHost {
+        icon: None,
         id: HostId::new(),
         group_id: None,
         name: "SFTP fixture".into(),

@@ -140,6 +140,9 @@ pub struct VersionedProfile {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ProfileDraft {
+    /// Icon chosen for a local host; other profiles have none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon: Option<String>,
     pub id: Option<String>,
     pub name: String,
     pub shell: String,

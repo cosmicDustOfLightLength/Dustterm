@@ -1,0 +1,59 @@
+# Release notes
+
+The newest version is at the top. Dustterm also shows the notes of a new version in **Settings → About → Updates**.
+
+## 0.1.2
+
+### Added
+
+- **Your own icon for a host.** Pick it while editing a host; the list has about 1800 icons and a search field that understands English and Polish words. The icon is saved with the host and shown in the host list and on the tab.
+- **Selecting and copying in the serial line filter.** Select filtered lines with the mouse (double click takes a word, triple click a line) and copy them with `Ctrl+Shift+C`, `Ctrl+C` or the right-click menu. While something is selected, new lines wait below.
+- **Data rate next to the RX and TX lamps.** Shows how fast data passes through an open serial port. Off by default: **Settings → Serial ports → Show the data rate**. Make the host list wider if the numbers do not fit.
+- These release notes.
+
+### Changed
+
+- **Messages in the lower right corner have a colour and an icon:** red for errors, yellow for warnings, green for finished actions and blue for information.
+- **The filter field changes its colour while the filter works,** and turns yellow when no line has the phrase.
+
+### Fixed
+
+- Missing Polish translations of messages about connections, passwords, keys and serial ports.
+
+## 0.1.1
+
+### Added
+
+- Tabs show the icon of their connection before the name.
+
+## 0.1.0
+
+The first version of Dustterm, based on [Kerminal](https://github.com/kongweiguang/Kerminal) 0.4.27.
+
+### Added
+
+- Polish interface next to the English one.
+- Connected serial ports as a group in the host list, with a remembered speed for every port, speed changes in an open session and automatic reconnecting.
+- RX and TX lamps of serial ports, with an adjustable blink time.
+- A line filter for serial ports that shows only the lines with a phrase.
+- The icon of a serial port tells whether the device is connected.
+- Updates from GitHub releases, installed only when their signature is right.
+- Optional security key (FIDO2, for example a YubiKey) for saved passwords on Windows.
+- Windows installer and portable version.
+
+### Changed
+
+- New name, icon and data folder.
+- The server key is checked before a password is sent.
+- `Ctrl+Shift+X` clears the terminal with its history; menus show the shortcut.
+- A serial port can be open in one pane only, so its pane cannot be split.
+
+### Fixed
+
+- Serial logs that end lines with a line feed only no longer look like stairs.
+- Closing a serial connection while data keeps coming.
+
+### Removed
+
+- Weak SSH methods; the README has the list.
+- AI agents, MCP, plugins, settings sync, RDP, ZMODEM, jump hosts and proxies.

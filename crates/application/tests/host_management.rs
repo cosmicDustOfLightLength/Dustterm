@@ -312,6 +312,7 @@ impl CredentialVaultRepository for MemoryVault {
 fn password_host() -> ManagedHost {
     let id = HostId::new();
     ManagedHost {
+        icon: None,
         id: id.clone(),
         group_id: None,
         name: "test host".to_owned(),
@@ -375,6 +376,7 @@ fn old_key_reference(host_id: &HostId, material: CredentialMaterial) -> Credenti
 
 fn host_from_draft(draft: HostDraft, id: HostId, revision: ConfigRevision) -> ManagedHost {
     ManagedHost {
+        icon: None,
         id,
         group_id: draft.group_id,
         name: draft.name,
@@ -398,6 +400,7 @@ fn host_from_draft(draft: HostDraft, id: HostId, revision: ConfigRevision) -> Ma
 
 fn draft_for(host: &ManagedHost, name: &str) -> HostDraft {
     HostDraft {
+        icon: None,
         id: Some(host.id.clone()),
         group_id: host.group_id.clone(),
         name: name.to_owned(),

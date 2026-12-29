@@ -89,6 +89,7 @@ impl PreferencesPanel {
         self.selected_profile_id = None;
         self.reset_profile_form(
             ProfileDraft {
+                icon: None,
                 id: Some(uuid::Uuid::new_v4().to_string()),
                 name: String::new(),
                 shell: String::new(),
@@ -423,6 +424,7 @@ impl PreferencesPanel {
             ),
             None => (
                 ProfileDraft {
+                    icon: None,
                     id: value.id.clone(),
                     name: String::new(),
                     shell: String::new(),

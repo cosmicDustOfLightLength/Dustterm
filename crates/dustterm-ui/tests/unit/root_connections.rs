@@ -333,6 +333,7 @@ impl HostManagementRepository for PickerDirectory {
 
 fn picker_host(protocol: RemoteProtocol) -> ManagedHost {
     ManagedHost {
+        icon: None,
         id: HostId::new(),
         group_id: None,
         name: format!("{protocol:?} fixture"),

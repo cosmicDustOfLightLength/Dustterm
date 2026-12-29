@@ -233,6 +233,7 @@ impl DefaultLocalShellProvider for NoPlatformShellFallback {
 
 fn default_profile() -> TerminalProfile {
     TerminalProfile {
+        icon: None,
         id: "fixture-default".into(),
         name: "Default terminal".into(),
         shell: "C:\\fixture\\pwsh.exe".into(),
@@ -612,6 +613,7 @@ fn reverted_authentication_and_group_close_without_discard(app: &mut TestAppCont
 
 fn existing_host() -> ManagedHost {
     ManagedHost {
+        icon: None,
         id: HostId::new(),
         group_id: None,
         name: "Test text 6".into(),

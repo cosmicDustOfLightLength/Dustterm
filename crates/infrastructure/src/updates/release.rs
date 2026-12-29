@@ -75,8 +75,11 @@ pub(super) fn public_key(pem: &str) -> Option<[u8; 32]> {
     bytes.strip_prefix(&ED25519_HEADER)?.try_into().ok()
 }
 
-/// The description from the answer of the GitHub API.
+/// The description from the answer of the GitHub API, without its Markdown marks, because the
+/// program shows plain text.
 pub(super) fn notes(answer: &[u8]) -> Option<String> {
     let answer: serde_json::Value = serde_json::from_slice(answer).ok()?;
-    Some(answer.get("body")?.as_str()?.replace('\r', ""))
+    let text = answer.get("body")?.as_str()?.replace(['\r', '`'], "").replace("**", "");
+    let lines = text.lines().map(|line| line.trim_start_matches('#').trim_start());
+    Some(lines.collect::<Vec<_>>().join("\n"))
 }

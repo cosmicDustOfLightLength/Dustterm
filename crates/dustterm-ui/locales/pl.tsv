@@ -171,6 +171,7 @@ Allow read-only remote probes	Zezwalaj na zdalne sprawdzanie bez zapisu
 Also delete 1 host in this group	Usuń także 1 host z tej grupy
 Also delete {affected} hosts in this group	Usuń także hosty z tej grupy ({})
 Amber	Bursztynowy
+An SSH known_hosts revocation entry is invalid	Wpis unieważnienia w known_hosts jest nieprawidłowy
 An empty pane could not be removed from runtime state.	Pustego panelu nie udało się usunąć ze stanu programu.
 An empty pane is still owned by an asynchronous resource operation; close was not committed.	Pusty panel jest nadal zajęty przez operację w tle; zamknięcia nie zatwierdzono.
 An empty tab group has no position that can be saved	Pusta grupa kart nie ma położenia, które można zapisać
@@ -347,7 +348,10 @@ Checking containers	Sprawdzanie kontenerów
 Checking for transfer conflicts was cancelled	Sprawdzanie konfliktów przesyłania anulowano
 Checking resume checkpoint	Sprawdzanie punktu wznowienia
 Checking that the snippet still exists…	Sprawdzanie, czy snippet nadal istnieje…
+Checking the credential state failed	Nie udało się sprawdzić stanu danych logowania
 Checking the delete target…	Sprawdzanie elementu do usunięcia…
+Checking the host configuration failed	Nie udało się sprawdzić konfiguracji hosta
+Checking the host file failed	Nie udało się sprawdzić pliku hosta
 Checking the import batch status…	Sprawdzanie stanu importu…
 Checking the selected terminals…	Sprawdzanie wybranych terminali…
 Checking the snippet copy result was cancelled	Anulowano sprawdzanie wyniku kopiowania snippetu
@@ -474,6 +478,7 @@ Close {title}	Zamknij {}
 Closing	Zamykanie
 Closing a terminal resource detached from its workspace layout.	Zamykanie zasobu terminala odłączonego od układu obszaru roboczego.
 Closing the file workspace was cancelled or did not complete. Its contents were kept.	Zamykanie obszaru plików anulowano lub się nie zakończyło. Jego zawartość zachowano.
+Closing the serial write direction failed	Nie udało się zamknąć wysyłania do portu szeregowego
 Closing this pane…	Zamykanie tego panelu…
 Closing will not retry the save. Refresh the host list and verify configuration and credentials before retrying.	Zamknięcie nie ponowi zapisu. Odśwież listę hostów i sprawdź konfigurację oraz dane logowania przed ponowieniem.
 Closing window	Zamykanie okna
@@ -747,6 +752,8 @@ Could not initialize the workbench log	Nie udało się przygotować dziennika pr
 Could not list the serial devices	Nie udało się wyświetlić urządzeń szeregowych
 Could not load the host list	Nie udało się wczytać listy hostów
 Could not load tmux sessions.	Nie udało się wczytać sesji tmux.
+Could not lock the host configuration directory	Nie udało się zablokować folderu konfiguracji hostów
+Could not lock the host credential directory	Nie udało się zablokować folderu danych logowania
 Could not move snippets: {error}	Nie udało się przenieść snippetów: {}
 Could not open file	Nie udało się otworzyć pliku
 Could not open the Dustterm Workbench window.	Nie udało się otworzyć okna Dustterm.
@@ -796,6 +803,7 @@ Create tmux session	Utwórz sesję tmux
 Create work session	Utwórz sesję work
 Created	Utworzony
 Creating split terminal…	Tworzenie podzielonego terminala…
+Creating the local terminal was cancelled	Anulowano otwieranie terminala lokalnego
 Creating the new window failed; try again.	Nie udało się utworzyć nowego okna; spróbuj ponownie.
 Creating the terminal session was cancelled	Tworzenie sesji terminala anulowano
 Creating the vault key file failed	Nie udało się utworzyć pliku klucza magazynu
@@ -851,10 +859,13 @@ Database containers	Kontenery baz danych
 Database ports	Porty baz danych
 Database processes	Procesy baz danych
 Dead	Martwy
+Decrypting credentials is unavailable	Odszyfrowanie danych logowania jest niedostępne
+Decrypting the local host environment is unavailable	Odszyfrowanie zmiennych środowiskowych hosta lokalnego jest niedostępne
 Default	Domyślne
 Default action	Akcja domyślna
 Default action · {action_label}	Domyślna akcja · {}
 Default conflict policy (new transfers)	Domyślna reakcja na konflikt (nowe przesyłania)
+Default for the connection type	Domyślna dla typu połączenia
 Default profile updated.	Zmieniono profil domyślny.
 Default shell	Powłoka domyślna
 Default spacing.	Domyślne odstępy.
@@ -907,6 +918,7 @@ Deleting host configuration…	Usuwanie konfiguracji hosta…
 Deleting local host…	Usuwanie hosta lokalnego…
 Deleting profile…	Usuwanie profilu…
 Deleting record…	Usuwanie wpisu…
+Deleting the credential failed	Nie udało się usunąć danych logowania
 Deleting workflow with its current revision…	Usuwanie scenariusza w obecnej wersji…
 Deleting {name} removes the container. Data that is not persisted may be lost.	Usunięcie {} kasuje kontener. Dane, które nie są trwale zapisane, mogą przepaść.
 Deleting {total} selected items…	Usuwanie zaznaczonych elementów ({})…
@@ -1397,6 +1409,7 @@ Hosts cannot be moved during read-only recovery.	W trybie odzyskiwania tylko do 
 I checked the original terminal	Sprawdziłem pierwotny terminal
 I checked the original terminal; allow another action	Sprawdziłem pierwotny terminal; pozwól na kolejne działanie
 I have written it down	Mam zapisany
+Icon	Ikona
 Icons, menus and texts. The terminal font has its own size in the Terminal settings.	Ikony, menu i teksty. Czcionka terminala ma osobny rozmiar w ustawieniach „Terminal”.
 IdentityFile contains an unsupported token	IdentityFile zawiera nieobsługiwany znacznik
 If this tunnel is currently running, it will be stopped before its saved definition is deleted. This cannot be undone.	Jeśli ten tunel działa, zostanie zatrzymany przed usunięciem definicji. Tego nie można cofnąć.
@@ -1542,6 +1555,8 @@ List the first 20 files over 100 MB in one mount	Pierwsze 20 plików większych 
 List work windows	Lista okien sesji work
 Listen	Nasłuch
 Listening ports	Nasłuchujące porty
+Listing serial devices was cancelled	Anulowano odczyt listy portów szeregowych
+Listing the host directory failed	Nie udało się odczytać folderu hostów
 Literal	Dosłownie
 Live sampling	Odczyt na żywo
 Live shell state	Bieżący stan powłoki
@@ -2027,6 +2042,7 @@ Panes {}/{}	Panele {}/{}
 Parameters	Parametry
 Parent directory	Katalog nadrzędny
 Parity	Parzystość
+Parsing SSH known_hosts failed	Nie udało się odczytać zawartości pliku known_hosts
 Partial data	Niepełne dane
 Partial results	Niepełne wyniki
 Password	Hasło
@@ -2126,6 +2142,7 @@ Profile name is required and must be at most 256 bytes.	Nazwa profilu jest wymag
 Profile saved.	Profil zapisano.
 Profile validation failed. Review the messages below.	Profil zawiera błędy. Sprawdź komunikaty poniżej.
 Profiles	Profile
+Protecting the copied password file failed	Nie udało się zabezpieczyć skopiowanego pliku z hasłami
 Protecting the vault failed	Nie udało się zabezpieczyć magazynu
 ProxyCommand is not supported	ProxyCommand nie jest obsługiwane
 Public key (publickey)	Klucz publiczny (publickey)
@@ -2190,12 +2207,16 @@ Reading from Telnet TCP failed	Odczyt z połączenia Telnet nie powiódł się
 Reading from the serial session failed	Odczyt z portu szeregowego nie powiódł się
 Reading the SFTP start directory failed	Nie udało się odczytać katalogu początkowego SFTP
 Reading the SSH config file failed	Nie udało się odczytać pliku konfiguracji SSH
+Reading the Telnet terminal input failed	Wysyłanie przez telnet nie powiodło się
+Reading the credential was cancelled	Anulowano odczyt danych logowania
 Reading the current command block…	Odczytywanie bieżącego bloku polecenia…
 Reading the current configuration by the original host ID…	Odczytywanie obecnej konfiguracji według pierwotnego ID hosta…
 Reading the current local host state; the save outcome is still unresolved.	Odczytywanie obecnego stanu hosta lokalnego; wynik zapisu jest nadal niewyjaśniony.
 Reading the file was cancelled	Odczyt pliku anulowano
 Reading the file. Cancelling keeps the current contents.	Trwa odczyt pliku. Anulowanie zachowa obecną zawartość.
 Reading the host directory failed	Nie udało się odczytać katalogu hostów
+Reading the host file list failed	Nie udało się odczytać listy plików hostów
+Reading the local host environment was cancelled	Anulowano odczyt zmiennych środowiskowych hosta lokalnego
 Reading the vault key file failed	Nie udało się odczytać pliku klucza magazynu
 Reading the vault key to import failed	Nie udało się odczytać importowanego klucza magazynu
 Reading the workspace did not finish; the original data is unchanged.	Odczyt obszaru roboczego się nie zakończył; oryginalne dane są bez zmian.
@@ -2369,6 +2390,8 @@ Resolve the local editor draft before confirming deletion.	Zdecyduj o lokalnym s
 Resolve the pending workspace resource or save conflict before creating a transfer tab.	Rozwiąż oczekującą operację lub konflikt zapisu obszaru roboczego przed utworzeniem karty przesyłania.
 Resolve the workspace save conflict or read back the result first	Najpierw rozwiąż konflikt zapisu obszaru roboczego lub odczytaj wynik ponownie
 Resolve transfer conflicts	Rozwiąż konflikty przesyłania
+Resolving the credential failed	Nie udało się odczytać zapisanego hasła lub klucza
+Resolving the credential was cancelled	Anulowano odczyt zapisanego hasła lub klucza
 Resolving the workspace target was cancelled	Ustalanie celu obszaru roboczego anulowano
 Resources	Zasoby
 Resources and runtime	Zasoby i środowisko
@@ -2486,6 +2509,7 @@ SFTP workspace	Obszar SFTP
 SOCKS5 dynamic destination	Dynamiczny cel SOCKS5
 SSH Agent	SSH Agent
 SSH Agent connection timed out	Przekroczono czas połączenia z agentem SSH
+SSH Agent forwarding is closing	Przekazywanie agenta SSH jest właśnie zamykane
 SSH Config import is unavailable.	Import konfiguracji SSH jest niedostępny.
 SSH Config path	Ścieżka konfiguracji SSH
 SSH Include character class patterns are not supported yet; the preview might be incomplete	Wzorce SSH Include z klasami znaków nie są jeszcze obsługiwane; podgląd może być niepełny
@@ -2493,51 +2517,76 @@ SSH Include contains a circular reference	SSH Include odwołuje się w kółko
 SSH Include is nested too deeply or has too many files	SSH Include jest zbyt zagnieżdżony lub obejmuje za dużo plików
 SSH Include leaves the allowed configuration root	SSH Include wychodzi poza dozwolony katalog konfiguracji
 SSH RSA signature negotiation failed	Nie uzgodniono podpisu RSA dla SSH
+SSH SFTP channel closed before subsystem confirmation	Serwer zamknął kanał, zanim uruchomił SFTP
 SSH TCP connection cancelled	Połączenie TCP dla SSH anulowano
 SSH TCP connection failed	Połączenie TCP dla SSH nie powiodło się
+SSH TCP socket setup failed	Nie udało się przygotować połączenia TCP dla SSH
 SSH agent signing failed	Agent SSH nie podpisał logowania
 SSH authentication cancelled	Logowanie SSH anulowano
 SSH authentication failed; check host credentials.	Logowanie SSH nie powiodło się; sprawdź dane logowania hosta.
 SSH authentication succeeded.	Uwierzytelnianie SSH powiodło się.
 SSH authentication succeeded; SFTP is unavailable: {message}	Uwierzytelnianie SSH powiodło się; SFTP jest niedostępne: {}
 SSH authentication succeeded; the SFTP subsystem is available.	Logowanie SSH się powiodło; podsystem SFTP jest dostępny.
+SSH connection lease is closed	Połączenie SSH jest już zamknięte
+SSH connection route cancelled	Anulowano łączenie SSH
+SSH connection timeout exceeds the supported limit	Limit czasu połączenia SSH jest za duży
 SSH empty-password authentication failed	Logowanie SSH pustym hasłem nie powiodło się
 SSH endpoint is invalid	Adres SSH jest nieprawidłowy
 SSH handshake cancelled	Uzgadnianie SSH anulowano
+SSH handshake completed without a session	Serwer SSH nie otworzył sesji
+SSH handshake task could not be joined	Nawiązywanie połączenia SSH zostało nieoczekiwanie przerwane
 SSH host	Host SSH
 SSH host key changed again; the previously recorded key no longer matches	Klucz hosta SSH znów się zmienił; poprzednio zapisany już nie pasuje
 SSH host key changed while the replacement was prepared	Klucz hosta SSH zmienił się podczas przygotowywania zamiany
 SSH host key record storage is read-only	Zapis kluczy hostów SSH jest tylko do odczytu
+SSH host key rotation storage is read-only	Zmiana klucza serwera jest niemożliwa: plik jest tylko do odczytu
 SSH host {}	Host SSH {}
 SSH host {} · {pane}	Host SSH {} · {}
 SSH import was cancelled	Import SSH anulowano
 SSH keepalive must be 0 to 600 seconds	Podtrzymywanie SSH musi mieścić się w zakresie 0–600 sekund
 SSH keepalive must be between 0 and 600 seconds	Podtrzymywanie SSH musi mieścić się w zakresie 0–600 sekund
 SSH key exchange failed	Wymiana kluczy SSH nie powiodła się
+SSH key passphrase credential has the wrong type	Zapisane hasło klucza SSH jest innego rodzaju danych
 SSH known_hosts atomic commit failed	Nie udało się bezpiecznie podmienić pliku SSH known_hosts
+SSH known_hosts changed while the confirmed replacement was staged; inspect it again before retrying	Plik known_hosts zmienił się podczas zamiany klucza; sprawdź go przed ponowieniem
+SSH known_hosts encoding is invalid	Plik known_hosts ma nieprawidłowe kodowanie
+SSH known_hosts exceeds its size limit	Plik known_hosts jest za duży
+SSH known_hosts is not a regular file	known_hosts nie jest zwykłym plikiem
+SSH known_hosts metadata read failed	Nie udało się odczytać właściwości pliku known_hosts
 SSH known_hosts open failed	Nie udało się otworzyć SSH known_hosts
 SSH known_hosts parsing failed	Nie udało się zinterpretować SSH known_hosts
 SSH known_hosts read failed	Nie udało się odczytać SSH known_hosts
+SSH known_hosts storage lock failed	Nie udało się zablokować pliku known_hosts do zapisu
+SSH lease is closing	Połączenie SSH jest właśnie zamykane
 SSH none authentication failed	Logowanie SSH bez danych nie powiodło się
 SSH password authentication failed	Logowanie SSH hasłem nie powiodło się
+SSH password credential has the wrong type	Zapisane hasło SSH jest innego rodzaju danych
 SSH peer has no authentication method	Host SSH nie ma ustawionego sposobu logowania
 SSH port	Port SSH
 SSH port forwarding	Przekierowanie portów SSH
 SSH private key authentication has no key file or key content yet	Logowanie kluczem SSH nie ma jeszcze pliku ani treści klucza
 SSH private key could not be decoded	Nie udało się odczytać klucza prywatnego SSH
 SSH private key exceeds the supported size	Klucz prywatny SSH jest za duży
+SSH private-key credential has the wrong type	Zapisany klucz prywatny SSH jest innego rodzaju danych
+SSH private-key decoding cancelled	Anulowano odczyt klucza prywatnego SSH
 SSH private-key encoding is invalid	Kodowanie klucza prywatnego SSH jest nieprawidłowe
 SSH private-key file could not be read	Nie udało się odczytać pliku klucza prywatnego SSH
 SSH private-key path is invalid	Ścieżka klucza prywatnego SSH jest nieprawidłowa
 SSH private-key source is missing	Brakuje klucza prywatnego SSH
+SSH private-key worker failed	Odczyt klucza prywatnego SSH nie powiódł się
 SSH public-key authentication failed	Logowanie SSH kluczem nie powiodło się
+SSH remote-forward bind address is invalid	Adres nasłuchu przekierowania portu SSH jest nieprawidłowy
+SSH remote-forward port is already registered	Ten port jest już przekierowany przez SSH
 SSH service is shutting down	Usługa SSH się zamyka
+SSH session request cancelled	Anulowano otwieranie sesji SSH
+SSH shell probe cancelled	Anulowano sprawdzanie powłoki na serwerze
 SSH terminal	Terminal SSH
 SSH terminal setup failed	Nie udało się przygotować terminala SSH
 SSH terminal type or initial directory is invalid	Typ terminala SSH lub katalog początkowy jest nieprawidłowy
 SSH timeout and keepalive must be between 1 and 600 seconds	Limit czasu i podtrzymywanie SSH muszą mieścić się w zakresie 1–600 sekund
 SSH timeout must be 1 to 600 seconds	Limit czasu SSH musi mieścić się w zakresie 1–600 sekund
 SSH timeout must be between 1 and 600 seconds	Limit czasu SSH musi mieścić się w zakresie 1–600 sekund
+SSH tunnel destination is invalid	Cel tunelu SSH jest nieprawidłowy
 SSH tunnels	Tunele SSH
 SSH username	Nazwa użytkownika SSH
 SSH/SFTP and container file browsing	Przeglądanie plików SSH/SFTP i kontenerów
@@ -2595,8 +2644,11 @@ Saving local host…	Zapisywanie hosta lokalnego…
 Saving preset rules…	Zapisywanie gotowych reguł…
 Saving profile…	Zapisywanie profilu…
 Saving settings…	Zapisywanie ustawień…
+Saving the connection credential is unavailable	Zapis danych logowania jest niedostępny
+Saving the credential failed	Nie udało się zapisać danych logowania
 Saving the forward definition was cancelled	Zapis definicji przekierowania anulowano
 Saving the host was cancelled	Zapis hosta anulowano
+Saving the local host was cancelled	Anulowano zapis hosta lokalnego
 Saving the snippet copy was cancelled	Anulowano zapis kopii snippetu
 Saving the window position before closing timed out; closing continues with the previous state.	Przekroczono czas zapisu położenia okna przed zamknięciem; zamykanie używa poprzedniego stanu.
 Saving the window state stopped; see the window state notice	Zapis stanu okna zatrzymano; zobacz powiadomienie o stanie okna
@@ -2641,6 +2693,7 @@ Search snippets	Szukaj snippetów
 Search tabs, panes, files, hosts, or commands…	Szukaj kart, paneli, plików, hostów lub poleceń…
 Search terminal	Szukaj w terminalu
 Search the current terminal.	Szuka w bieżącym terminalu.
+Search, for example router, ssh or phone	Szukaj, np. router, ssh albo telefon
 Searching	Szukanie
 Searching…	Szukanie…
 Seconds · 0 disables	Sekundy · 0 wyłącza
@@ -2823,6 +2876,7 @@ Show tab numbers	Pokazuj numery kart
 Show the 15 processes using the most CPU	15 procesów o największym zużyciu procesora
 Show the 15 processes using the most memory	15 procesów o największym zużyciu pamięci
 Show the current path and list the directory	Pokazuje bieżącą ścieżkę i zawartość katalogu
+Show the data rate	Pokazuj prędkość danych
 Show the last 100 error log entries since boot	Ostatnie 100 błędów z logu od uruchomienia systemu
 Show the last 200 log lines of a container	Ostatnie 200 wierszy logu kontenera
 Show the last 200 log lines of a service	Ostatnie 200 wierszy logu usługi
@@ -2842,6 +2896,7 @@ Show transfers from this transfer workbench	Pokaż przesyłania z tego okna SFTP
 Show {remaining} more interfaces	Pokaż jeszcze {} interfejsów
 Show {remaining} more processes	Pokaż jeszcze {} procesów
 Showing {loaded_count} of {total}	Pokazano {} z {}
+Shows how fast data passes right now next to the RX and TX lamps of an open port. Make the host list wider if the numbers do not fit.	Przy lampkach RX i TX otwartego portu widać, jak szybko w tej chwili płyną dane. Jeśli liczby się nie mieszczą, poszerz listę hostów.
 Shutting down the expired recovery instance failed	Nie udało się zamknąć nieaktualnej kopii odzyskiwania
 Shutting down the old single-instance listener failed	Nie udało się zamknąć starego nasłuchu
 Shutting down the recovery window's single-instance listener failed	Nie udało się zamknąć nasłuchu okna odzyskiwania
@@ -3104,6 +3159,7 @@ Terminal target changed; the workflow awaiting confirmation was cancelled	Cel te
 Terminal target identity is unavailable	Tożsamość celu terminala jest niedostępna
 Terminal target identity unavailable	Tożsamość celu terminala jest niedostępna
 Terminal weight	Grubość czcionki terminala
+Terminating the local terminal process tree failed	Nie udało się zakończyć programów terminala lokalnego
 Test cancelled	Test anulowano
 Test cancelled.	Test anulowano.
 Test connection	Testuj połączenie
@@ -3139,36 +3195,51 @@ The SFTP subsystem and initial directory are accessible.	Podsystem SFTP i katalo
 The SFTP workbench can only be activated or closed; it cannot be renamed, grouped, or dragged.	Kartę SFTP można tylko otworzyć lub zamknąć; nie można zmienić jej nazwy, grupować jej ani przeciągać.
 The SFTP workbench tab is closed; this action was ignored.	Karta SFTP jest zamknięta; to działanie pominięto.
 The SOCKS5 handshake failed	Uzgadnianie SOCKS5 nie powiodło się
+The SSH Agent forwarding request was cancelled	Anulowano przekazywanie agenta SSH
+The SSH PTY session was closed or cancelled	Sesja terminala SSH została zamknięta lub anulowana
+The SSH SFTP request was cancelled	Anulowano otwieranie SFTP
 The SSH authentication mode does not match the credential fields	Sposób logowania SSH nie zgadza się z danymi logowania
+The SSH channel closed before the request was confirmed	Serwer zamknął kanał SSH przed potwierdzeniem żądania
 The SSH channel or network connection failed.	Kanał SSH lub połączenie sieciowe zawiodło.
 The SSH config contains an invalid quote or escape	Konfiguracja SSH zawiera nieprawidłowy cudzysłów lub znak ucieczki
 The SSH config file cannot be opened	Nie można otworzyć pliku konfiguracji SSH
 The SSH config file cannot be read	Nie można odczytać pliku konfiguracji SSH
 The SSH config file encoding is invalid	Kodowanie pliku konfiguracji SSH jest nieprawidłowe
 The SSH config file is too large	Plik konfiguracji SSH jest za duży
+The SSH connection configuration was updated; the outdated connect was cancelled	Ustawienia połączenia SSH się zmieniły; poprzednie łączenie anulowano
+The SSH connection pool is closing	Połączenia SSH są właśnie zamykane
 The SSH connection was cancelled	Połączenie SSH anulowano
 The SSH host address or username is invalid	Adres hosta SSH lub nazwa użytkownika jest nieprawidłowa
 The SSH host connection has ended.	Połączenie z hostem SSH się zakończyło.
 The SSH host key changed and the connection was refused; verify the server's identity	Klucz hosta SSH się zmienił i połączenie odrzucono; sprawdź tożsamość serwera
 The SSH host key changed during confirmation; check it again	Klucz hosta SSH zmienił się podczas potwierdzania; sprawdź go ponownie
+The SSH host key field does not match the fingerprint	Klucz serwera SSH nie zgadza się z odciskiem
+The SSH host key format is invalid	Klucz serwera SSH ma nieprawidłowy format
 The SSH host key is unknown; check the fingerprint and confirm trust	Klucz hosta SSH jest nieznany; sprawdź odcisk i potwierdź zaufanie
 The SSH host key was revoked; the strict check refused the connection	Klucz hosta SSH jest unieważniony; ścisłe sprawdzanie odrzuciło połączenie
 The SSH host no longer exists or its protocol changed.	Hosta SSH już nie ma lub zmienił się jego protokół.
 The SSH host no longer exists or its protocol changed; container files cannot be opened.	Hosta SSH już nie ma lub zmienił się jego protokół; nie można otworzyć plików kontenera.
 The SSH host no longer exists or its protocol changed; the container terminal cannot be opened.	Hosta SSH już nie ma lub zmienił się jego protokół; nie można otworzyć terminala kontenera.
 The SSH host no longer exists or its protocol changed; the container was not pinned.	Hosta SSH już nie ma lub zmienił się jego protokół; kontenera nie przypięto.
+The SSH known_hosts read task failed	Nie udało się odczytać pliku known_hosts
 The SSH port is invalid	Port SSH jest nieprawidłowy
 The SSH remote forward listener ended unexpectedly	Nasłuch zdalnego przekierowania SSH zakończył się niespodziewanie
 The SSH remote-forward request failed	Serwer nie przyjął zdalnego przekierowania SSH
+The SSH remote-forward request was cancelled	Anulowano przekierowanie portu SSH
+The SSH session channel request was cancelled	Anulowano otwieranie sesji SSH
+The SSH terminal channel was cancelled	Anulowano otwieranie terminala SSH
 The SSH terminal request was cancelled	Żądanie terminala SSH anulowano
 The SSH terminal type or default directory is invalid	Typ terminala SSH lub katalog domyślny jest nieprawidłowy
+The SSH tunnel request was cancelled	Anulowano otwieranie tunelu SSH
 The SSH/SFTP address, port or username is invalid	Adres, port lub nazwa użytkownika SSH/SFTP jest nieprawidłowa
 The Settings tab can only be activated or closed; it cannot be renamed, grouped, or dragged.	Kartę Ustawienia można tylko otworzyć lub zamknąć; nie można zmienić jej nazwy, grupować jej ani przeciągać.
 The Settings tab is closed; this action was ignored.	Karta Ustawienia jest zamknięta; to działanie pominięto.
 The StrictHostKeyChecking policy cannot be imported without loss	Ustawienia StrictHostKeyChecking nie da się zaimportować bez strat
 The Telnet TCP connection failed	Połączenie Telnet nie powiodło się
+The Telnet actor ended unexpectedly	Sesja telnet została nieoczekiwanie przerwana
 The Telnet connection was cancelled	Połączenie Telnet anulowano
 The Telnet host address is invalid	Adres hosta Telnet jest nieprawidłowy
+The Telnet port must be greater than zero	Port telnetu musi być większy od zera
 The Telnet session is closed	Sesja Telnet jest zamknięta
 The Vault key service is unavailable.	Usługa klucza sejfu jest niedostępna.
 The absolute path of the data root could not be resolved	Nie udało się ustalić pełnej ścieżki folderu danych
@@ -3182,12 +3253,14 @@ The application is shutting down.	Aplikacja się zamyka.
 The application is shutting down; workspace targets will not be started	Program się zamyka; cele obszaru roboczego nie zostaną uruchomione
 The approved target changed. The old workflow was cancelled; start it again on the current terminal	Zatwierdzony cel się zmienił. Poprzedni scenariusz anulowano; uruchom go ponownie na bieżącym terminalu
 The attach command was written, but Enter could not be queued. Check the terminal before continuing.	Polecenie podłączenia wpisano, ale nie udało się dodać Enter do kolejki. Sprawdź terminal przed kontynuacją.
+The authentication mode does not match the credential fields	Sposób logowania nie pasuje do danych logowania
 The automatic reconnect was cancelled	Automatyczne ponowne łączenie anulowano
 The background image could not be loaded. Check its path and format.	Nie udało się wczytać obrazu tła. Sprawdź jego ścieżkę i format.
 The backup folder name can't be confirmed yet. Keep the sibling backup folder, then retry initialization.	Nazwy folderu kopii nie można jeszcze potwierdzić. Zachowaj sąsiedni folder kopii i ponów przygotowanie.
 The backup location can't be confirmed yet. Keep the current data folder and don't delete or overwrite files manually.	Miejsca kopii nie można jeszcze potwierdzić. Zachowaj obecny folder danych i nie usuwaj ani nie nadpisuj plików ręcznie.
 The batch was not committed. You can explicitly retry it or change the selection to create a new batch.	Importu nie zatwierdzono. Możesz go ponowić lub zmienić wybór, aby utworzyć nowy.
 The baud rate must be 300 to 4000000	Prędkość transmisji musi mieścić się w zakresie 300–4000000
+The blocking local PTY I/O worker failed	Komunikacja z terminalem lokalnym nie powiodła się
 The bookmark belongs to another file target and was not changed.	Zakładka należy do innego celu plików i nie została zmieniona.
 The bookmark configuration is corrupt and needs recovery.	Konfiguracja zakładek jest uszkodzona i wymaga odzyskania.
 The broadcast state changed; this input was not sent	Stan rozgłaszania się zmienił; tego wpisu nie wysłano
@@ -3285,7 +3358,11 @@ The context menu selection changed. Open the menu again.	Zaznaczenie menu kontek
 The copy result is unknown. Clicking “Check save result” again only checks the original ID and will not create another copy	Wynik kopiowania jest nieznany. Ponowne kliknięcie „Sprawdź wynik zapisu” tylko sprawdza pierwotne ID i nie utworzy kolejnej kopii
 The create target context expired. Close and reopen the dialog.	Cel tworzenia stracił ważność. Zamknij okno i otwórz je ponownie.
 The credential cannot be empty	Dane logowania nie mogą być puste
+The credential change was not committed; check the state and try again	Zmiana danych logowania nie została zapisana; sprawdź stan i spróbuj ponownie
 The credential fields do not match the authentication mode	Dane logowania nie zgadzają się ze sposobem logowania
+The credential fields do not match the connection protocol	Dane logowania nie pasują do typu połączenia
+The credential reference format is invalid	Odwołanie do danych logowania ma zły format
+The credential type is invalid	Rodzaj danych logowania jest nieprawidłowy
 The current command block changed. Start the snippet again.	Bieżący blok polecenia się zmienił. Rozpocznij tworzenie snippetu ponownie.
 The current command output exceeds the retained range. No snippet was created.	Wyjście bieżącego polecenia przekracza zachowany zakres. Snippetu nie utworzono.
 The current command output has expired. No snippet was created.	Wyjście bieżącego polecenia straciło ważność. Snippetu nie utworzono.
@@ -3490,8 +3567,10 @@ The host answers	Host odpowiada
 The host authentication mode does not match the credential fields	Sposób logowania hosta nie zgadza się z polami danych logowania
 The host changed after the move. Check its current location.	Host zmienił się po przeniesieniu. Sprawdź jego obecne miejsce.
 The host changed; reload it before saving	Host się zmienił; wczytaj go ponownie przed zapisem
+The host configuration changed again after saving; reload it	Konfiguracja hosta zmieniła się po zapisie; wczytaj ją ponownie
 The host configuration changed. Refresh and try again.	Konfiguracja hosta się zmieniła. Odśwież i spróbuj ponownie.
 The host configuration could not be loaded; no action was applied.	Nie udało się wczytać konfiguracji hosta; niczego nie wykonano.
+The host configuration must be recovered first	Najpierw trzeba odzyskać konfigurację hostów
 The host configuration was changed by another action; refresh before deleting	Konfigurację hosta zmieniło inne działanie; odśwież przed usunięciem
 The host configuration was changed by another action; reload it before saving	Konfigurację hosta zmieniło inne działanie; wczytaj ją ponownie przed zapisem
 The host connection service is unavailable.	Usługa połączeń z hostami jest niedostępna.
@@ -3508,6 +3587,7 @@ The host fingerprint is unknown and known_hosts storage is unavailable. The conn
 The host group changed; refresh before deleting it	Grupa hostów się zmieniła; odśwież przed usunięciem
 The host group does not exist	Tej grupy hostów nie ma
 The host group was changed by another action; refresh before saving	Grupę hostów zmieniło inne działanie; odśwież przed zapisem
+The host icon is invalid	Ikona hosta jest nieprawidłowa
 The host is unavailable, SFTP is disabled, or its start directory is invalid. Refresh and try again.	Host jest niedostępny, SFTP jest wyłączone albo jego katalog początkowy jest nieprawidłowy. Odśwież i spróbuj ponownie.
 The host key is unverified. The directory was not opened.	Klucz serwera nie jest potwierdzony. Katalogu nie otwarto.
 The host key was stored, but the connection target changed and was not resumed.	Klucz hosta zapisano, ale cel połączenia się zmienił i nie wznowiono go.
@@ -3518,9 +3598,12 @@ The host no longer exists. Refresh and try again.	Tego hosta już nie ma. Odświ
 The host no longer exists. Refresh the list.	Host już nie istnieje. Odśwież listę.
 The host protocol or directory changed. Select the target again.	Protokół lub katalog hosta się zmienił. Wybierz cel ponownie.
 The host returned an invalid file target.	Host zwrócił nieprawidłowy cel plików.
+The host to copy does not exist	Host do skopiowania nie istnieje
 The host was saved without SFTP enabled.	Host zapisano z wyłączonym SFTP.
 The host was saved without SFTP enabled. You can choose another host from the picker.	Host zapisano bez włączonego SFTP. Na liście możesz wybrać inny host.
 The host was saved, but the connection service closed. Reopen SFTP from the picker.	Host zapisano, ale usługa połączeń się zamknęła. Otwórz SFTP ponownie z listy.
+The host's existing credential reference is invalid	Host ma nieprawidłowe odwołanie do danych logowania
+The host's group does not exist	Grupa tego hosta nie istnieje
 The host's local start directory cannot be stored in the workspace tab.	Lokalnego katalogu początkowego hosta nie można zapisać w karcie obszaru roboczego.
 The id in the configuration file must match its file name	Pole id w pliku konfiguracji musi być takie jak nazwa pliku
 The image picker returned no result. Try again.	Okno wyboru obrazu nie zwróciło wyniku. Spróbuj ponownie.
@@ -3545,6 +3628,9 @@ The legacy data migration was interrupted and can be resumed; original files are
 The list was refreshed. Verify the current state before acting again.	Listę odświeżono. Sprawdź obecny stan przed kolejną próbą.
 The listen address or port is invalid; port must be between 1 and 65535.	Adres lub port nasłuchu jest nieprawidłowy; port musi mieścić się w zakresie 1–65535.
 The listen port is already in use or conflicts with another tunnel.	Port nasłuchu jest już zajęty lub koliduje z innym tunelem.
+The local PTY is closing and cannot be resized	Terminal lokalny jest zamykany i nie można zmienić jego rozmiaru
+The local PTY resize worker failed	Zmiana rozmiaru terminala lokalnego nie powiodła się
+The local PTY worker failed	Uruchomienie terminala lokalnego nie powiodło się
 The local SOCKS5 target connection failed	Połączenie z celem SOCKS5 nie powiodło się
 The local file action failed	Działanie na lokalnym pliku nie powiodło się
 The local file directory is unavailable; the SFTP workspace was not restored.	Lista plików lokalnych jest niedostępna; obszaru SFTP nie przywrócono.
@@ -3554,9 +3640,13 @@ The local forward listener failed	Nasłuch lokalnego przekierowania zawiódł
 The local host arguments or working directory exceed the limit	Argumenty lub katalog roboczy hosta lokalnego przekraczają limit
 The local host change is complete; some old credentials still need cleanup. Retry cleanup.	Zmianę hosta lokalnego zakończono; część starych danych logowania trzeba jeszcze usunąć. Ponów sprzątanie.
 The local host changed externally. The draft is preserved; read and reconcile before saving.	Host lokalny zmieniono z zewnątrz. Szkic zachowano; odczytaj i uzgodnij przed zapisem.
+The local host changed; reload it before deleting	Host lokalny się zmienił; wczytaj go ponownie przed usunięciem
+The local host changed; reload it before editing	Host lokalny się zmienił; wczytaj go ponownie przed edycją
+The local host changed; reload it before saving	Host lokalny się zmienił; wczytaj go ponownie przed zapisem
 The local host delete receipt is unknown. Refresh and review first.	Potwierdzenie usunięcia hosta lokalnego jest nieznane. Najpierw odśwież i sprawdź.
 The local host deletion is being submitted; its confirmation cannot be cancelled yet.	Usuwanie hosta lokalnego jest właśnie wysyłane; potwierdzenia nie można już anulować.
 The local host directory service is not configured	Usługa listy hostów lokalnych nie jest skonfigurowana
+The local host does not exist	Host lokalny nie istnieje
 The local host environment variables exceed the limit	Zmienne środowiskowe hosta lokalnego przekraczają limit
 The local host has unsaved changes. Confirm discard before switching.	Host lokalny ma niezapisane zmiany. Potwierdź ich odrzucenie przed przełączeniem.
 The local host has unsaved changes. Confirm discard to continue the requested action.	Host lokalny ma niezapisane zmiany. Potwierdź ich odrzucenie, aby kontynuować.
@@ -3614,6 +3704,7 @@ The pane could not be returned to a retryable close state.	Panelu nie udało si�
 The pane restore state changed	Stan przywracania panelu się zmienił
 The pane retry target has changed.	Zmienił się panel, dla którego ponawiano.
 The parent directory is outside the host locked to the left panel.	Katalog nadrzędny leży poza hostem przypisanym do lewego panelu.
+The password credential type is invalid	Zapisane hasło jest innego rodzaju danych
 The password vault is locked	Magazyn haseł jest zablokowany
 The permission editor is not ready.	Edytor uprawnień nie jest gotowy.
 The persistent workspace projection failed validation	Trwały zapis obszaru roboczego nie przeszedł sprawdzenia
@@ -3635,7 +3726,12 @@ The previous terminal rejected the command; the draft was kept and not resent	Po
 The previous transfer result is unavailable.	Wynik poprzedniego przesyłania jest niedostępny.
 The previous workflow receipt is unknown; its result remains unknown	Potwierdzenie poprzedniego scenariusza jest nieznane; jego wynik pozostaje nieznany
 The previous write result is unknown. Read the configuration back and verify it first.	Wynik poprzedniego zapisu jest nieznany. Najpierw odczytaj konfigurację ponownie i sprawdź ją.
+The private key credential fields do not match the authentication mode	Pola klucza prywatnego nie pasują do sposobu logowania
+The private key credential is not valid text	Zapisany klucz prywatny nie jest poprawnym tekstem
+The private key credential type is invalid	Zapisany klucz prywatny jest innego rodzaju danych
+The private key passphrase type is invalid	Zapisane hasło klucza prywatnego jest innego rodzaju danych
 The private key path cannot contain control characters	Ścieżka klucza prywatnego nie może zawierać znaków sterujących
+The private key path must not be empty, blank or contain control characters	Ścieżka klucza prywatnego nie może być pusta ani zawierać znaków sterujących
 The profile changed externally. Reload it before saving.	Profil zmieniono z zewnątrz. Wczytaj go ponownie przed zapisem.
 The profile changed. Review it before deleting again.	Profil się zmienił. Sprawdź go przed ponownym usunięciem.
 The profile is being saved. Please wait.	Trwa zapis profilu. Poczekaj.
@@ -3693,6 +3789,7 @@ The result is unknown. Read the affected state back before retrying.	Wynik jest 
 The result of the SFTP delete is unknown	Wynik usuwania przez SFTP jest nieznany
 The result of the SFTP permission change is unknown	Wynik zmiany uprawnień przez SFTP jest nieznany
 The result of the SFTP rename is unknown	Wynik zmiany nazwy przez SFTP jest nieznany
+The result of the credential change is unknown; check the recovery state first and do not retry	Wynik zmiany danych logowania jest nieznany; najpierw sprawdź stan odzyskiwania i nie ponawiaj
 The resume target has a conflict; the existing file was not overwritten	Konflikt przy wznawianiu; istniejącego pliku nie nadpisano
 The retry encountered an unconfirmed host fingerprint. The connection test stopped.	Przy ponownej próbie klucz serwera nadal był niepotwierdzony. Test połączenia zatrzymano.
 The root path cannot be renamed.	Nie można zmienić nazwy katalogu głównego.
@@ -3721,6 +3818,7 @@ The save result is unknown. Reload the file before continuing; the save will not
 The save state is inconsistent. Reload the file before continuing.	Stan zapisu jest niespójny. Wczytaj plik ponownie przed kontynuacją.
 The save was safely cancelled. Your editor contents remain unsaved.	Zapis bezpiecznie anulowano. Zawartość edytora pozostaje niezapisana.
 The saved content differs from this submission. Return to the list and review the current definition before editing again.	Zapisana zawartość różni się od wysłanej. Wróć do listy i sprawdź obecną definicję przed dalszą edycją.
+The saved host configuration could not be reloaded	Nie udało się ponownie wczytać zapisanej konfiguracji hosta
 The saved terminal target cannot be restored right now	Zapisanego celu terminala nie można teraz przywrócić
 The saved version was written. Edits made while saving are still unsaved.	Zapisano wysłaną wersję. Zmiany wprowadzone w trakcie zapisu są nadal niezapisane.
 The saved workspace changed elsewhere. The current layout and drafts are retained; verify or confirm an overwrite before continuing persistent navigation.	Zapisany obszar roboczy zmieniono gdzie indziej. Obecny układ i szkice zachowano; sprawdź lub potwierdź nadpisanie przed dalszą pracą na zapisywanym układzie.
@@ -3752,15 +3850,29 @@ The send check was cancelled.	Sprawdzanie przed wysłaniem anulowano.
 The send target changed; select again and retry.	Cel wysyłania się zmienił; wybierz ponownie i ponów.
 The serial baud rate must be between 300 and 4000000	Prędkość transmisji musi mieścić się w zakresie 300–4000000
 The serial baud rate must be greater than zero	Prędkość transmisji musi być większa od zera
+The serial connection has no serial parameters	Połączenie nie ma ustawień portu szeregowego
+The serial connection parameters are incomplete	Ustawienia portu szeregowego są niepełne
 The serial data was partly sent; check the device state first	Dane wysłano częściowo; najpierw sprawdź stan urządzenia
 The serial debug action was cancelled	Działanie portu szeregowego anulowano
+The serial device listing task ended unexpectedly	Odczyt listy portów szeregowych został nieoczekiwanie przerwany
 The serial device opened successfully and was released.	Urządzenie szeregowe otwarto poprawnie i zwolniono.
 The serial device or baud rate is invalid	Urządzenie szeregowe lub prędkość transmisji jest nieprawidłowa
 The serial device path cannot be empty	Ścieżka urządzenia szeregowego nie może być pusta
+The serial device path cannot be empty or contain control characters	Nazwa portu szeregowego nie może być pusta ani zawierać znaków sterujących
 The serial device path must be valid UTF-8	Ścieżka urządzenia szeregowego musi być poprawnym UTF-8
+The serial device path must be valid text	Nazwa portu szeregowego musi być poprawnym tekstem
+The serial device path or baud rate is invalid	Nazwa portu szeregowego lub prędkość jest nieprawidłowa
 The serial device was disconnected	Urządzenie szeregowe zostało odłączone
 The serial endpoint must come from the device path and contain no network port or username	Połączenie szeregowe musi wskazywać ścieżkę urządzenia, bez portu sieciowego i nazwy użytkownika
+The serial line control task ended unexpectedly	Zmiana ustawień linii szeregowej została nieoczekiwanie przerwana
+The serial line control was cancelled	Anulowano zmianę ustawień linii szeregowej
+The serial open task ended unexpectedly	Otwieranie portu szeregowego zostało nieoczekiwanie przerwane
 The serial session is closed	Sesja szeregowa jest zamknięta
+The serial session task ended unexpectedly	Sesja portu szeregowego została nieoczekiwanie przerwana
+The serial terminal input failed	Wysyłanie do portu szeregowego nie powiodło się
+The serial terminal output failed	Wyświetlanie danych z portu szeregowego nie powiodło się
+The serial terminal output is closed	Terminal portu szeregowego jest już zamknięty
+The serial write direction is closed	Wysyłanie do portu szeregowego jest już zamknięte
 The server did not complete sign-in and still requires additional authentication ({methods}). This authentication method cannot continue.	Serwer nie zakończył logowania i wymaga dodatkowego uwierzytelnienia ({}). Tą metodą nie można kontynuować.
 The server did not complete sign-in and still requires additional authentication. This authentication method cannot continue.	Serwer nie zakończył logowania i wymaga dodatkowego uwierzytelnienia. Tą metodą nie można kontynuować.
 The server does not support safe atomic SFTP commits	Serwer nie obsługuje bezpiecznej podmiany plików przez SFTP
@@ -3842,6 +3954,8 @@ The split was committed, but the controller returned no layout containing the pa
 The step result is unknown. Check the terminal; it will not be retried automatically	Wynik kroku jest nieznany. Sprawdź terminal; krok nie będzie ponawiany automatycznie
 The stored host fingerprint did not match the confirmed key.	Zapisany klucz serwera nie zgadza się z potwierdzonym.
 The stored host fingerprint does not match; the connection did not continue	Zapisany odcisk hosta się nie zgadza; połączenia nie kontynuowano
+The strict SSH known_hosts read task failed	Nie udało się odczytać pliku known_hosts
+The structured terminal arguments have no program	Brakuje programu do uruchomienia w terminalu
 The submitted content was confirmed; newer edits are still unsaved	Wysłaną treść potwierdzono; nowsze zmiany wciąż nie są zapisane
 The submitted content was saved; newer edits are still unsaved	Wysłaną treść zapisano; nowsze zmiany wciąż nie są zapisane
 The sync bar, target or connection changed; synchronized keys were not turned on.	Pasek synchronizacji, cel lub połączenie się zmieniło; wspólnego wpisywania nie włączono.
@@ -3893,6 +4007,7 @@ The temporary connection lease does not match the file endpoint	Tymczasowe poł�
 The temporary container file target has no matching connection ownership	Tymczasowy cel plików kontenera nie ma pasującego połączenia
 The temporary file target has no matching connection ownership	Tymczasowy cel plików nie ma pasującego połączenia
 The temporary target lease expired. Reconnect to the same target and try again; this task will not switch targets.	Tymczasowe połączenie z celem wygasło. Połącz się z tym samym celem i spróbuj ponownie; to zadanie nie zmieni celu.
+The terminal I/O operation failed	Komunikacja z terminalem nie powiodła się
 The terminal action was cancelled	Działanie w terminalu anulowano
 The terminal already has a managed command	W terminalu działa już polecenie uruchomione przez program
 The terminal binding changed; select the target again	Powiązanie terminala się zmieniło; wybierz cel ponownie
@@ -3901,6 +4016,7 @@ The terminal cannot restart in place in its current state	Terminala nie można u
 The terminal changed or cannot be reconnected in its current state	Terminal się zmienił lub nie można go połączyć ponownie w obecnym stanie
 The terminal changed or cannot be restarted in its current state	Terminal się zmienił lub nie można go uruchomić ponownie w obecnym stanie
 The terminal closed, but its pane runtime could not be cleared.	Terminal się zamknął, ale stanu jego panelu nie udało się wyczyścić.
+The terminal command contains invalid characters	Polecenie terminala zawiera niedozwolone znaki
 The terminal content or selection changed; select again	Zawartość lub zaznaczenie terminala się zmieniło; zaznacz ponownie
 The terminal content or viewport changed; copying was cancelled.	Zawartość lub widok terminala się zmieniły; kopiowanie anulowano.
 The terminal could not be written to the workspace: {}. Its session is being closed.	Terminala nie udało się zapisać w obszarze roboczym: {}. Jego sesja jest zamykana.
@@ -4559,6 +4675,7 @@ Workspace, host, and host-group bindings need a target ID	Powiązania z obszarem
 Write result unknown ({:?})	Wynik zapisu nieznany ({})
 Write this recovery code down and keep it away from this computer. It opens the saved passwords if the key is lost or broken, and it is shown only now.	Zapisz ten kod odzyskiwania i trzymaj go poza tym komputerem. Otworzy zapisane hasła, gdy klucz się zgubi lub zepsuje. Widzisz go tylko teraz.
 Writing SSH known_hosts failed	Zapis pliku SSH known_hosts nie powiódł się
+Writing the Telnet terminal output failed	Wyświetlanie danych z telnetu nie powiodło się
 Writing the file was cancelled	Zapis pliku anulowano
 Writing the log failed.	Zapis dziennika nie powiódł się.
 Writing the terminal input timed out	Przekroczono czas zapisu do terminala

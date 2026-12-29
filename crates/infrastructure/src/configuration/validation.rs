@@ -925,6 +925,7 @@ fn validate_local_host_fields(
         table,
         &[
             ("group_id", ValueKind::String),
+            ("icon", ValueKind::String),
             ("migration_origin", ValueKind::String),
         ],
         "The local host metadata type is invalid",
@@ -1103,6 +1104,7 @@ fn validate_host_fields(
         table,
         &[
             ("group_id", ValueKind::String),
+            ("icon", ValueKind::String),
             ("credential_ref", ValueKind::String),
             ("secret_ref", ValueKind::String),
             ("key_passphrase_ref", ValueKind::String),

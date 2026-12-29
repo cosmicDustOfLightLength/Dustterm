@@ -147,6 +147,7 @@ impl HostManagementRepository for MemoryLocalHosts {
 
 pub(super) fn local_host_fixture(shell: &str, cwd: Option<&str>) -> ManagedLocalHost {
     ManagedLocalHost {
+        icon: None,
         id: HostId::new(),
         group_id: None,
         name: "fixture local host".to_owned(),

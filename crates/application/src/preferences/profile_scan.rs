@@ -129,6 +129,7 @@ fn plan_scan(
                 report.conflicts.push(ProfileScanConflict {
                     current: row.clone(),
                     suggested: ProfileDraft {
+                        icon: None,
                         id: Some(row.profile.id.clone()),
                         name: row.profile.name.clone(),
                         shell: shell.to_owned(),
@@ -157,6 +158,7 @@ fn plan_scan(
         }
         sort_order = sort_order.saturating_add(1);
         new_profiles.push(ProfileDraft {
+            icon: None,
             id: Some(id),
             name: name.to_owned(),
             shell: shell.to_owned(),

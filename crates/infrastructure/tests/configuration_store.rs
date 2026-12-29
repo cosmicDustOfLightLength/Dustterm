@@ -266,6 +266,7 @@ async fn local_host_preassigned_id_creates_and_survives_reopen_without_clobberin
         .await
         .unwrap();
     let draft = dustterm_application::preferences::ProfileDraft {
+        icon: None,
         id: Some("local-host-stable-id".to_owned()),
         name: "Local host".to_owned(),
         shell: default_target.program.to_string_lossy().into_owned(),

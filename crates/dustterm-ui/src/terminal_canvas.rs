@@ -3330,11 +3330,18 @@ pub(crate) fn filtered_text_run(
     byte_len: usize,
     style: dustterm_terminal::snapshot::TerminalStyle,
     found: bool,
+    selected: bool,
     palette: &TerminalPalette,
     minimum_contrast: f32,
 ) -> TextRun {
     let mut run = text_style.to_run(byte_len);
     apply_terminal_style(&mut run, style, palette);
+    if selected && !style.attributes.hidden {
+        let background = terminal_rgb(terminal_selection_style(palette).background);
+        run.background_color = Some(background);
+        run.color = style::readable_foreground(run.color, background, minimum_contrast.max(3.0));
+        return run;
+    }
     let background = if style.attributes.inverse {
         style.foreground
     } else {

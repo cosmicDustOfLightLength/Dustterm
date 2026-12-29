@@ -55,6 +55,7 @@ async fn create_group(
 
 fn remote_draft(id: HostId, group_id: &str) -> HostDraft {
     HostDraft {
+        icon: None,
         id: Some(id),
         group_id: Some(group_id.to_owned()),
         name: "Build node".to_owned(),
@@ -174,6 +175,7 @@ async fn local_move_preserves_encrypted_environment_across_group_and_ungrouped()
     let outcome = service
         .save_local_host_recoverable(
             LocalHostDraft {
+                icon: None,
                 id: Some(id.clone()),
                 group_id: Some("local-source".to_owned()),
                 name: "Local build".to_owned(),
@@ -345,6 +347,7 @@ async fn delete_group_and_hosts_removes_members_and_cleans_unreferenced_vault_cr
     let doomed_local_outcome = service
         .save_local_host_recoverable(
             LocalHostDraft {
+                icon: None,
                 id: Some(doomed_local_id.clone()),
                 group_id: Some("disposable".to_owned()),
                 name: "Test text 2".to_owned(),

@@ -1513,6 +1513,7 @@ impl TerminalEngine {
                     .map(|found| found.start.max(start) - start..found.end.min(end) - start)
                     .collect();
                 rows.push(FilteredRow {
+                    line: grid.scroll_origin() as i64 + i64::from(line),
                     wrapped: line < last,
                     runs,
                     matches: inside,

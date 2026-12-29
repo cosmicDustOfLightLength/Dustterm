@@ -572,6 +572,7 @@ fn reconcile_candidate_credential_reference(
 
 fn host_draft_from_managed_host(host: &ManagedHost) -> HostDraft {
     HostDraft {
+        icon: host.icon.clone(),
         id: Some(host.id.clone()),
         group_id: host.group_id.clone(),
         name: host.name.clone(),
@@ -4703,6 +4704,13 @@ impl ConnectionsPanel {
             cx.notify();
         }
         self.reset_connection_probe();
+    }
+
+    pub(super) fn select_editor_icon(&mut self, icon: Option<String>, cx: &mut Context<Self>) {
+        if let Some(editor) = self.editor.as_mut() {
+            editor.icon = icon;
+            cx.notify();
+        }
     }
 
     pub(super) fn host_editor_fields_disabled(&self) -> bool {

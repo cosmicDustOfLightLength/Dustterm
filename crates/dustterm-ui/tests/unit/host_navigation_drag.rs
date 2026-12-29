@@ -295,6 +295,7 @@ impl HostManagementRepository for DragDirectory {
 
 fn remote(id: &str, group_id: Option<&str>) -> ManagedHost {
     ManagedHost {
+        icon: None,
         id: HostId::parse(id).unwrap(),
         group_id: group_id.map(str::to_owned),
         name: format!("Remote {id}"),
@@ -322,6 +323,7 @@ fn remote(id: &str, group_id: Option<&str>) -> ManagedHost {
 
 fn local(id: &str, group_id: Option<&str>) -> ManagedLocalHost {
     ManagedLocalHost {
+        icon: None,
         id: HostId::parse(id).unwrap(),
         group_id: group_id.map(str::to_owned),
         name: format!("Local {id}"),

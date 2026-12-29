@@ -417,6 +417,7 @@ async fn host_note_round_trips_and_invalid_notes_enter_read_only_recovery() {
 
 fn serial_draft(id: HostId, tags: Vec<String>) -> HostDraft {
     HostDraft {
+        icon: None,
         id: Some(id),
         group_id: None,
         name: "Synthetic serial console".to_owned(),
@@ -992,4 +993,30 @@ async fn old_remote_desktop_hosts_are_skipped_and_kept_on_disk() {
         .expect("save again");
     assert!(!fs::read_to_string(&ssh_path).expect("host").contains("rdp_options"));
     assert_eq!(fs::read_to_string(&desktop_path).expect("kept"), desktop);
+}
+
+#[tokio::test]
+async fn the_chosen_icon_is_saved_copied_and_removed() {
+    let root = tempdir().unwrap();
+    let store = ConfigurationStore::initialize(root.path()).unwrap();
+    let service = HostManagementService::new(Arc::new(HostConfigurationRepository::new(store)));
+    let id = HostId::parse("with-icon").unwrap();
+    let path = root.path().join("hosts/with-icon.toml");
+
+    let mut draft = serial_draft(id.clone(), Vec::new());
+    draft.icon = Some("../router".to_owned());
+    assert!(service.save_host(draft.clone(), None).await.is_err());
+
+    draft.icon = Some("radio-tower".to_owned());
+    let saved = service.save_host(draft.clone(), None).await.unwrap();
+    assert!(fs::read_to_string(&path).unwrap().contains("icon = \"radio-tower\""));
+    let loaded = service.load_host(&id).await.unwrap().unwrap();
+    assert_eq!(loaded.icon.as_deref(), Some("radio-tower"));
+    let copy = service.draft_for_copy(&id, "Copy".to_owned()).await.unwrap();
+    assert_eq!(copy.icon, loaded.icon);
+
+    draft.icon = None;
+    let saved = service.save_host(draft, Some(saved.revision)).await.unwrap();
+    assert_eq!(saved.icon, None);
+    assert!(!fs::read_to_string(&path).unwrap().contains("icon = "));
 }

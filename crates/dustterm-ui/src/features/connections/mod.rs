@@ -4,6 +4,7 @@ mod editor_text;
 mod form;
 mod form_layout;
 mod form_render;
+pub(crate) mod host_icon_select;
 pub(crate) mod host_icons;
 pub(crate) mod host_key_dialog;
 mod host_navigation;

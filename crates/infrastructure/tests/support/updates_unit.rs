@@ -43,7 +43,7 @@ fn publish(server: &Server, version: &str) {
     server.put(&name, program);
     server.put(SIGNATURE, key().sign(sums.as_bytes()).as_ref());
     server.put(SUMS, sums);
-    server.put("latest", r#"{"body":"- Faster lamps\r\n- Fixed colours"}"#);
+    server.put("latest", r####"{"body":"### Added\r\n\r\n- **Faster** `RX` lamps\r\n- Fixed colours"}"####);
 }
 
 fn updates(folder: &Path, server: &Arc<Server>) -> GithubUpdates {
@@ -83,7 +83,7 @@ async fn a_newer_signed_release_is_downloaded_and_checked() {
     assert_eq!(check(&updates, false).await, None);
     let found = check(&updates, true).await.unwrap();
     assert_eq!(found.version, "0.2.0");
-    assert_eq!(found.notes, "- Faster lamps\n- Fixed colours");
+    assert_eq!(found.notes, "Added\n\n- Faster RX lamps\n- Fixed colours");
     assert!(found.can_install);
 
     assert!(updates.install_after_exit().is_err());

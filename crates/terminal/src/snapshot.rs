@@ -413,6 +413,8 @@ pub struct FilteredLines {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct FilteredRow {
+    /// Number of the row since the start of the session; it stays the same while text scrolls.
+    pub line: i64,
     /// The next row continues this line.
     pub wrapped: bool,
     pub runs: Arc<[TerminalRun]>,

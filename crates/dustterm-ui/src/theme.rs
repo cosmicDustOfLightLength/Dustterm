@@ -112,6 +112,11 @@ impl ThemeTokens {
         self.success
     }
 
+    /// Blue for plain information; the accent may be green or red in some themes.
+    pub(crate) fn information(self) -> Hsla {
+        gpui_kit::rgb(if self.dark { 0x7cb7ff } else { 0x1d5fbf }).into()
+    }
+
     pub(crate) fn monitor_usage_color(self, percent: f64) -> Hsla {
         if !percent.is_finite() || percent < 75.0 {
             self.accent

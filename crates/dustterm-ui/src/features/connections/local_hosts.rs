@@ -26,6 +26,7 @@ use dustterm_domain::{
 };
 use tokio_util::sync::CancellationToken;
 
+use super::host_icon_select::{HostIconSelect, HostIconSelectEvent, icon_select};
 use super::{
     editor_text::{ListSeparator, format_list, parse_list},
     form::create_input,
@@ -41,6 +42,7 @@ pub(super) fn local_host_projection(
 ) -> VersionedProfile {
     VersionedProfile {
         profile: TerminalProfile {
+            icon: host.icon,
             id: host.id.as_str().to_owned(),
             name: host.name,
             shell: host.shell,
@@ -117,6 +119,7 @@ fn local_host_id(value: &str) -> Result<HostId, AppError> {
 
 fn local_host_draft(value: ProfileDraft) -> Result<LocalHostDraft, AppError> {
     Ok(LocalHostDraft {
+        icon: value.icon,
         id: value.id.as_deref().map(local_host_id).transpose()?,
         group_id: value.sidebar_group_id,
         name: value.name,
@@ -254,6 +257,8 @@ pub(super) struct LocalHostEditor {
     pub(super) args: Entity<TextareaState>,
     pub(super) env: Entity<TextareaState>,
     pub(super) group_id: Option<String>,
+    pub(super) icon: Option<String>,
+    pub(super) icon_select: Entity<HostIconSelect>,
     pub(super) dirty: bool,
     pub(super) validation_issue: Option<String>,
     validation_field: Option<LocalHostValidationField>,
@@ -261,6 +266,7 @@ pub(super) struct LocalHostEditor {
     baseline: LocalHostInputBaseline,
     sort_order: i64,
     _group_subscription: Subscription,
+    _icon_subscription: Subscription,
     _input_subscriptions: Vec<Subscription>,
 }
 
@@ -272,6 +278,7 @@ struct LocalHostInputBaseline {
     args: String,
     env: String,
     group_id: Option<String>,
+    icon: Option<String>,
 }
 
 pub(super) struct LocalHostDefaultRequest {
@@ -352,6 +359,7 @@ impl LocalHostEditor {
             || self.args.read(cx).value().as_ref() != self.baseline.args
             || self.env.read(cx).value().as_ref() != self.baseline.env
             || self.group_id != self.baseline.group_id
+            || self.icon != self.baseline.icon
     }
 
     fn needs_save(&self, cx: &gpui_kit::App) -> bool {
@@ -365,6 +373,7 @@ impl LocalHostEditor {
         let args_text = self.args.read(cx).value().to_string();
         let env_text = self.env.read(cx).value().to_string();
         Ok(ProfileDraft {
+            icon: self.icon.clone(),
             id: Some(self.profile_id.clone()),
             name: self.name.read(cx).value().to_string(),
             shell: self.shell.read(cx).value().to_string(),
@@ -2065,6 +2074,7 @@ impl ConnectionsPanel {
                     .map_or(0, |order| order.saturating_add(1));
                 let id = uuid::Uuid::new_v4().to_string();
                 let draft = ProfileDraft {
+                    icon: None,
                     id: Some(id),
                     name: crate::locale::text("Local terminal").to_string(),
                     shell: String::new(),
@@ -2313,6 +2323,7 @@ impl ConnectionsPanel {
             args: format_list(&draft.args, ListSeparator::Lines),
             env: format_environment(&draft.env),
             group_id: draft.sidebar_group_id.clone(),
+            icon: draft.icon.clone(),
         };
         let name = create_input(
             window,
@@ -2377,6 +2388,20 @@ impl ConnectionsPanel {
                 }
             },
         );
+        let icon_select = icon_select(draft.icon.as_ref(), window, cx);
+        let icon_subscription = cx.subscribe(
+            &icon_select,
+            move |panel, _, event: &HostIconSelectEvent, cx| {
+                if let SelectEvent::Confirm(Some(icon)) = event
+                    && panel.local_hosts.editor_generation == generation
+                {
+                    if let Some(editor) = panel.local_hosts.editor.as_mut() {
+                        editor.icon = icon.clone();
+                    }
+                    panel.refresh_local_host_dirty(cx);
+                }
+            },
+        );
         let input_subscriptions = vec![
             subscribe_local_host_input(&name, generation, LocalHostInputField::Name, cx),
             subscribe_local_host_input(&shell, generation, LocalHostInputField::Shell, cx),
@@ -2397,6 +2422,8 @@ impl ConnectionsPanel {
             args,
             env,
             group_id: draft.sidebar_group_id,
+            icon: draft.icon,
+            icon_select,
             dirty: false,
             validation_issue: None,
             validation_field: None,
@@ -2404,6 +2431,7 @@ impl ConnectionsPanel {
             baseline,
             sort_order: draft.sort_order,
             _group_subscription: group_subscription,
+            _icon_subscription: icon_subscription,
             _input_subscriptions: input_subscriptions,
         }
     }
@@ -2466,6 +2494,7 @@ fn subscribe_local_host_textarea(
 
 fn profile_to_draft(profile: &TerminalProfile) -> ProfileDraft {
     ProfileDraft {
+        icon: profile.icon.clone(),
         id: Some(profile.id.clone()),
         name: profile.name.clone(),
         shell: profile.shell.clone(),
@@ -2545,6 +2574,7 @@ fn read_editor_baseline(
         args: editor.args.read(cx).value().to_string(),
         env: editor.env.read(cx).value().to_string(),
         group_id: editor.group_id.clone(),
+        icon: editor.icon.clone(),
     }
 }
 

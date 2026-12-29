@@ -23,6 +23,7 @@ use crate::configuration::ConfigurationStore;
 #[derive(Deserialize)]
 struct LocalHostFile {
     id: String,
+    icon: Option<String>,
     group_id: Option<String>,
     name: String,
     sort_order: i64,
@@ -65,6 +66,7 @@ impl HostConfigurationRepository {
             validate_local_environment_reference(requested_id, reference)?;
         }
         Ok(ManagedLocalHost {
+            icon: file.icon,
             id: requested_id.clone(),
             group_id: file.group_id,
             name: file.name,
@@ -150,6 +152,7 @@ impl HostConfigurationRepository {
         set_string(root, "protocol", "local");
         set_string(root, "id", host_id.as_str());
         set_string(root, "name", &draft.name);
+        set_optional_string(root, "icon", draft.icon.as_deref());
         set_optional_string(root, "group_id", draft.group_id.as_deref());
         set_integer(root, "sort_order", draft.sort_order);
         set_string(root, "updated_at", &now);
