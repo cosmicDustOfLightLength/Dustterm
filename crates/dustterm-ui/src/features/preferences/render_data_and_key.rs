@@ -1,4 +1,5 @@
-//! Data folder and vault key page: everything stays on this computer, copies are up to the user.
+//! Key vault page: how the vault is protected, its key and the backup. Also the card with the
+//! files of the program, shown on the About page.
 
 use gpui_kit::{
     ClickEvent, Context, Hsla, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent,
@@ -18,7 +19,7 @@ use crate::theme::ThemeTokens;
 use super::{
     layout::{
         settings_block, settings_group, settings_inline_notice, settings_page_header,
-        settings_scroll_page,
+        settings_row, settings_scroll_page,
     },
     panel::{PreferencesPanel, RecoveryDirectoryStatus},
 };
@@ -31,35 +32,112 @@ impl PreferencesPanel {
     ) -> impl IntoElement {
         settings_scroll_page("preferences-data-and-key", &self.content_scroll, theme)
             .child(settings_block().child(settings_page_header(
-                crate::locale::text("Data & key"),
+                crate::locale::text("Key vault"),
                 Some(crate::locale::text(
-                    "Settings, hosts and passwords are kept only on this computer. To make a backup, close Dustterm and copy the whole data folder.",
+                    "Saved passwords and private keys, encrypted on this computer.",
                 )),
                 None,
                 theme,
             )))
-            .child(settings_block().child(self.render_data_folder_and_key(theme, cx)))
             .child(settings_block().child(self.render_vault_protection(theme, cx)))
+            .children(
+                self.vault_protection
+                    .key_is_plain()
+                    .then(|| settings_block().child(self.render_vault_key(theme, cx))),
+            )
+            .child(settings_block().child(settings_group(theme).child(settings_row(
+                Some(IconName::Copy),
+                crate::locale::text("Backup"),
+                Some(
+                    crate::locale::text(
+                        "Close Dustterm and copy the whole data folder. The button that opens it is in About.",
+                    )
+                    .into(),
+                ),
+                div(),
+                false,
+                theme,
+            ))))
             .child(settings_block().child(self.render_save_notice(theme)))
     }
 
-    /// Folder button and the editor of the local `vault-key.toml`.
-    fn render_data_folder_and_key(
+    /// Where the settings and logs are.
+    pub(super) fn render_program_files(
         &self,
         theme: ThemeTokens,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
-        let key_is_plain = self.vault_protection.key_is_plain();
-        let key_visible = self.connectivity.key_visible && key_is_plain;
-        let key_service_missing = self.vault_keys.is_none();
-        let directory_pending = matches!(
-            self.recovery_directory_status.as_ref(),
-            Some(RecoveryDirectoryStatus::Requesting)
-        );
-        let directory_error = match self.recovery_directory_status.as_ref() {
+        let disabled = self.configuration_directory.is_none()
+            || matches!(
+                self.recovery_directory_status.as_ref(),
+                Some(RecoveryDirectoryStatus::Requesting)
+            );
+        let error = match self.recovery_directory_status.as_ref() {
             Some(RecoveryDirectoryStatus::Failed(message)) => Some(message.clone()),
             _ => None,
         };
+        let button = |id: &'static str,
+                      icon: IconName,
+                      label: SharedString,
+                      directory: ConfigurationDirectoryKind,
+                      cx: &mut Context<Self>| {
+            Button::new(id)
+                .compact()
+                .outline()
+                .icon(Icon::new(icon).size(px(14.)))
+                .label(label)
+                .disabled(disabled)
+                .on_click(cx.listener(move |panel, _: &ClickEvent, _, cx| {
+                    panel.open_recovery_configuration_directory(directory, cx);
+                }))
+        };
+        settings_group(theme)
+            .child(settings_row(
+                Some(IconName::Folder),
+                crate::locale::text("Program files"),
+                Some(
+                    crate::locale::text(
+                        "Settings, hosts, the key vault and logs are kept only on this computer.",
+                    )
+                    .into(),
+                ),
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .items_center()
+                    .gap_2()
+                    .child(button(
+                        "data-folder-open-directory",
+                        IconName::FolderOpen,
+                        crate::locale::text("Open settings folder"),
+                        ConfigurationDirectoryKind::Root,
+                        cx,
+                    ))
+                    .child(button(
+                        "data-folder-open-logs",
+                        IconName::FileText,
+                        crate::locale::text("Open logs"),
+                        ConfigurationDirectoryKind::Logs,
+                        cx,
+                    )),
+                false,
+                theme,
+            ))
+            .when_some(error, |card, error| {
+                card.child(
+                    div()
+                        .w_full()
+                        .px(theme.metrics.panel_padding)
+                        .pb(theme.metrics.panel_padding)
+                        .child(key_note(error, theme.error, theme)),
+                )
+            })
+    }
+
+    /// Shows and edits the local `vault-key.toml`; only while nothing protects the vault.
+    fn render_vault_key(&self, theme: ThemeTokens, cx: &mut Context<Self>) -> impl IntoElement {
+        let key_visible = self.connectivity.key_visible;
+        let key_service_missing = self.vault_keys.is_none();
         let key_editor_disabled = key_service_missing || self.connectivity.key_loading;
         let key_editor_height = self.connectivity.key_document_height;
         let panel_entity = cx.entity().downgrade();
@@ -90,114 +168,38 @@ impl PreferencesPanel {
             });
 
         settings_group(theme)
-            .child(
-                div()
-                    .w_full()
-                    .px(theme.metrics.panel_padding)
-                    .py(theme.metrics.gap * 1.15)
-                    .flex()
-                    .flex_wrap()
-                    .items_center()
-                    .justify_between()
-                    .gap(theme.metrics.gap)
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w(rems(12.))
-                            .flex()
-                            .items_center()
-                            .gap(theme.metrics.gap)
-                            .child(
-                                Icon::new(IconName::FileKey)
-                                    .size(theme.metrics.icon_size)
-                                    .text_color(theme.muted)
-                                    .flex_shrink_0(),
-                            )
-                            .child(
-                                div()
-                                    .text_size(theme.text_sm)
-                                    .font_weight(theme.settings_medium_font_weight())
-                                    .text_color(theme.foreground)
-                                    .child(crate::locale::text(
-                                        "Data folder & key",
-                                    )),
-                            ),
+            .child(settings_row(
+                Some(IconName::FileKey),
+                crate::locale::text("Vault key"),
+                Some(
+                    crate::locale::text(
+                        "It opens the key vault. Without a master password or a security key it lies on the disk next to the vault.",
                     )
-                    .child(
-                        div()
-                            .max_w_full()
-                            .flex()
-                            .flex_wrap()
-                            .items_center()
-                            .gap_2()
-                            .child(
-                                Button::new("data-folder-open-directory")
-                                    .compact()
-                                    .outline()
-                                    .icon(Icon::new(IconName::FolderOpen).size(px(14.)))
-                                    .label(crate::locale::text(
-                                        "Open config folder",
-                                    ))
-                                    .disabled(
-                                        self.configuration_directory.is_none() || directory_pending,
-                                    )
-                                    .on_click(cx.listener(|panel, _: &ClickEvent, _, cx| {
-                                        panel.open_recovery_configuration_directory(
-                                            ConfigurationDirectoryKind::Root,
-                                            cx,
-                                        );
-                                    })),
-                            )
-                            .child(
-                                Button::new("data-folder-open-logs")
-                                    .compact()
-                                    .outline()
-                                    .icon(Icon::new(IconName::FileText).size(px(14.)))
-                                    .label(crate::locale::text("Open logs"))
-                                    .disabled(
-                                        self.configuration_directory.is_none() || directory_pending,
-                                    )
-                                    .on_click(cx.listener(|panel, _: &ClickEvent, _, cx| {
-                                        panel.open_recovery_configuration_directory(
-                                            ConfigurationDirectoryKind::Logs,
-                                            cx,
-                                        );
-                                    })),
-                            )
-                            .children(key_is_plain.then(|| {
-                                Button::new("data-folder-toggle-key")
-                                    .compact()
-                                    .outline()
-                                    .icon(
-                                        Icon::new(if key_visible {
-                                            IconName::EyeOff
-                                        } else {
-                                            IconName::Eye
-                                        })
-                                        .size(px(14.)),
-                                    )
-                                    .label(if key_visible {
-                                        crate::locale::text("Hide key")
-                                    } else {
-                                        crate::locale::text("Show key")
-                                    })
-                                    .on_click(cx.listener(|panel, _: &ClickEvent, _, cx| {
-                                        panel.connectivity.key_visible =
-                                            !panel.connectivity.key_visible;
-                                        cx.notify();
-                                    }))
-                            })),
-                    ),
-            )
-            .when_some(directory_error, |card, err| {
-                card.child(
-                    div()
-                        .w_full()
-                        .px(theme.metrics.panel_padding)
-                        .pb(theme.metrics.panel_padding)
-                        .child(key_note(err, theme.error, theme)),
-                )
-            })
+                    .into(),
+                ),
+                Button::new("data-folder-toggle-key")
+                    .compact()
+                    .outline()
+                    .icon(
+                        Icon::new(if key_visible {
+                            IconName::EyeOff
+                        } else {
+                            IconName::Eye
+                        })
+                        .size(px(14.)),
+                    )
+                    .label(if key_visible {
+                        crate::locale::text("Hide key")
+                    } else {
+                        crate::locale::text("Show key")
+                    })
+                    .on_click(cx.listener(|panel, _: &ClickEvent, _, cx| {
+                        panel.connectivity.key_visible = !panel.connectivity.key_visible;
+                        cx.notify();
+                    })),
+                false,
+                theme,
+            ))
             .when(key_visible, |card| {
                 card.child(
                     div()

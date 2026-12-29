@@ -250,6 +250,7 @@ Background image path	Ścieżka obrazu tła
 Background image path must be at most 1,024 characters.	Ścieżka obrazu tła może mieć najwyżej 1024 znaki.
 Background opacity	Krycie tła
 Background session	Sesja w tle
+Backup	Kopia zapasowa
 Backup folder: {backup_directory_name}. Keep it, then retry initialization.	Folder kopii: {}. Zachowaj go i ponów przygotowanie.
 Backup location: {location}. Don't delete or overwrite any files manually.	Miejsce kopii: {}. Nie usuwaj i nie nadpisuj ręcznie żadnych plików.
 Bar	Pionowa kreska
@@ -436,6 +437,7 @@ Clipboard copy was not confirmed; the selection is kept so you can retry.	Kopiow
 Clipboard could not be verified; retry.	Nie udało się sprawdzić schowka, spróbuj ponownie.
 Close	Zamknij
 Close 	Zamknij 
+Close Dustterm and copy the whole data folder. The button that opens it is in About.	Zamknij Dustterm i skopiuj cały folder. Otworzysz go przyciskiem w „O programie”.
 Close and keep verification notice	Zamknij i zachowaj informację o sprawdzeniu
 Close connection editor	Zamknij edytor połączenia
 Close content instance	Zamykanie zawartości
@@ -856,10 +858,8 @@ Cut	Wytnij
 DNS lookup	Zapytanie DNS
 Dark	Ciemny
 Dark theme	Motyw ciemny
-Data & key	Dane i klucz
 Data bits	Bity danych
 Data folder	Folder danych
-Data folder & key	Folder danych i klucz
 Data folder needs confirmation	Folder danych wymaga potwierdzenia
 Data format {data_format} isn't supported by this version; original files are untouched.	Ta wersja nie obsługuje formatu danych {}; oryginalne pliki są nienaruszone.
 Data format {format}	Format danych {}
@@ -1490,6 +1490,7 @@ Invalid tmux session target; no command was sent.	Nieprawidłowy cel sesji tmux;
 Invalid tunnel configuration; check listen or target ports.	Nieprawidłowa konfiguracja tunelu; sprawdź port nasłuchu lub docelowy.
 It is unknown whether the target file was committed	Nie wiadomo, czy plik docelowy zapisano
 It is unknown whether the target file was committed; check the target first	Nie wiadomo, czy plik docelowy zapisano; najpierw go sprawdź
+It opens the key vault. Without a master password or a security key it lies on the disk next to the vault.	Otwiera magazyn kluczy. Bez hasła głównego i klucza sprzętowego leży na dysku obok magazynu.
 Item	Element
 Item {} contains an invalid environment variable name or unsupported character.	Element {} zawiera nieprawidłową nazwę zmiennej środowiskowej lub nieobsługiwany znak.
 Item {} must use KEY=VALUE format.	Pozycja {} musi mieć format KLUCZ=WARTOŚĆ.
@@ -1516,6 +1517,7 @@ Key passphrase (optional)	Hasło do klucza (opcjonalnie)
 Key saved	Klucz zapisano
 Key saved with a backup of the previous file	Klucz zapisano wraz z kopią poprzedniego pliku
 Key source	Źródło klucza
+Key vault	Magazyn kluczy
 Key vault padlock	Kłódka magazynu kluczy
 Keyboard shortcuts	Skróty klawiszowe
 Keyboard-interactive (keyboard-interactive)	Interaktywnie z klawiatury (keyboard-interactive)
@@ -1974,7 +1976,6 @@ Open a text file from the file panel.	Otwórz plik tekstowy z panelu plików.
 Open a workflow first	Najpierw otwórz scenariusz
 Open command history	Otwórz historię poleceń
 Open command snippets	Otwórz snippety poleceń
-Open config folder	Otwórz folder konfiguracji
 Open configuration folder	Otwórz folder konfiguracji
 Open connections keep running. When off, the X button closes the program completely.	Otwarte połączenia działają dalej. Po wyłączeniu przycisk X zamyka program całkowicie.
 Open container files	Otwórz pliki kontenera
@@ -1998,6 +1999,7 @@ Open quick navigation.	Otwiera szybkie przechodzenie.
 Open recordings folder	Otwórz folder nagrań
 Open setting: {}	Otwórz ustawienie: {}
 Open settings	Otwórz ustawienia
+Open settings folder	Otwórz folder ustawień
 Open snippets	Otwórz snippety
 Open system information	Otwórz informacje o systemie
 Open terminal	Otwórz terminal
@@ -2177,6 +2179,7 @@ Profile name is required and must be at most 256 bytes.	Nazwa profilu jest wymag
 Profile saved.	Profil zapisano.
 Profile validation failed. Review the messages below.	Profil zawiera błędy. Sprawdź komunikaty poniżej.
 Profiles	Profile
+Program files	Pliki programu
 Protect with this password	Chroń tym hasłem
 Protecting the copied password file failed	Nie udało się zabezpieczyć skopiowanego pliku z hasłami
 Protecting the vault failed	Nie udało się zabezpieczyć magazynu
@@ -2671,6 +2674,7 @@ Save to my snippets	Zapisz w moich snippetach
 Saved	Zapisano
 Saved (.cast) · {bytes_written} B	Zapisano (.cast) · {} B
 Saved forward definition: {}	Zapisano definicję przekierowania: {}
+Saved passwords and private keys, encrypted on this computer.	Zapisane hasła i klucze prywatne, zaszyfrowane na tym komputerze.
 Saved rules apply to regular terminals; fullscreen apps using the alternate screen are excluded.	Zapisane reguły działają w zwykłych terminalach, ale nie w programach pełnoekranowych.
 Saved · {bytes_written} B	Zapisano · {} B
 Saving files. The app will quit when saving finishes.	Trwa zapis plików. Program zamknie się po zakończeniu.
@@ -2869,7 +2873,7 @@ Settings snapshot is unavailable.	Ustawienia są niedostępne.
 Settings updated from outside the app.	Ustawienia zmieniono poza aplikacją.
 Settings validation failed. Review the messages below.	Ustawienia zawierają błędy. Sprawdź komunikaty poniżej.
 Settings were updated outside the app; your current edits were preserved.	Ustawienia zmieniono poza programem; Twoje obecne zmiany zachowano.
-Settings, hosts and passwords are kept only on this computer. To make a backup, close Dustterm and copy the whole data folder.	Ustawienia, hosty i hasła są tylko na tym komputerze. Kopia zapasowa: zamknij Dustterm i skopiuj cały folder danych.
+Settings, hosts, the key vault and logs are kept only on this computer.	Ustawienia, hosty, magazyn kluczy i logi są tylko na tym komputerze.
 Several IdentityFile entries cannot be mapped safely to one private key path	Kilku wpisów IdentityFile nie da się bezpiecznie sprowadzić do jednej ścieżki klucza
 Shared by all transfers.	Wspólne dla wszystkich przesyłań.
 Shell argument quoting	Cytowanie argumentów powłoki
@@ -4614,6 +4618,7 @@ Variable name	Nazwa zmiennej
 Variable rendering strategy	Sposób wstawiania zmiennej
 Variable validation regex is invalid	Wyrażenie regularne zmiennej jest nieprawidłowe
 Variable {index}	Zmienna {}
+Vault key	Klucz magazynu
 Verified: the definition was saved. It was not started automatically; start it from the list.	Sprawdzono: definicję zapisano. Nie uruchomiono jej automatycznie; uruchom ją z listy.
 Verified: the original ID was not saved. The draft is retained; save again explicitly if needed. No automatic retry was made.	Sprawdzono: pierwotnego ID nie zapisano. Szkic zachowano; w razie potrzeby zapisz ponownie. Automatycznie nie ponowiono.
 Verified: the previous workspace change was not committed. You can explicitly retry; the current layout and drafts are retained.	Sprawdzono: poprzedniej zmiany obszaru roboczego nie zatwierdzono. Możesz ją ponowić; obecny układ i szkice zachowano.

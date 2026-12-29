@@ -624,13 +624,14 @@ fn production_navigation_opens_all_settings_pages(app: &mut TestAppContext) {
         ("preferences-nav-keywords", "keyword-new"),
         ("preferences-nav-suggestions", "suggestions-enabled"),
         ("preferences-nav-sftp", "preferences-sftp-advanced"),
-        ("preferences-nav-data", "data-folder-open-directory"),
+        ("preferences-nav-data", "data-folder-toggle-key"),
         ("preferences-nav-desktop", "desktop-notifications-enabled"),
         (
             "preferences-nav-shortcuts",
             "settings-shortcut-platform-windows",
         ),
         ("preferences-nav-about", "settings-about-github"),
+        ("preferences-nav-about", "data-folder-open-directory"),
     ] {
         scroll_until_visible(visual, navigation, "preferences-navigation-viewport", -8.);
         click(visual, navigation);

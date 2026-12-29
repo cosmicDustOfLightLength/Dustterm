@@ -160,7 +160,7 @@ fn section_category_label(section: PreferencesSection) -> gpui_kit::SharedString
         PreferencesSection::Sftp => crate::locale::text("SFTP"),
         PreferencesSection::SerialPorts => crate::locale::text("Serial ports"),
         PreferencesSection::Android => crate::locale::text("Android"),
-        PreferencesSection::DataAndKey => crate::locale::text("Data & key"),
+        PreferencesSection::DataAndKey => crate::locale::text("Key vault"),
         PreferencesSection::Desktop => crate::locale::text("Notifications"),
         PreferencesSection::Shortcuts => crate::locale::text("Keyboard shortcuts"),
         PreferencesSection::About => crate::locale::text("About"),
@@ -244,8 +244,8 @@ fn navigation_targets(
         (
             "data",
             PreferencesSection::DataAndKey,
-            "Data & key",
-            "data folder backup copy vault key",
+            "Key vault",
+            "key vault master password YubiKey lock recovery backup copy hasło magazyn",
         ),
         (
             "desktop",
@@ -263,7 +263,7 @@ fn navigation_targets(
             "about",
             PreferencesSection::About,
             "About",
-            "about version license GitHub update new download",
+            "about version license GitHub update new download data folder logs files logi pliki",
         ),
     ];
     let mut targets: Vec<_> = pages
@@ -390,7 +390,7 @@ fn navigation_targets(
             "settings-data-panel",
             PreferencesSection::DataAndKey,
             "",
-            "data folder backup copy vault key",
+            "key vault master password YubiKey lock recovery backup copy hasło magazyn",
             0,
         ),
         (
@@ -411,7 +411,7 @@ fn navigation_targets(
             "settings-about-panel",
             PreferencesSection::About,
             "",
-            "about version",
+            "about version data folder logs files logi pliki",
             0,
         ),
     ] {

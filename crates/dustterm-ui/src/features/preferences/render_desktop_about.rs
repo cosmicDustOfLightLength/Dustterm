@@ -793,6 +793,7 @@ impl PreferencesPanel {
                 theme,
             )))
             .children(self.render_updates(theme, cx).map(|updates| settings_block().child(updates)))
+            .child(settings_block().child(self.render_program_files(theme, cx)))
             .child(settings_block().child(about_card))
             .child(settings_block().child(self.render_save_notice(theme)))
     }

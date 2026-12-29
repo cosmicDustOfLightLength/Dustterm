@@ -13,6 +13,10 @@ The newest version is at the top. Dustterm also shows the notes of a new version
 
 - The README tells what the server and container panels do on a server and links to the script of the first one.
 
+### Changed
+
+- **Settings → Data & key** is now **Key vault**: master password, security key, vault key and backup. The buttons that open the settings folder and the logs moved to **About → Program files**.
+
 ## 0.1.6
 
 ### Added

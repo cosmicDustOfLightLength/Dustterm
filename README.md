@@ -79,7 +79,7 @@ The dot next to a saved host is green when the host answers and red when it does
 
 The key vault holds the saved passwords and private keys, encrypted with XChaCha20-Poly1305. By default its own key lies next to it in `secrets/vault-key.toml`, so whoever can read your data folder can open it.
 
-**Settings → Data & key** offers two ways to remove that file:
+**Settings → Key vault** offers two ways to remove that file:
 
 - **Master password.** The key is computed from your password with Argon2id (256 MiB of memory, three passes), which makes guessing slow. Works on every system.
 - **Security key**, on Windows. A FIDO2 key such as a YubiKey then computes a secret after its PIN and a touch, and only that secret opens the vault.
