@@ -47,7 +47,7 @@ const FORM_FIELD_GAP_PX: f32 = 12.0;
 const ENDPOINT_PORT_INPUT_MIN_WIDTH_PX: f32 = 80.0;
 const NETWORK_FIELD_LABEL_WIDTH_PX: f32 = FORM_FIELD_LABEL_WIDTH_REM * 16.0;
 const NETWORK_FIELD_CONTROL_MAX_WIDTH_PX: f32 = 192.0;
-const EDITOR_ACTION_WIDTH_REM: f32 = 9.0;
+const EDITOR_ACTION_WIDTH_REM: f32 = 10.75;
 
 fn editor_action_button(button: Button, theme: ThemeTokens) -> Button {
     button
@@ -326,6 +326,7 @@ fn render_remote_host_editor(
         .child(
             editor_action_button(Button::new("connections-editor-save"), theme)
                 .debug_selector(|| "connections-editor-save".to_owned())
+                .icon(AssetIconName::Save)
                 .label(if saving {
                     crate::locale::text("Saving…")
                 } else if panel.save_outcome_unknown {
@@ -636,6 +637,7 @@ fn render_local_host_editor(
         .child(
             editor_action_button(Button::new("connections-local-editor-save"), theme)
                 .debug_selector(|| "connections-local-editor-save".to_owned())
+                .icon(AssetIconName::Save)
                 .label(if saving {
                     crate::locale::text("Saving…")
                 } else if panel.local_hosts.save_outcome_unknown {
@@ -1390,6 +1392,7 @@ fn editor_cancel_button(
     Button::new(id)
         .debug_selector(move || id.to_owned())
         .compact()
+        .icon(AssetIconName::X)
         .disabled(saving)
         .on_click(cx.listener(|panel, _: &ClickEvent, window, cx| {
             panel.cancel_editor(window, cx);
@@ -1412,6 +1415,7 @@ fn render_probe_action(
             .when(running, |button| {
                 button.child(Spinner::new().with_size(px(14.)).color(theme.muted))
             })
+            .when(!running, |button| button.icon(AssetIconName::PlugZap))
             .label(if running {
                 crate::locale::text("Cancel test")
             } else {
@@ -2105,6 +2109,7 @@ fn render_discard_confirmation(
                     let mut actions = crate::ui_surface::dialog_actions(theme).w_full().child(
                         Button::new("connections-editor-keep-editing")
                             .compact()
+                            .icon(AssetIconName::Pencil)
                             .label(if local_outcome_unknown {
                                 crate::locale::text("Return to verification")
                             } else {
@@ -2118,6 +2123,7 @@ fn render_discard_confirmation(
                         actions = actions.child(
                             Button::new("connections-editor-discard")
                                 .compact()
+                                .icon(AssetIconName::Undo2)
                                 .label(if outcome_unknown {
                                     crate::locale::text("Close and keep verification notice")
                                 } else {

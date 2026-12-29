@@ -117,6 +117,7 @@ impl PreferencesPanel {
 
         let header_actions = div()
             .flex_shrink_0()
+            .max_w_full()
             .flex()
             .flex_wrap()
             .items_center()
@@ -127,7 +128,8 @@ impl PreferencesPanel {
                         actions.child(
                             Button::new("profile-set-default")
                                 .compact()
-                                .custom(settings_ghost_variant(theme, cx))
+                                .outline()
+                                .icon(gpui_kit::assets::IconName::Star)
                                 .label(crate::locale::text("Set as default"))
                                 .disabled(readonly || controls_locked)
                                 .on_click(cx.listener(|panel, _: &ClickEvent, _, cx| {

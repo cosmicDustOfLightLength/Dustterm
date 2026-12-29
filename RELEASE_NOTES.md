@@ -2,6 +2,13 @@
 
 The newest version is at the top. Dustterm also shows the notes of a new version in **Settings → About → Updates**.
 
+## 0.1.9
+
+### Changed
+
+- More buttons have icons: in the host window, the profiles, the updates and the questions about unsaved changes.
+- The buttons **Set as default**, **Show all** and **Restore defaults** in the settings have a border like the others.
+
 ## 0.1.8
 
 ### Changed

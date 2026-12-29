@@ -853,6 +853,7 @@ impl PreferencesPanel {
                 actions = actions.child(
                     button("settings-update-check", "Check now")
                         .outline()
+                        .icon(IconName::RefreshCw)
                         .on_click(move |_: &ClickEvent, _, cx| {
                             updates.update(cx, |updates, cx| updates.check_now(cx));
                         }),

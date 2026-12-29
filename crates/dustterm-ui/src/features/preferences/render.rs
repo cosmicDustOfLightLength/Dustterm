@@ -1140,6 +1140,7 @@ impl PreferencesPanel {
                                                 &self.close_confirmation_focus.keep_editing,
                                             )
                                             .compact()
+                                            .icon(gpui_kit::assets::IconName::Pencil)
                                             .label(crate::locale::text("Keep editing"))
                                             .on_click(cx.listener(
                                                 |panel, _: &ClickEvent, _, cx| {
@@ -1151,6 +1152,7 @@ impl PreferencesPanel {
                                         Button::new("preferences-close-discard")
                                             .track_focus(&self.close_confirmation_focus.discard)
                                             .compact()
+                                            .icon(gpui_kit::assets::IconName::Undo2)
                                             .label(crate::locale::text("Discard and return"))
                                             .on_click(cx.listener(
                                                 |panel, _: &ClickEvent, window, cx| {
@@ -1219,6 +1221,7 @@ impl PreferencesPanel {
                                                     .keep_editing,
                                             )
                                             .compact()
+                                            .icon(gpui_kit::assets::IconName::Pencil)
                                             .label(crate::locale::text("Keep editing"))
                                             .on_click(cx.listener(
                                                 |panel, _: &ClickEvent, _, cx| {
@@ -1232,6 +1235,7 @@ impl PreferencesPanel {
                                                 &self.profile_switch_confirmation_focus.discard,
                                             )
                                             .compact()
+                                            .icon(gpui_kit::assets::IconName::Undo2)
                                             .label(crate::locale::text("Discard and switch"))
                                             .on_click(cx.listener(
                                                 |panel, _: &ClickEvent, window, cx| {
@@ -1301,6 +1305,7 @@ impl PreferencesPanel {
                                                     .keep_editing,
                                             )
                                             .compact()
+                                            .icon(gpui_kit::assets::IconName::Pencil)
                                             .label(crate::locale::text("Keep editing"))
                                             .on_click(cx.listener(
                                                 |panel, _: &ClickEvent, _, cx| {
@@ -1314,6 +1319,7 @@ impl PreferencesPanel {
                                                 &self.profile_reload_confirmation_focus.discard,
                                             )
                                             .compact()
+                                            .icon(gpui_kit::assets::IconName::Undo2)
                                             .label(crate::locale::text("Discard and reload"))
                                             .on_click(cx.listener(
                                                 |panel, _: &ClickEvent, _, cx| {
@@ -1461,6 +1467,7 @@ impl PreferencesPanel {
                                     Button::new("preferences-quit-cancel")
                                         .track_focus(&self.quit_confirmation_focus.keep_editing)
                                         .compact()
+                                        .icon(gpui_kit::assets::IconName::Pencil)
                                         .label(crate::locale::text("Keep editing"))
                                         .on_click(cx.listener(|panel, _: &ClickEvent, _, cx| {
                                             panel.cancel_quit(cx)
@@ -1470,6 +1477,7 @@ impl PreferencesPanel {
                                     Button::new("preferences-quit-confirm")
                                         .track_focus(&self.quit_confirmation_focus.discard)
                                         .compact()
+                                        .icon(gpui_kit::assets::IconName::Undo2)
                                         .label(crate::locale::text(
                                             "Discard and quit",
                                         ))

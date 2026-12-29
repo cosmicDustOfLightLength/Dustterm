@@ -137,7 +137,7 @@ impl PreferencesPanel {
                     .child(
                         Button::new("preferences-toolbar-show-all")
                             .compact()
-                            .custom(settings_ghost_variant(theme, cx))
+                            .outline()
                             .icon(IconName::Eye)
                             .label(crate::locale::text("Show all"))
                             .disabled(locked || all_visible)
@@ -148,7 +148,7 @@ impl PreferencesPanel {
                     .child(
                         Button::new("preferences-toolbar-reset")
                             .compact()
-                            .custom(settings_ghost_variant(theme, cx))
+                            .outline()
                             .icon(IconName::RotateCcw)
                             .label(crate::locale::text("Restore defaults"))
                             .disabled(locked || at_default)
