@@ -4,7 +4,7 @@ use std::{collections::HashMap, sync::Arc};
 
 use gpui_kit::{
     AnyElement, AppContext as _, Context, Entity, IntoElement as _, ParentElement as _,
-    Styled as _, Subscription, Window, component::button::Button, div, prelude::FluentBuilder as _,
+    Styled as _, Subscription, Window, div,
 };
 use dustterm_application::sessions::{SerialDebugControl, SerialDebugSnapshot, UiSessionBinding};
 use dustterm_application::{
@@ -12,7 +12,7 @@ use dustterm_application::{
 };
 use dustterm_domain::{identity::SessionId, sessions::SerialLineControl};
 
-use super::RootView;
+use super::{PaneId, RootView};
 use crate::features::serial_toolbar::{SerialDebugToolbar, SerialToolbarEvent};
 use crate::theme::ThemeTokens;
 
@@ -20,7 +20,6 @@ pub(super) struct BoundSerialToolbar {
     binding: UiSessionBinding,
     control: Arc<dyn SerialDebugControl>,
     toolbar: Entity<SerialDebugToolbar>,
-    visible: bool,
     pending: Option<u64>,
     _subscription: Subscription,
 }
@@ -72,8 +71,20 @@ fn serial_write_failure(
 }
 
 impl RootView {
+    /// Kept for the pane, so the bar is still open after the port was connected again.
+    pub(super) fn toggle_serial_controls(&mut self, pane_id: PaneId, cx: &mut Context<Self>) {
+        let RootView { serial_controls, workspace_runtime, .. } = self;
+        serial_controls.retain(|pane| workspace_runtime.pane(pane).is_some());
+        if !serial_controls.remove(&pane_id) {
+            serial_controls.insert(pane_id);
+        }
+        self.refresh_transient_terminal(cx);
+    }
+
+    /// The bar is made even while hidden, because a speed chosen in the host list goes through it.
     pub(super) fn render_serial_debug_toolbar(
         &mut self,
+        pane_id: &PaneId,
         binding: &UiSessionBinding,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -108,49 +119,25 @@ impl RootView {
                     binding: binding.clone(),
                     control,
                     toolbar,
-                    visible: false,
                     pending: None,
                     _subscription: subscription,
                 },
             );
         }
-        let entry = self.serial_toolbars.get(&binding.session_id)?;
-        let visible = entry.visible;
-        let toolbar = entry.toolbar.clone();
-        let session_id = binding.session_id.clone();
-        let expected_binding = binding.clone();
-        let toggle = Button::new(format!("serial-debug-toggle-{}", session_id.as_str()))
-            .compact()
-            .outline()
-            .label(if visible {
-                crate::locale::text("Hide serial controls")
-            } else {
-                crate::locale::text("Serial controls")
-            })
-            .on_click(cx.listener(move |root, _, _, cx| {
-                if let Some(entry) = root
-                    .serial_toolbars
-                    .get_mut(&session_id)
-                    .filter(|entry| entry.binding == expected_binding)
-                {
-                    entry.visible = !entry.visible;
-                    root.refresh_transient_terminal(cx);
-                }
-            }));
+        if !self.serial_controls.contains(pane_id) {
+            return None;
+        }
+        let toolbar = self.serial_toolbars.get(&binding.session_id)?.toolbar.clone();
         let theme = ThemeTokens::current(window, cx);
         Some(
             div()
                 .w_full()
-                .flex()
-                .flex_col()
                 .px_2()
                 .py_1()
-                .gap_1()
                 .bg(theme.panel)
                 .border_b_1()
                 .border_color(theme.border)
-                .child(div().flex().justify_end().child(toggle))
-                .when(visible, |row| row.child(toolbar))
+                .child(toolbar)
                 .into_any_element(),
         )
     }

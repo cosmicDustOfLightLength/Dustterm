@@ -612,6 +612,8 @@ pub struct RootView {
     /// Shown in menus next to the action.
     pub(crate) clear_terminal_shortcut: Option<String>,
     terminal_filters: std::collections::HashMap<PaneId, terminal_filter::PaneFilter>,
+    /// Panes with the bar of the serial port open.
+    serial_controls: std::collections::HashSet<PaneId>,
     updates: Option<Entity<crate::features::updates::Updates>>,
     keyword_triggers: keyword_triggers::KeywordTriggerRuntime,
     pending_ssh_drop: Option<ssh_file_drop::PendingSshDrop>,
@@ -1574,6 +1576,7 @@ impl RootView {
                     session_disconnected: self.pane_session_disconnected(&pane_id),
                     clear_shortcut: self.clear_terminal_shortcut.clone(),
                     filter_open: self.terminal_filters.contains_key(&pane_id),
+                    serial_controls_open: self.serial_controls.contains(&pane_id),
                     broadcast: runtime
                         .map(|runtime| {
                             self.workspace_broadcast_header_projection(
@@ -2453,7 +2456,7 @@ impl RootView {
         }
         if matches!(projection.target.as_ref(), Some(SessionTarget::Serial(_)))
             && let Some(binding) = active_binding.as_ref()
-            && let Some(toolbar) = self.render_serial_debug_toolbar(binding, window, cx)
+            && let Some(toolbar) = self.render_serial_debug_toolbar(&pane_id, binding, window, cx)
         {
             container = container.child(toolbar);
         }
@@ -2884,6 +2887,9 @@ impl RootView {
                     }
                     crate::features::workspace_panes::PaneMoreAction::ToggleFilter => {
                         self.toggle_terminal_filter(pane_id, window, cx);
+                    }
+                    crate::features::workspace_panes::PaneMoreAction::ToggleSerialControls => {
+                        self.toggle_serial_controls(pane_id, cx);
                     }
                     crate::features::workspace_panes::PaneMoreAction::ExportOutput => {
                         self.export_pane_terminal_output(tab_id, pane_id, window, cx);
@@ -3797,6 +3803,7 @@ impl RootView {
             serial_reconnects: Default::default(),
             clear_terminal_shortcut: None,
             terminal_filters: Default::default(),
+            serial_controls: Default::default(),
             updates,
             serial_requests: Default::default(),
             keyword_triggers: keyword_triggers::KeywordTriggerRuntime::default(),

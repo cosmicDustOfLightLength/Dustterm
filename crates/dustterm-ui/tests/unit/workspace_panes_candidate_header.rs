@@ -37,6 +37,7 @@ fn pane_header(pane: &PaneId) -> PaneHeaderProjection {
         session_disconnected: false,
         clear_shortcut: None,
         filter_open: false,
+        serial_controls_open: false,
         candidate_failed: false,
     }
 }
@@ -211,6 +212,7 @@ fn recording_button_renders_and_toggles_across_states(app: &mut TestAppContext) 
                     session_disconnected: false,
                     clear_shortcut: None,
                     filter_open: false,
+                    serial_controls_open: false,
                     candidate_failed: false,
                 },
             )

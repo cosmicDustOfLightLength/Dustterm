@@ -74,6 +74,7 @@ pub(crate) struct PaneHeaderProjection {
     pub(crate) candidate_failed: bool,
     pub(crate) clear_shortcut: Option<String>,
     pub(crate) filter_open: bool,
+    pub(crate) serial_controls_open: bool,
 }
 
 #[derive(Clone)]
@@ -189,6 +190,7 @@ pub(crate) enum PaneMoreAction {
     ExportOutput,
     OpenRecordings,
     ToggleFilter,
+    ToggleSerialControls,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -740,27 +742,31 @@ impl WorkspacePanes {
             }
             // Logs of devices are what the filter is for; SSH and shells have their own tools.
             if header_projection.serial_port {
-                let filter_pane = pane_id.clone();
-                let filter_label = crate::locale::text("Filter lines");
-                header = header.child(
-                    Button::new(format!("pane-filter-{}", pane_id.as_str()))
-                        .compact()
-                        .ghost()
-                        .icon(IconName::ListFilter)
-                        .selected(header_projection.filter_open)
-                        .w(px(22.))
-                        .h(px(22.))
-                        .flex_none()
-                        .accessibility_label(filter_label.clone())
-                        .tooltip(filter_label)
-                        .on_click(cx.listener(move |_, _, _, cx| {
-                            cx.stop_propagation();
-                            cx.emit(WorkspacePaneTerminalActionEvent {
-                                pane_id: filter_pane.clone(),
-                                action: PaneMoreAction::ToggleFilter,
-                            });
-                        })),
-                );
+                header = header
+                    .child(pane_toggle_button(
+                        format!("pane-filter-{}", pane_id.as_str()),
+                        IconName::ListFilter,
+                        crate::locale::text("Filter lines"),
+                        header_projection.filter_open,
+                        pane_id.clone(),
+                        PaneMoreAction::ToggleFilter,
+                        theme,
+                        cx,
+                    ))
+                    .child(pane_toggle_button(
+                        format!("pane-serial-controls-{}", pane_id.as_str()),
+                        IconName::SlidersHorizontal,
+                        if header_projection.serial_controls_open {
+                            crate::locale::text("Hide serial controls")
+                        } else {
+                            crate::locale::text("Serial controls")
+                        },
+                        header_projection.serial_controls_open,
+                        pane_id.clone(),
+                        PaneMoreAction::ToggleSerialControls,
+                        theme,
+                        cx,
+                    ));
             }
             let zoomed = self.zoomed_pane.as_ref() == Some(pane_id);
             header = header.child(pane_more_actions_button(
@@ -885,6 +891,37 @@ impl WorkspacePanes {
         }
         pane
     }
+}
+
+/// A button of the pane header that shows whether its bar is open.
+fn pane_toggle_button(
+    id: String,
+    icon: IconName,
+    label: SharedString,
+    open: bool,
+    pane_id: PaneId,
+    action: PaneMoreAction,
+    theme: ThemeTokens,
+    cx: &mut Context<WorkspacePanes>,
+) -> Button {
+    Button::new(id)
+        .compact()
+        .ghost()
+        .icon(gpui_kit::component::Icon::new(icon).when(open, |icon| icon.text_color(theme.accent)))
+        .selected(open)
+        .toggled(open)
+        .w(px(22.))
+        .h(px(22.))
+        .flex_none()
+        .accessibility_label(label.clone())
+        .tooltip(label)
+        .on_click(cx.listener(move |_, _, _, cx| {
+            cx.stop_propagation();
+            cx.emit(WorkspacePaneTerminalActionEvent {
+                pane_id: pane_id.clone(),
+                action,
+            });
+        }))
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

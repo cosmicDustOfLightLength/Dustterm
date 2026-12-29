@@ -13,6 +13,7 @@ The newest version is at the top. Dustterm also shows the notes of a new version
 ### Changed
 
 - The vault now locks after 1 hour without use instead of 15 minutes.
+- The serial controls (speed, hex, DTR, RTS) open with an icon in the header of the terminal, which stays lit while they are open. The extra row with the old button is gone.
 
 ## 0.1.4
 
