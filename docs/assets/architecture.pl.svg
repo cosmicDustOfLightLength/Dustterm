@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 700" role="img" aria-label="Architektura Dustterma">
+<style>
+.bg{fill:#ffffff}.t{fill:#17202a;font:600 19px "Segoe UI",Inter,"DejaVu Sans",Arial,sans-serif}
+.d{fill:#4b5865;font:14px "Segoe UI",Inter,"DejaVu Sans",Arial,sans-serif}
+.c{fill:#6b7885;font:13px "Segoe UI",Inter,"DejaVu Sans",Arial,sans-serif}
+.box{fill:#f3f7f6;stroke:#1f8f78;stroke-width:1.6}.core{fill:#e2f3ee;stroke:#1f8f78;stroke-width:1.6}
+.out{fill:none;stroke:#93a1ad;stroke-width:1.4;stroke-dasharray:5 4}
+.a{fill:none;stroke:#1f8f78;stroke-width:1.8}.o{fill:none;stroke:#93a1ad;stroke-width:1.5;stroke-dasharray:5 4}
+.ah{fill:#1f8f78}.oh{fill:#93a1ad}
+@media (prefers-color-scheme:dark){.bg{fill:#0f1416}.t{fill:#eaf0f0}.d{fill:#aab6bb}.c{fill:#8b989e}
+.box{fill:#182022;stroke:#5fd4b1}.core{fill:#1c332e;stroke:#5fd4b1}.a{stroke:#5fd4b1}.ah{fill:#5fd4b1}
+.out{stroke:#66757d}.o{stroke:#66757d}.oh{fill:#66757d}}
+</style>
+<defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker><marker id="n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="oh" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bg" width="1120" height="700" rx="14"/>
+<rect class="box" x="390" y="30" width="340" height="92" rx="12"/>
+<text class="t" x="560.0" y="62" text-anchor="middle">dustterm-desktop</text>
+<text class="d" x="560.0" y="87" text-anchor="middle">Program: uruchamia wszystko</text>
+<text class="d" x="560.0" y="107" text-anchor="middle">i łączy części ze sobą</text>
+<rect class="box" x="230" y="196" width="300" height="112" rx="12"/>
+<text class="t" x="380.0" y="228" text-anchor="middle">dustterm-ui</text>
+<text class="d" x="380.0" y="253" text-anchor="middle">Okna, karty, widok terminala,</text>
+<text class="d" x="380.0" y="273" text-anchor="middle">ustawienia, panele, tłumaczenie</text>
+<text class="d" x="380.0" y="293" text-anchor="middle">(GPUI)</text>
+<rect class="box" x="590" y="196" width="300" height="112" rx="12"/>
+<text class="t" x="740.0" y="228" text-anchor="middle">dustterm-infrastructure</text>
+<text class="d" x="740.0" y="253" text-anchor="middle">SSH, SFTP, Telnet, port szeregowy,</text>
+<text class="d" x="740.0" y="273" text-anchor="middle">adb, pliki na dysku, magazyn</text>
+<text class="d" x="740.0" y="293" text-anchor="middle">kluczy, aktualizacje</text>
+<rect class="core" x="390" y="382" width="340" height="92" rx="12"/>
+<text class="t" x="560.0" y="414" text-anchor="middle">dustterm-application</text>
+<text class="d" x="560.0" y="439" text-anchor="middle">Co program potrafi i jakie</text>
+<text class="d" x="560.0" y="459" text-anchor="middle">interfejsy muszą spełnić inni</text>
+<rect class="core" x="230" y="558" width="300" height="92" rx="12"/>
+<text class="t" x="380.0" y="590" text-anchor="middle">dustterm-terminal</text>
+<text class="d" x="380.0" y="615" text-anchor="middle">Ekran terminala i kody sterujące,</text>
+<text class="d" x="380.0" y="635" text-anchor="middle">bez własnego wejścia i wyjścia</text>
+<rect class="core" x="590" y="558" width="300" height="92" rx="12"/>
+<text class="t" x="740.0" y="590" text-anchor="middle">dustterm-domain</text>
+<text class="d" x="740.0" y="615" text-anchor="middle">Podstawowe typy i reguły,</text>
+<text class="d" x="740.0" y="635" text-anchor="middle">nie zależy od niczego</text>
+<rect class="out" x="24" y="212" width="140" height="80" rx="12"/>
+<text class="t" x="94.0" y="244" text-anchor="middle">Ty</text>
+<text class="d" x="94.0" y="269" text-anchor="middle">ekran, klawiatura</text>
+<rect class="out" x="956" y="196" width="140" height="112" rx="12"/>
+<text class="t" x="1026.0" y="228" text-anchor="middle">Na zewnątrz</text>
+<text class="d" x="1026.0" y="253" text-anchor="middle">serwery, telefony,</text>
+<text class="d" x="1026.0" y="273" text-anchor="middle">urządzenia, dysk,</text>
+<text class="d" x="1026.0" y="293" text-anchor="middle">GitHub</text>
+<path class="a" d="M480 122 L400 194" marker-end="url(#m)"/>
+<path class="a" d="M640 122 L720 194" marker-end="url(#m)"/>
+<path class="a" d="M400 308 L480 380" marker-end="url(#m)"/>
+<path class="a" d="M720 308 L640 380" marker-end="url(#m)"/>
+<path class="a" d="M480 474 L400 556" marker-end="url(#m)"/>
+<path class="a" d="M640 474 L720 556" marker-end="url(#m)"/>
+<path class="a" d="M530 604 L588 604" marker-end="url(#m)"/>
+<path class="o" d="M164 252 L228 252" marker-end="url(#n)"/>
+<path class="o" d="M890 252 L954 252" marker-end="url(#n)"/>
+<text class="c" x="425" y="350" text-anchor="end">prosi o działania</text>
+<text class="c" x="695" y="350" text-anchor="start">spełnia interfejsy</text>
+<text class="c" x="560.0" y="684" text-anchor="middle">Strzałki pokazują, kto używa kogo. Okno i sieć nigdy nie wołają się wprost, zawsze przez dustterm-application.</text>
+</svg>

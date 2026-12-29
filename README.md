@@ -42,6 +42,10 @@ Dustterm is a native desktop terminal workbench built with Rust, GPUI, and GPUI 
 
 ## Architecture
 
+![Architecture of Dustterm](docs/assets/architecture.svg)
+
+[Po polsku](docs/assets/architecture.pl.svg)
+
 Dustterm is structured as a 6-crate Rust modular monolith: `dustterm-desktop` is the single composition root owning single-instance coordination, data-migration gating, and shared runtime wiring; `dustterm-ui` orchestrates use cases through `dustterm-application`; `dustterm-domain` has zero runtime dependencies, and `dustterm-terminal` has zero I/O dependencies. Local TOML configs, SQLite WAL command history, and the `XChaCha20-Poly1305` encrypted vault coordinate access under a root `.storage.lock`.
 
 ## SSH security
