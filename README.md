@@ -11,7 +11,7 @@
 
 > **Dustterm is a modified version of [Kerminal](https://github.com/kongweiguang/Kerminal) 0.4.27 by kongweiguang**, changed since 27 December 2026. The license is the same as the original: GPL-3.0-or-later. The [main changes](#license) are listed below.
 
-![Dustterm main window](docs/assets/readme/workbench.png)
+![Dustterm: serial ports, Android phones and hosts in groups, a split SSH terminal and the server information panel](docs/assets/readme/workbench.png)
 
 Dustterm is a native desktop terminal workbench built with Rust, GPUI, and GPUI Kit. Run local shells, SSH, SFTP, Telnet, and serial sessions across colored tab groups, nested splits, and multiple windows; and open file transfers, container management, server monitoring and tmux from a customizable toolbar.
 
