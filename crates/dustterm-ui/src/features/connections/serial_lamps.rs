@@ -17,7 +17,7 @@ use crate::theme::ThemeTokens;
 const IDLE: Duration = Duration::from_millis(300);
 /// The data rate is counted over at least this time; a shorter one makes the number jump.
 const RATE_TIME: Duration = Duration::from_millis(500);
-const AMBER: u32 = 0xffb000;
+const AMBER: u32 = 0xffbf00;
 const GREEN: u32 = 0x5dff6e;
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
