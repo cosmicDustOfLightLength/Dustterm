@@ -661,7 +661,9 @@ impl PreferencesPanel {
                             label: crate::locale::text(
                                 "Allow OSC 52 clipboard writes",
                             ),
-                            description: None,
+                            description: Some(crate::locale::text(
+                                "Programs on a server, such as tmux and vim, can copy text to the clipboard of this computer. They cannot read it.",
+                            )),
                             checked: terminal.osc52_clipboard_write,
                             disabled: locked,
                             divider: true,

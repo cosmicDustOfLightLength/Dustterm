@@ -2196,6 +2196,7 @@ Profile saved.	Profil zapisano.
 Profile validation failed. Review the messages below.	Profil zawiera błędy. Sprawdź komunikaty poniżej.
 Profiles	Profile
 Program files	Pliki programu
+Programs on a server, such as tmux and vim, can copy text to the clipboard of this computer. They cannot read it.	Programy na serwerze, np. tmux i vim, mogą kopiować tekst do schowka tego komputera. Odczytać go nie mogą.
 Protect with this password	Chroń tym hasłem
 Protecting the copied password file failed	Nie udało się zabezpieczyć skopiowanego pliku z hasłami
 Protecting the vault failed	Nie udało się zabezpieczyć magazynu
