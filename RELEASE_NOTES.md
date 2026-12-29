@@ -2,6 +2,12 @@
 
 The newest version is at the top. Dustterm also shows the notes of a new version in **Settings → About → Updates**.
 
+## 0.1.6
+
+### Changed
+
+- The lamp of a serial port now stands before its letters: lamp RX | lamp TX, and with the data rate lamp RX: 5KB/s | lamp TX: 5KB/s.
+
 ## 0.1.5
 
 ### Added

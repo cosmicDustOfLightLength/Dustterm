@@ -121,16 +121,16 @@ impl DataRates {
 /// At most three digits: the host list is narrow.
 fn rate_text(bytes: f64) -> String {
     let (value, unit) = if bytes < 1024. {
-        return format!("{bytes:.0} B/s");
+        return format!("{bytes:.0}B/s");
     } else if bytes < 1024. * 1024. {
         (bytes / 1024., "KB/s")
     } else {
         (bytes / 1024. / 1024., "MB/s")
     };
     if value < 9.95 {
-        format!("{value:.1} {unit}")
+        format!("{value:.1}{unit}")
     } else {
-        format!("{value:.0} {unit}")
+        format!("{value:.0}{unit}")
     }
 }
 
@@ -203,18 +203,7 @@ pub(super) fn render_lamps(
             .min_w(px(0.))
             .flex()
             .items_center()
-            .gap(px(2.))
-            .child(div().flex_shrink_0().child(label))
-            .children(rate.map(|rate| {
-                // A fixed width keeps the lamps in place while the number changes.
-                div()
-                    .w(px(39.))
-                    .min_w(px(0.))
-                    .truncate()
-                    .text_right()
-                    .text_color(theme.foreground)
-                    .child(rate_text(rate))
-            }))
+            .gap(px(3.))
             .child(
                 div()
                     .size(px(7.))
@@ -235,18 +224,30 @@ pub(super) fn render_lamps(
                         }])
                     }),
             )
+            .child(div().flex_shrink_0().child(label))
+            .children(rate.map(|rate| {
+                // A fixed width keeps the rest in place while the number changes.
+                div()
+                    .w(px(37.))
+                    .min_w(px(0.))
+                    .truncate()
+                    .text_color(theme.foreground)
+                    .child(rate_text(rate))
+            }))
     };
+    let (rx, tx) = if rate.is_some() { ("RX:", "TX:") } else { ("RX", "TX") };
     // In a narrow list the numbers get shorter, not the name of the port.
     div()
         .when(rate.is_none(), |lamps| lamps.flex_shrink_0())
         .min_w(px(0.))
         .flex()
         .items_center()
-        .gap(px(if rate.is_some() { 5. } else { 6. }))
+        .gap(px(4.))
         .text_size(TEXT_SIZE)
         .text_color(theme.subtle)
-        .child(lamp("serial-lamp-rx", "RX", rate.map(|rate| rate.received), lamps.rx, AMBER))
-        .child(lamp("serial-lamp-tx", "TX", rate.map(|rate| rate.sent), lamps.tx, GREEN))
+        .child(lamp("serial-lamp-rx", rx, rate.map(|rate| rate.received), lamps.rx, AMBER))
+        .child(div().flex_shrink_0().child("|"))
+        .child(lamp("serial-lamp-tx", tx, rate.map(|rate| rate.sent), lamps.tx, GREEN))
 }
 
 #[cfg(test)]
@@ -266,16 +267,16 @@ mod tests {
         };
         let text = |changed, received: &str, sent: &str| (changed, received.into(), sent.into());
         // Bytes that came before the first look are not a rate.
-        assert_eq!(at(0, 9_000, 7), text(true, "0 B/s", "0 B/s"));
-        assert_eq!(at(20, 9_500, 7), text(false, "0 B/s", "0 B/s"));
-        assert_eq!(at(500, 13_352, 57), text(true, "8.5 KB/s", "100 B/s"));
-        assert_eq!(at(1_000, 13_352, 57), text(true, "0 B/s", "0 B/s"));
+        assert_eq!(at(0, 9_000, 7), text(true, "0B/s", "0B/s"));
+        assert_eq!(at(20, 9_500, 7), text(false, "0B/s", "0B/s"));
+        assert_eq!(at(500, 13_352, 57), text(true, "8.5KB/s", "100B/s"));
+        assert_eq!(at(1_000, 13_352, 57), text(true, "0B/s", "0B/s"));
         // Opened again: the counters start from zero.
-        assert_eq!(at(1_100, 40, 0), text(false, "0 B/s", "0 B/s"));
+        assert_eq!(at(1_100, 40, 0), text(false, "0B/s", "0B/s"));
         assert!(rates.update(start, &[]));
         assert!(rates.of("COM16").is_none());
-        assert_eq!(rate_text(11.3 * 1024.), "11 KB/s");
-        assert_eq!(rate_text(3. * 1024. * 1024.), "3.0 MB/s");
+        assert_eq!(rate_text(11.3 * 1024.), "11KB/s");
+        assert_eq!(rate_text(3. * 1024. * 1024.), "3.0MB/s");
     }
 
     #[test]
