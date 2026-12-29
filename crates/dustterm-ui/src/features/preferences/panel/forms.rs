@@ -157,7 +157,7 @@ impl PreferencesPanel {
             ),
             (
                 &self.settings_inputs.serial_lamp_blink,
-                crate::locale::text("Blink of the RX and TX lamps"),
+                crate::locale::text("Blink of LED RX and LED TX"),
             ),
             (
                 &self.settings_inputs.adb_path,
@@ -284,7 +284,7 @@ impl PreferencesPanel {
                 SettingsTextField::SftpIdleTimeout,
             ),
             (
-                crate::locale::text("Blink of the RX and TX lamps"),
+                crate::locale::text("Blink of LED RX and LED TX"),
                 SettingsTextField::SerialLampBlink,
             ),
             (

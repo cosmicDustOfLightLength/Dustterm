@@ -223,7 +223,7 @@ impl PreferencesPanel {
                     )
                     .child(settings_group(theme).child(
                         settings_group_body(theme).child(sftp_number_setting(
-                            crate::locale::text("Blink of the RX and TX lamps"),
+                            crate::locale::text("Blink of LED RX and LED TX"),
                             &self.settings_inputs.serial_lamp_blink,
                             Some("ms".into()),
                             Some(crate::locale::text(

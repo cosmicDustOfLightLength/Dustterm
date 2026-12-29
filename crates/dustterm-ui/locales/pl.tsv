@@ -273,7 +273,7 @@ Binding '{}' for action '{}' is invalid: {}	Skrót „{}” dla akcji „{}” j
 Binding '{}' for action '{}' is unavailable on this platform: {}	Skrót „{}” dla akcji „{}” jest niedostępny w tym systemie: {}
 Binding target ID	ID celu powiązania
 Blink cursor	Migający kursor
-Blink of the RX and TX lamps	Mignięcie diod RX i TX
+Blink of LED RX and LED TX	Mignięcie diod led RX i led TX
 Block	Blok
 Block IO	We/wy blokowe
 Blue	Niebieski
