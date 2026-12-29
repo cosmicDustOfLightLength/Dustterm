@@ -226,6 +226,7 @@ async fn group_deleted_while_local_host_save_is_inflight_rejects_host() {
     let group = service
         .save_group(
             HostGroupDraft {
+                icon: None,
                 id: Some("removed-group".into()),
                 name: "Removed".into(),
                 sort_order: 0,

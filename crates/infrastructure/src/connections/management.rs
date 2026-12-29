@@ -166,6 +166,8 @@ struct GroupsFile {
 struct GroupFile {
     id: String,
     name: String,
+    #[serde(default)]
+    icon: Option<String>,
     sort_order: i64,
     created_at: String,
     updated_at: String,
@@ -641,6 +643,7 @@ impl HostManagementRepository for HostConfigurationRepository {
             .unwrap_or_else(timestamp_now);
         set_string(group, "id", &id);
         set_string(group, "name", name);
+        set_optional_string(group, "icon", draft.icon.as_deref());
         set_integer(group, "sort_order", draft.sort_order);
         set_string(group, "created_at", &created_at);
         set_string(group, "updated_at", &timestamp_now());
@@ -836,6 +839,7 @@ fn parse_groups(source: &str) -> AppResult<Vec<HostGroup>> {
         groups.push(HostGroup {
             id: group.id,
             name: group.name,
+            icon: group.icon,
             sort_order: group.sort_order,
             created_at: group.created_at,
             updated_at: group.updated_at,

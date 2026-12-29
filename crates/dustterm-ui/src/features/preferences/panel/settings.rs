@@ -171,6 +171,14 @@ impl PreferencesPanel {
                 value.android.adb_path = text;
                 ("adb_path", None)
             }
+            SettingsTextField::SerialGroupName => {
+                value.serial_ports.group_name = text;
+                ("serial_group_name", None)
+            }
+            SettingsTextField::AndroidGroupName => {
+                value.android.group_name = text;
+                ("android_group_name", None)
+            }
             SettingsTextField::BackgroundOpacity => {
                 parse_update(&text, "background_opacity", |parsed| {
                     value.background_opacity = parsed

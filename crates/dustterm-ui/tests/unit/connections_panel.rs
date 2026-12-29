@@ -201,6 +201,7 @@ fn confirmed_host_save_rejects_stale_directory_read_before_fresh_read() {
         let old_read_generation = generation.capture();
         let mut rows = stale_rows.clone();
         let current_groups = vec![HostGroup {
+            icon: None,
             id: "current-groups".to_owned(),
             name: "Current groups".to_owned(),
             sort_order: 0,
@@ -208,6 +209,7 @@ fn confirmed_host_save_rejects_stale_directory_read_before_fresh_read() {
             updated_at: "1".to_owned(),
         }];
         let stale_groups = vec![HostGroup {
+            icon: None,
             id: "stale-groups".to_owned(),
             name: "Stale groups".to_owned(),
             sort_order: 0,
@@ -251,6 +253,7 @@ fn confirmed_host_save_rejects_stale_directory_read_before_fresh_read() {
 
         let fresh_read_generation = generation.capture();
         let fresh_groups = vec![HostGroup {
+            icon: None,
             id: "fresh-groups".to_owned(),
             name: "Fresh groups".to_owned(),
             sort_order: 0,
@@ -486,6 +489,7 @@ fn ordinary_or_early_reload_does_not_advance_unknown_group_save() {
 fn group_save_review_facts_are_relevant_and_bounded() {
     let groups = (0..5)
         .map(|index| HostGroup {
+            icon: None,
             id: format!("id-{index}"),
             name: if index < 4 { "Servers" } else { "Other" }.to_owned(),
             sort_order: index,
@@ -813,6 +817,7 @@ fn host_deletion_confirmation_uses_pending_row_after_selection_drift(app: &mut T
 fn deletion_confirmation_reconciles_targets_removed_by_reload(app: &mut TestAppContext) {
     let deleting = deletion_test_host("delete-target");
     let group = HostGroup {
+        icon: None,
         id: "fixture-group".into(),
         name: "Test group".into(),
         sort_order: 0,
@@ -951,6 +956,7 @@ fn group_deletion_confirmation_defaults_to_cascade_and_counts_all_member_types(
     let mut remote = deletion_test_host("remote-in-group");
     remote.group_id = Some("ops".into());
     let group = HostGroup {
+        icon: None,
         id: "ops".into(),
         name: "Operations".into(),
         sort_order: 0,
@@ -1082,6 +1088,7 @@ fn group_deletion_waits_for_fresh_reload_when_cache_is_stale(app: &mut TestAppCo
     let mut remote = deletion_test_host("fresh-member");
     remote.group_id = Some("fresh-group".into());
     let group = HostGroup {
+        icon: None,
         id: "fresh-group".into(),
         name: "New group".into(),
         sort_order: 0,
@@ -1223,6 +1230,7 @@ fn pending_delete_lookup_waits_for_queued_reload_and_guards_mutations(app: &mut 
     let executor = ApplicationTaskExecutor::new(runtime.handle().clone());
     let gate = Arc::new(tokio::sync::Notify::new());
     let fresh_group = HostGroup {
+        icon: None,
         id: "race-group".into(),
         name: "Race group".into(),
         sort_order: 0,

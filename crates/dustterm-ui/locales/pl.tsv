@@ -1055,6 +1055,7 @@ Edit	Edytuj
 Edit SSH tunnel	Edytuj tunel SSH
 Edit command snippet	Edytuj snippet polecenia
 Edit file {}	Edytuj plik {}
+Edit group	Edytuj grupę
 Edit host	Edytuj host
 Edit local host	Edytuj host lokalny
 Edit profiles	Edytuj profile
@@ -1427,6 +1428,7 @@ I checked the original terminal	Sprawdziłem pierwotny terminal
 I checked the original terminal; allow another action	Sprawdziłem pierwotny terminal; pozwól na kolejne działanie
 I have written it down	Mam zapisany
 Icon	Ikona
+Icon of the group	Ikona grupy
 Icons, menus and texts. The terminal font has its own size in the Terminal settings.	Ikony, menu i teksty. Czcionka terminala ma osobny rozmiar w ustawieniach „Terminal”.
 IdentityFile contains an unsupported token	IdentityFile zawiera nieobsługiwany znacznik
 If this tunnel is currently running, it will be stopped before its saved definition is deleted. This cannot be undone.	Jeśli ten tunel działa, zostanie zatrzymany przed usunięciem definicji. Tego nie można cofnąć.
@@ -1538,6 +1540,7 @@ Launch settings	Ustawienia uruchamiania
 Layout is not verified. Reload in Settings; explicitly retry the current layout if it differs.	Układ nie jest sprawdzony. Wczytaj go ponownie w Ustawieniach; jeśli się różni, ponów zapis obecnego układu.
 Layout is unsaved. Use the status bar to reload, verify or explicitly retry, then quit again.	Układ nie jest zapisany. Na pasku stanu wczytaj go ponownie, sprawdź lub ponów zapis, a potem zakończ program jeszcze raz.
 Layout unsaved	Układ niezapisany
+Leave it empty for the usual name.	Puste pole oznacza zwykłą nazwę.
 Leave it empty to look next to Dustterm, in PATH and in the Android Studio folder. Use the same adb as your other programs, because different versions interrupt each other.	Puste pole: program szuka obok Dustterma, w PATH i w folderze Android Studio. Używaj tego samego adb co w innych programach, bo różne wersje przerywają sobie nawzajem połączenia.
 Left	Lewo
 Left sidebar · Bottom left	Lewy panel · dół z lewej
@@ -1758,6 +1761,7 @@ Multiple Compose YAML path sets detected for the same Compose project	Wykryto ki
 Multiple working directories detected for the same Compose project	Wykryto kilka katalogów roboczych w tym samym projekcie Compose
 NPM build	Budowanie NPM
 Name	Nazwa
+Name of the group	Nazwa grupy
 Names cannot contain control characters.	Nazwa nie może zawierać znaków sterujących.
 Native desktop terminal and remote workbench	Natywny terminal i zdalne środowisko pracy
 Navigation changed while SFTP was preparing. Select the host again to open it.	Widok zmienił się podczas przygotowywania SFTP. Wybierz host ponownie, aby go otworzyć.
@@ -1842,6 +1846,7 @@ No highlight rules yet	Brak reguł wyróżniania
 No hosts are available for a new terminal.	Brak hostów dla nowego terminala.
 No hosts match this search.	Żaden host nie pasuje.
 No hosts with SFTP enabled are available.	Brak hostów z włączonym SFTP.
+No icon	Bez ikony
 No interfaces found	Nie znaleziono interfejsów
 No interfaces in this filter	Brak interfejsów dla tego filtra
 No items in this zone. Drag an item here to place it.	Brak elementów w tej strefie. Przeciągnij tu element, aby go umieścić.
@@ -3589,6 +3594,7 @@ The group deletion outcome is unknown. Groups and hosts were refreshed; verify b
 The group deletion target no longer exists; the confirmation was cancelled.	Grupy do usunięcia już nie ma; potwierdzenie anulowano.
 The group deletion target was removed by the refresh; its outcome is still being confirmed and will not be retried automatically.	Grupa do usunięcia zniknęła po odświeżeniu; jej wynik jest jeszcze potwierdzany i nie będzie ponawiany automatycznie.
 The group editor could not be opened. Check recovery mode and finish pending edits or deletions before retrying.	Nie udało się otworzyć edytora grupy. Sprawdź tryb odzyskiwania i zakończ oczekujące edycje lub usunięcia przed ponowieniem.
+The group icon is invalid	Ikona grupy jest nieprawidłowa
 The group name must be 1 to 64 visible characters	Nazwa grupy musi mieć od 1 do 64 widocznych znaków
 The group no longer exists to rename.	Grupa już nie istnieje.
 The group no longer exists. Refresh and try again.	Tej grupy już nie ma. Odśwież i spróbuj ponownie.

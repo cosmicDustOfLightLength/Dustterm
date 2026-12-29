@@ -70,6 +70,10 @@ impl SftpPerformanceSettings {
 #[serde(rename_all = "camelCase", default)]
 pub struct SerialPortSettings {
     pub show_group: bool,
+    /// Name of the group in the host list; empty means the usual one.
+    pub group_name: String,
+    /// A Lucide icon before the name; empty means none.
+    pub group_icon: String,
     /// An open tab connects again when its device comes back.
     pub auto_reconnect: bool,
     pub default_speed: u32,
@@ -93,6 +97,8 @@ impl Default for SerialPortSettings {
     fn default() -> Self {
         Self {
             show_group: false,
+            group_name: String::new(),
+            group_icon: "cable".to_owned(),
             auto_reconnect: true,
             default_speed: 115_200,
             lamp_blink: 20,
@@ -121,17 +127,44 @@ impl SerialPortSettings {
         while self.speeds.len() > MAX_REMEMBERED_SPEEDS {
             self.speeds.pop_first();
         }
+        normalize_group(&mut self.group_name, &mut self.group_icon);
         self
     }
 }
 
+/// The name keeps spaces at its ends, because the user may be in the middle of typing.
+fn normalize_group(name: &mut String, icon: &mut String) {
+    if name.chars().count() > 64 || name.chars().any(char::is_control) {
+        name.clear();
+    }
+    let valid = |byte: u8| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-';
+    if icon.len() > 64 || !icon.bytes().all(valid) {
+        icon.clear();
+    }
+}
+
 /// Phones with Android in the host list, reached with the `adb` program of the user.
-#[derive(Debug, Clone, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", default)]
 pub struct AndroidSettings {
     pub show_devices: bool,
+    /// Name of the group in the host list; empty means the usual one.
+    pub group_name: String,
+    /// A Lucide icon before the name; empty means none.
+    pub group_icon: String,
     /// The `adb` file or its folder; when empty, the program looks for it.
     pub adb_path: String,
+}
+
+impl Default for AndroidSettings {
+    fn default() -> Self {
+        Self {
+            show_devices: false,
+            group_name: String::new(),
+            group_icon: "smartphone".to_owned(),
+            adb_path: String::new(),
+        }
+    }
 }
 
 impl AndroidSettings {
@@ -141,6 +174,7 @@ impl AndroidSettings {
         if self.adb_path.len() > 1024 || self.adb_path.chars().any(char::is_control) {
             self.adb_path.clear();
         }
+        normalize_group(&mut self.group_name, &mut self.group_icon);
         self
     }
 }

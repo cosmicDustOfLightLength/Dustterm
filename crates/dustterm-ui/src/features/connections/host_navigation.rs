@@ -809,7 +809,7 @@ impl HostNavigation {
     }
 
     pub(crate) fn split_target_groups(&self) -> Vec<HostGroup> {
-        let serial = (!self.serial_ports.hosts().is_empty()).then(SerialPortGroup::as_group);
+        let serial = (!self.serial_ports.hosts().is_empty()).then(|| self.serial_ports.as_group());
         serial.into_iter().chain(self.android.as_group()).chain(self.groups.iter().cloned()).collect()
     }
 
@@ -1305,6 +1305,7 @@ impl HostNavigation {
         let draft = HostGroupDraft {
             id: Some(group.id.clone()),
             name: group.name.clone(),
+            icon: group.icon.clone(),
             sort_order,
         };
         let group_name = group.name;
@@ -1772,7 +1773,7 @@ impl HostNavigation {
         let ports = self.serial_ports.filtered(&self.search);
         (self.serial_ports.visible()
             && should_render_saved_group_header(
-                &crate::locale::text("Connected serial ports"),
+                &self.serial_ports.group_name(),
                 &self.search,
                 !ports.is_empty(),
             ))
@@ -1789,7 +1790,7 @@ impl HostNavigation {
         let devices = self.android.filtered(&self.search);
         (self.android.visible()
             && should_render_saved_group_header(
-                &crate::locale::text("Android phones"),
+                &self.android.group_name(),
                 &self.search,
                 !devices.is_empty(),
             ))
@@ -2664,7 +2665,7 @@ fn render_tree_groups(
             navigation,
             HostGroupRenderItems {
                 group_id: SERIAL_GROUP_ID.to_owned(),
-                label: crate::locale::text("Connected serial ports"),
+                label: navigation.serial_ports.group_name(),
                 items,
             },
             theme,
@@ -2679,7 +2680,7 @@ fn render_tree_groups(
             navigation,
             HostGroupRenderItems {
                 group_id: ANDROID_GROUP_ID.to_owned(),
-                label: crate::locale::text("Android phones"),
+                label: navigation.android.group_name(),
                 items,
             },
             theme,
@@ -2886,6 +2887,12 @@ fn render_host_group(
     let collapsed = navigation.active_collapsed_groups().contains(&group_id);
     let saved_group = navigation.groups.iter().find(|group| group.id == group_id);
     let pinned = saved_group.is_some_and(|group| is_group_pinned(group.sort_order));
+    let icon = match group_id.as_str() {
+        SERIAL_GROUP_ID => navigation.serial_ports.group_icon(),
+        ANDROID_GROUP_ID => navigation.android.group_icon(),
+        _ => saved_group.and_then(|group| group.icon.clone()),
+    };
+    let icon = super::host_icon_select::chosen_icon(icon.as_deref());
     let pin_pending = navigation.pending_group_pins.contains(&group_id);
     let group_for_toggle = group_id.clone();
     let header = Button::new(format!("host-navigation-group-{group_id}"))
@@ -2919,6 +2926,9 @@ fn render_host_group(
             .size(px(12.))
             .text_color(theme.muted),
         )
+        .children(icon.map(|icon| {
+            Icon::new(icon).size(px(14.)).flex_shrink_0().text_color(theme.muted)
+        }))
         .child(
             div()
                 .flex_1()
@@ -3445,7 +3455,7 @@ fn group_context_menu(
     let rename_entity = entity.clone();
     let rename_id = group_id.clone();
     let menu = menu.separator().item(
-        PopupMenuItem::new(crate::locale::text("Rename group"))
+        PopupMenuItem::new(crate::locale::text("Edit group"))
             .icon(gpui_kit::assets::IconName::Pencil)
             .on_click(move |_, _, app| {
                 rename_entity.update(app, |navigation, cx| {

@@ -11,6 +11,7 @@ The newest version is at the top. Dustterm also shows the notes of a new version
 
 ### Added
 
+- **Icons of groups.** Choose one when you create or edit a group in the host list; it stands before the name. The groups of serial ports and Android phones have icons too; change their icon and name in **Settings → Serial ports** and **Settings → Android**.
 - The README tells what the server and container panels do on a server and links to the script of the first one.
 
 ### Changed

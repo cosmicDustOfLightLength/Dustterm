@@ -229,6 +229,8 @@ pub(super) enum SettingsTextField {
     SftpIdleTimeout,
     SerialLampBlink,
     AdbPath,
+    SerialGroupName,
+    AndroidGroupName,
     NotificationMinDuration,
     NotificationThrottle,
 }
@@ -307,6 +309,12 @@ pub(super) struct SettingsInputs {
     pub(super) sftp_idle_timeout: Entity<InputState>,
     pub(super) serial_lamp_blink: Entity<InputState>,
     pub(super) adb_path: Entity<InputState>,
+    pub(super) serial_group_name: Entity<InputState>,
+    pub(super) android_group_name: Entity<InputState>,
+    pub(super) serial_group_icon:
+        Entity<crate::features::connections::host_icon_select::HostIconSelect>,
+    pub(super) android_group_icon:
+        Entity<crate::features::connections::host_icon_select::HostIconSelect>,
     pub(super) notification_min_duration: Entity<InputState>,
     pub(super) notification_throttle: Entity<InputState>,
 }
@@ -1369,6 +1377,29 @@ impl PreferencesPanel {
             window,
             cx,
         );
+        set_input(
+            &self.settings_inputs.serial_group_name,
+            settings.serial_ports.group_name.clone(),
+            window,
+            cx,
+        );
+        set_input(
+            &self.settings_inputs.android_group_name,
+            settings.android.group_name.clone(),
+            window,
+            cx,
+        );
+        for (select, icon) in [
+            (&self.settings_inputs.serial_group_icon, &settings.serial_ports.group_icon),
+            (&self.settings_inputs.android_group_icon, &settings.android.group_icon),
+        ] {
+            let icon = Some(icon.clone()).filter(|icon| !icon.is_empty());
+            select.update(cx, |select, cx| {
+                if select.selected_value() != Some(&icon) {
+                    select.set_selected_value(&icon, window, cx);
+                }
+            });
+        }
         set_input(
             &self.settings_inputs.notification_min_duration,
             (f64::from(settings.desktop_notifications.min_duration_ms) / 1000.).to_string(),

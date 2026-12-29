@@ -228,6 +228,7 @@ fn group_row_accessibility_label_exposes_state_and_keyboard_action() {
 fn group_pin_order_uses_legacy_negative_sort_order_without_extra_schema() {
     let groups = vec![
         HostGroup {
+            icon: None,
             id: "pinned:first".to_owned(),
             name: "Pinned first".to_owned(),
             sort_order: -20,
@@ -235,6 +236,7 @@ fn group_pin_order_uses_legacy_negative_sort_order_without_extra_schema() {
             updated_at: "1".to_owned(),
         },
         HostGroup {
+            icon: None,
             id: "pinned:second".to_owned(),
             name: "Pinned second".to_owned(),
             sort_order: -10,
@@ -242,6 +244,7 @@ fn group_pin_order_uses_legacy_negative_sort_order_without_extra_schema() {
             updated_at: "1".to_owned(),
         },
         HostGroup {
+            icon: None,
             id: "group:prod".to_owned(),
             name: "Production".to_owned(),
             sort_order: 0,
@@ -249,6 +252,7 @@ fn group_pin_order_uses_legacy_negative_sort_order_without_extra_schema() {
             updated_at: "1".to_owned(),
         },
         HostGroup {
+            icon: None,
             id: "group:dev".to_owned(),
             name: "Development".to_owned(),
             sort_order: 30,
@@ -278,6 +282,7 @@ fn group_pin_order_uses_legacy_negative_sort_order_without_extra_schema() {
 fn global_group_toggle_projects_saved_groups_only() {
     let groups = vec![
         HostGroup {
+            icon: None,
             id: "group:prod".to_owned(),
             name: "Production".to_owned(),
             sort_order: 0,
@@ -285,6 +290,7 @@ fn global_group_toggle_projects_saved_groups_only() {
             updated_at: "1".to_owned(),
         },
         HostGroup {
+            icon: None,
             id: "group:dev".to_owned(),
             name: "Development".to_owned(),
             sort_order: 10,
@@ -350,6 +356,7 @@ fn unfiltered_navigation_keeps_all_hosts_in_the_group_tree() {
         host("Stale", "stale.internal", Some("group:deleted"), &[]),
     ];
     let groups = vec![HostGroup {
+        icon: None,
         id: "group:prod".to_owned(),
         name: "Production group".to_owned(),
         sort_order: 0,
@@ -369,6 +376,7 @@ fn profiles_with_missing_group_remain_in_ungrouped_navigation() {
         profile("plain", None),
     ];
     let groups = vec![HostGroup {
+        icon: None,
         id: "group:dev".to_owned(),
         name: "Development".to_owned(),
         sort_order: 0,

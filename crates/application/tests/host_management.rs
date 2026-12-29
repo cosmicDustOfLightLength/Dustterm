@@ -342,6 +342,7 @@ fn password_host() -> ManagedHost {
 
 fn host_group(id: &str, name: &str, sort_order: i64) -> HostGroup {
     HostGroup {
+        icon: None,
         id: id.to_owned(),
         name: name.to_owned(),
         sort_order,

@@ -341,6 +341,7 @@ fn local(id: &str, group_id: Option<&str>) -> ManagedLocalHost {
 
 fn group(id: &str) -> HostGroup {
     HostGroup {
+        icon: None,
         id: id.to_owned(),
         name: format!("Group {id}"),
         sort_order: 0,

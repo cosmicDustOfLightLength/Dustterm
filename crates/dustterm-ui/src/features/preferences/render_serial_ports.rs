@@ -1,9 +1,14 @@
 //! Settings of connected serial ports.
 
 use dustterm_application::preferences::settings::SERIAL_SPEEDS;
-use gpui_kit::{ClickEvent, Context, IntoElement, Window, div, prelude::*};
+use gpui_kit::{
+    ClickEvent, Context, Entity, IntoElement, Window,
+    component::{input::InputState, select::Select},
+    div,
+    prelude::*,
+};
 
-use crate::theme::ThemeTokens;
+use crate::{features::connections::host_icon_select::HostIconSelect, theme::ThemeTokens};
 
 use super::{
     layout::{
@@ -13,7 +18,7 @@ use super::{
     },
     panel::PreferencesPanel,
     render_sftp::sftp_number_setting,
-    render_settings::{SettingsGridGap, settings_grid_rows},
+    render_settings::{SettingsGridGap, settings_grid_rows, settings_input},
     render_terminal::{PolicySwitchSpec, policy_switch},
 };
 
@@ -42,6 +47,39 @@ fn speed_tile_id(speed: u32) -> &'static str {
         .iter()
         .position(|usual| *usual == speed)
         .map_or("serial-speed-other", |index| SPEED_TILE_IDS[index])
+}
+
+/// Name and icon of a group that the program itself adds to the host list.
+pub(super) fn program_group_fields(
+    name: &Entity<InputState>,
+    icon: &Entity<HostIconSelect>,
+    locked: bool,
+    theme: ThemeTokens,
+) -> impl IntoElement {
+    let icon_label = crate::locale::text("Icon of the group");
+    settings_group_body(theme)
+        .border_t_1()
+        .border_color(theme.border)
+        .child(settings_field(
+            crate::locale::text("Name of the group"),
+            settings_input(name, theme).disabled(locked),
+            Some(crate::locale::text("Leave it empty for the usual name.")),
+            theme,
+        ))
+        .child(settings_field(
+            icon_label.clone(),
+            Select::new(icon)
+                .w_full()
+                .h(theme.metrics.control_height)
+                .disabled(locked)
+                .accessibility_label(icon_label)
+                .search_placeholder(crate::locale::text(
+                    "Search, for example router, ssh or phone",
+                ))
+                .placeholder(crate::locale::text("No icon")),
+            None,
+            theme,
+        ))
 }
 
 impl PreferencesPanel {
@@ -122,7 +160,14 @@ impl PreferencesPanel {
                                 cx,
                             );
                         }),
-                    )).child(policy_switch(
+                    )).when(settings.show_group, |card| {
+                        card.child(program_group_fields(
+                            &self.settings_inputs.serial_group_name,
+                            &self.settings_inputs.serial_group_icon,
+                            locked,
+                            theme,
+                        ))
+                    }).child(policy_switch(
                         PolicySwitchSpec {
                             id: "serial-auto-reconnect",
                             label: crate::locale::text("Reconnect automatically"),

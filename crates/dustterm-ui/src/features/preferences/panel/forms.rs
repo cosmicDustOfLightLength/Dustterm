@@ -2,8 +2,15 @@
 
 use gpui_kit::{
     AppContext as _, Context, Entity, SharedString, Subscription, Window,
-    component::input::{InputEvent, InputState, TextareaState},
+    component::{
+        input::{InputEvent, InputState, TextareaState},
+        select::SelectEvent,
+    },
 };
+
+use dustterm_application::preferences::SettingsSnapshot;
+
+use crate::features::connections::host_icon_select::{HostIconSelectEvent, icon_select};
 
 use super::{PreferencesPanel, ProfileInputs, ProfileTextField, SettingsInputs, SettingsTextField};
 
@@ -157,6 +164,14 @@ impl PreferencesPanel {
                 crate::locale::text("Found automatically"),
             ),
             (
+                &self.settings_inputs.serial_group_name,
+                crate::locale::text("Connected serial ports"),
+            ),
+            (
+                &self.settings_inputs.android_group_name,
+                crate::locale::text("Android phones"),
+            ),
+            (
                 &self.settings_inputs.notification_min_duration,
                 crate::locale::text("Notification minimum duration"),
             ),
@@ -277,6 +292,14 @@ impl PreferencesPanel {
                 SettingsTextField::AdbPath,
             ),
             (
+                crate::locale::text("Connected serial ports"),
+                SettingsTextField::SerialGroupName,
+            ),
+            (
+                crate::locale::text("Android phones"),
+                SettingsTextField::AndroidGroupName,
+            ),
+            (
                 crate::locale::text("Notification minimum duration"),
                 SettingsTextField::NotificationMinDuration,
             ),
@@ -303,10 +326,26 @@ impl PreferencesPanel {
             (sftp_idle_timeout, sftp_idle_timeout_subscription),
             (serial_lamp_blink, serial_lamp_blink_subscription),
             (adb_path, adb_path_subscription),
+            (serial_group_name, serial_group_name_subscription),
+            (android_group_name, android_group_name_subscription),
             (notification_min_duration, notification_min_duration_subscription),
             (notification_throttle, notification_throttle_subscription),
         ] = fields
             .map(|(placeholder, field)| create_settings_input(placeholder, field, window, cx));
+        let mut group_icon = |save: fn(&mut SettingsSnapshot, String)| {
+            let select = icon_select(None, crate::locale::text("No icon"), window, cx);
+            let subscription = cx.subscribe(&select, move |panel, _, event: &HostIconSelectEvent, cx| {
+                if let SelectEvent::Confirm(Some(icon)) = event {
+                    let icon = icon.clone().unwrap_or_default();
+                    panel.edit_settings(|settings| save(settings, icon), cx);
+                }
+            });
+            (select, subscription)
+        };
+        let (serial_group_icon, serial_group_icon_subscription) =
+            group_icon(|settings, icon| settings.serial_ports.group_icon = icon);
+        let (android_group_icon, android_group_icon_subscription) =
+            group_icon(|settings, icon| settings.android.group_icon = icon);
         let values = SettingsInputs {
             font_family,
             font_fallbacks,
@@ -325,6 +364,10 @@ impl PreferencesPanel {
             sftp_idle_timeout,
             serial_lamp_blink,
             adb_path,
+            serial_group_name,
+            android_group_name,
+            serial_group_icon,
+            android_group_icon,
             notification_min_duration,
             notification_throttle,
         };
@@ -346,6 +389,10 @@ impl PreferencesPanel {
             sftp_idle_timeout_subscription,
             serial_lamp_blink_subscription,
             adb_path_subscription,
+            serial_group_name_subscription,
+            android_group_name_subscription,
+            serial_group_icon_subscription,
+            android_group_icon_subscription,
             notification_min_duration_subscription,
             notification_throttle_subscription,
         ];

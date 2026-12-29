@@ -403,6 +403,8 @@ pub trait HostCredentialCleanup: Send + Sync + 'static {
 pub struct HostGroup {
     pub id: String,
     pub name: String,
+    /// Name of a Lucide icon chosen by the user, such as `router`.
+    pub icon: Option<String>,
     pub sort_order: i64,
     pub created_at: String,
     pub updated_at: String,
@@ -418,6 +420,8 @@ pub struct HostGroupSnapshot {
 pub struct HostGroupDraft {
     pub id: Option<String>,
     pub name: String,
+    /// Name of a Lucide icon chosen by the user, such as `router`.
+    pub icon: Option<String>,
     pub sort_order: i64,
 }
 
@@ -1236,6 +1240,9 @@ impl HostManagementService {
             return Err(AppError::invalid("The group name must be 1 to 64 visible characters"));
         }
         draft.name = name.to_owned();
+        if draft.icon.as_deref().is_some_and(|icon| !valid_icon_name(icon)) {
+            return Err(AppError::invalid("The group icon is invalid"));
+        }
         if let Some(id) = draft.id.as_deref() {
             if !is_safe_group_id(id) {
                 return Err(AppError::invalid("The group identifier is invalid"));

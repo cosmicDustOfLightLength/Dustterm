@@ -150,6 +150,7 @@ async fn group_delete_reassigns_local_hosts_under_the_same_revision_gate() {
     let group = service
         .save_group(
             HostGroupDraft {
+                icon: None,
                 id: Some("group-a".into()),
                 name: "A".into(),
                 sort_order: 0,

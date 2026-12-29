@@ -603,6 +603,7 @@ fn ssh_config_import_merge_selection_distinguishes_same_and_different_source() {
 #[gpui_kit::test]
 fn ssh_config_import_successful_import_passes_group_and_closes_dialog(app: &mut TestAppContext) {
     let group = HostGroup {
+        icon: None,
         id: "prod".into(),
         name: "Production".into(),
         sort_order: 0,

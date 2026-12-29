@@ -44,6 +44,14 @@ impl SerialPortGroup {
         self.settings.show_data_rate
     }
 
+    pub(super) fn group_name(&self) -> gpui_kit::SharedString {
+        super::host_icon_select::program_group_name(&self.settings.group_name, "Connected serial ports")
+    }
+
+    pub(super) fn group_icon(&self) -> Option<String> {
+        Some(self.settings.group_icon.clone()).filter(|icon| !icon.is_empty())
+    }
+
     pub(super) fn visible(&self) -> bool {
         self.settings.show_group
     }
@@ -76,10 +84,11 @@ impl SerialPortGroup {
             .collect()
     }
 
-    pub(super) fn as_group() -> HostGroup {
+    pub(super) fn as_group(&self) -> HostGroup {
         HostGroup {
             id: SERIAL_GROUP_ID.to_owned(),
-            name: crate::locale::text("Connected serial ports").to_string(),
+            name: self.group_name().to_string(),
+            icon: self.group_icon(),
             sort_order: i64::MIN,
             created_at: String::new(),
             updated_at: String::new(),

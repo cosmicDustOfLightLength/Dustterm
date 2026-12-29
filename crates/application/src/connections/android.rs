@@ -168,6 +168,7 @@ mod tests {
         service.set_settings(AndroidSettings {
             show_devices: true,
             adb_path: "wrong".to_owned(),
+            ..AndroidSettings::default()
         });
         assert!(service.shell_target("R58M123ABC").is_err());
     }

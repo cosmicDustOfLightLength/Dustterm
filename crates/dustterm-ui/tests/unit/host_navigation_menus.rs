@@ -256,6 +256,7 @@ fn clear_search_restores_directory_and_focus(app: &mut TestAppContext) {
 
 fn group(id: &str) -> HostGroup {
     HostGroup {
+        icon: None,
         id: id.to_owned(),
         name: "Fixture group".to_owned(),
         sort_order: 0,

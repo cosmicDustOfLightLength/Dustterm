@@ -42,6 +42,14 @@ pub(super) struct AndroidGroup {
 }
 
 impl AndroidGroup {
+    pub(super) fn group_name(&self) -> gpui_kit::SharedString {
+        super::host_icon_select::program_group_name(&self.settings.group_name, "Android phones")
+    }
+
+    pub(super) fn group_icon(&self) -> Option<String> {
+        Some(self.settings.group_icon.clone()).filter(|icon| !icon.is_empty())
+    }
+
     pub(super) fn visible(&self) -> bool {
         self.settings.show_devices
     }
@@ -90,7 +98,8 @@ impl AndroidGroup {
     pub(super) fn as_group(&self) -> Option<HostGroup> {
         (self.visible() && !self.devices.is_empty()).then(|| HostGroup {
             id: ANDROID_GROUP_ID.to_owned(),
-            name: crate::locale::text("Android phones").to_string(),
+            name: self.group_name().to_string(),
+            icon: self.group_icon(),
             sort_order: i64::MIN,
             created_at: String::new(),
             updated_at: String::new(),

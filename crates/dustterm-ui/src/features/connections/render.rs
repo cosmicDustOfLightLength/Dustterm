@@ -17,6 +17,8 @@ use dustterm_application::connections::management::ManagedHost;
 use dustterm_application::preferences::VersionedProfile;
 use dustterm_domain::preferences::{ConfigurationMode, TerminalProfile};
 
+use gpui_kit::component::select::Select;
+
 use crate::theme::ThemeTokens;
 use crate::ui_button::icon_button;
 
@@ -630,7 +632,7 @@ fn render_group_rename_editor(
                         .child(if creating {
                             crate::locale::text("New group")
                         } else {
-                            crate::locale::text("Rename group")
+                            crate::locale::text("Edit group")
                         }),
                 )
                 .child(
@@ -649,6 +651,30 @@ fn render_group_rename_editor(
                             Input::new(&panel.group_name_input)
                                 .w_full()
                                 .disabled(disabled),
+                        ),
+                )
+                .child(
+                    div()
+                        .w_full()
+                        .flex()
+                        .flex_col()
+                        .gap_2()
+                        .child(
+                            div()
+                                .text_size(theme.text_xs)
+                                .text_color(theme.muted)
+                                .child(crate::locale::text("Icon")),
+                        )
+                        .child(
+                            Select::new(&panel.group_icon_select)
+                                .w_full()
+                                .h(theme.metrics.control_height)
+                                .disabled(disabled)
+                                .accessibility_label(crate::locale::text("Icon"))
+                                .search_placeholder(crate::locale::text(
+                                    "Search, for example router, ssh or phone",
+                                ))
+                                .placeholder(crate::locale::text("No icon")),
                         ),
                 )
                 .children(reconciliation_view)

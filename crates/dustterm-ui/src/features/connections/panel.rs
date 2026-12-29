@@ -80,6 +80,7 @@ fn apply_host_snapshot_read_if_current(
     *group_revision = loaded_groups.revision;
     true
 }
+use super::host_icon_select::{HostIconSelect, icon_select};
 use super::{
     form::{
         HostEditor, HostEditorField, HostEditorSection, HostEditorValidationIssue, clear_textarea,
@@ -856,6 +857,7 @@ pub struct ConnectionsPanel {
     pub(super) selected_host: Option<HostId>,
     pub(super) presentation: ConnectionsPresentation,
     pub(super) group_name_input: Entity<InputState>,
+    pub(super) group_icon_select: Entity<HostIconSelect>,
     pub(super) editing_group_id: Option<String>,
     pub(super) group_save_reconciliation: Option<GroupSaveReconciliation>,
     pub(super) pending_host_deletion: Option<PendingHostDeletion>,
@@ -925,6 +927,9 @@ impl ConnectionsPanel {
         let group_name_placeholder = crate::locale::text("New group name");
         let group_name_input =
             cx.new(|cx| InputState::new(window, cx).placeholder(group_name_placeholder));
+        let group_icon_select =
+            icon_select(None, crate::locale::text("No icon"), window, cx);
+        cx.observe(&group_icon_select, |_, _, cx| cx.notify()).detach();
         let discard_focus = cx.focus_handle().tab_stop(false);
         let editor_fields_focus = cx.focus_handle().tab_stop(false);
         let mut panel = Self {
@@ -948,6 +953,7 @@ impl ConnectionsPanel {
             selected_host: None,
             presentation: ConnectionsPresentation::default(),
             group_name_input,
+            group_icon_select,
             editing_group_id: None,
             group_save_reconciliation: None,
             pending_host_deletion: None,
@@ -1344,7 +1350,10 @@ impl ConnectionsPanel {
             self.editing_group_id
                 .as_deref()
                 .and_then(|id| self.groups.iter().find(|group| group.id == id))
-                .map_or_else(|| !name.trim().is_empty(), |group| group.name != name)
+                .map_or_else(
+                    || !name.trim().is_empty(),
+                    |group| group.name != name || group.icon != self.group_icon(cx),
+                )
         } else {
             false
         };
@@ -2683,6 +2692,7 @@ impl ConnectionsPanel {
                 input.set_value(String::new(), window, cx);
                 input.focus(window, cx);
             });
+            self.set_group_icon(None, window, cx);
             self.status = None;
         }
         cx.notify();
@@ -2789,7 +2799,7 @@ impl ConnectionsPanel {
             cx.notify();
             return false;
         }
-        let Some(group) = self.groups.iter().find(|group| group.id == group_id) else {
+        let Some(group) = self.groups.iter().find(|group| group.id == group_id).cloned() else {
             self.status = Some(
                 crate::locale::text("The group no longer exists. Refresh and try again.")
                     .to_string(),
@@ -2802,11 +2812,28 @@ impl ConnectionsPanel {
             input.set_value(group.name.clone(), window, cx);
             input.focus(window, cx);
         });
+        self.set_group_icon(group.icon.clone(), window, cx);
         self.editing_group_id = Some(group_id.to_owned());
         self.pending_group_deletion = None;
         self.status = None;
         cx.notify();
         true
+    }
+
+    /// The icon chosen in the group editor.
+    fn group_icon(&self, cx: &gpui_kit::App) -> Option<String> {
+        self.group_icon_select.read(cx).selected_value().cloned().flatten()
+    }
+
+    fn set_group_icon(
+        &self,
+        icon: Option<String>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.group_icon_select.update(cx, |select, cx| {
+            select.set_selected_value(&icon, window, cx);
+        });
     }
 
     pub(crate) fn focus_group_name_input(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -4408,6 +4435,7 @@ impl ConnectionsPanel {
         let draft = HostGroupDraft {
             id: Some(saved_group_id.clone()),
             name,
+            icon: self.group_icon(cx),
             sort_order: existing_group.map_or_else(
                 || {
                     self.groups

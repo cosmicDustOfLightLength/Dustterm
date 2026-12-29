@@ -1846,6 +1846,7 @@ fn sidebar_host_and_group_deletion_keep_active_terminal_workspace(app: &mut Test
     saved.group_id = Some("group-a".to_owned());
     let groups = HostGroupSnapshot {
         groups: vec![dustterm_application::connections::management::HostGroup {
+            icon: None,
             id: "group-a".into(),
             name: "Test group".into(),
             sort_order: 0,

@@ -18,8 +18,8 @@ use gpui_kit::{
     px,
 };
 
-pub(super) type HostIconSelect = SelectState<SearchableVec<HostIconOption>>;
-pub(super) type HostIconSelectEvent = SelectEvent<SearchableVec<HostIconOption>>;
+pub(crate) type HostIconSelect = SelectState<SearchableVec<HostIconOption>>;
+pub(crate) type HostIconSelectEvent = SelectEvent<SearchableVec<HostIconOption>>;
 
 /// Words that find an icon although its name says something else, in English and Polish. These
 /// icons come first in the list, because hosts need them most.
@@ -122,8 +122,16 @@ pub(crate) fn chosen_icon(name: Option<&str>) -> Option<IconName> {
     BY_NAME.get(name?).copied()
 }
 
+/// The name chosen by the user for a group of the program, or the usual one.
+pub(super) fn program_group_name(chosen: &str, usual: &'static str) -> SharedString {
+    match chosen.trim() {
+        "" => crate::locale::text(usual),
+        name => name.to_owned().into(),
+    }
+}
+
 #[derive(Clone)]
-pub(super) struct HostIconOption {
+pub(crate) struct HostIconOption {
     name: Option<String>,
     icon: Option<IconName>,
     title: SharedString,
@@ -187,8 +195,7 @@ impl SearchableListItem for HostIconOption {
     }
 }
 
-fn icon_options() -> Vec<HostIconOption> {
-    let default = crate::locale::text("Default for the connection type");
+fn icon_options(default: SharedString) -> Vec<HostIconOption> {
     let mut options = vec![HostIconOption {
         name: None,
         icon: None,
@@ -216,13 +223,14 @@ fn icon_options() -> Vec<HostIconOption> {
     options
 }
 
-pub(super) fn icon_select<T: 'static>(
+pub(crate) fn icon_select<T: 'static>(
     selected: Option<&String>,
+    default: SharedString,
     window: &mut Window,
     cx: &mut Context<T>,
 ) -> Entity<HostIconSelect> {
     let select = cx.new(|cx| {
-        SelectState::new(SearchableVec::new(icon_options()), None, window, cx).searchable(true)
+        SelectState::new(SearchableVec::new(icon_options(default)), None, window, cx).searchable(true)
     });
     select.update(cx, |select, cx| {
         select.set_selected_value(&selected.cloned(), window, cx);
@@ -235,7 +243,7 @@ mod tests {
     use super::*;
 
     fn found(query: &str) -> Vec<String> {
-        icon_options()
+        icon_options("default".into())
             .into_iter()
             .filter(|option| option.matches(query))
             .filter_map(|option| option.name)
@@ -256,7 +264,7 @@ mod tests {
         assert_eq!(found("Światło"), found("swiatlo"));
         assert_eq!(found("swiatlo"), ["lightbulb"]);
         // The first row, the default icon, is there only without a search.
-        let default = &icon_options()[0];
+        let default = &icon_options("default".into())[0];
         assert!(default.matches("") && !default.matches("d"));
         assert!(found("no such icon").is_empty());
     }

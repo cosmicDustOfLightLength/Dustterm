@@ -954,3 +954,20 @@ fn settings_without_the_padlock_get_it_next_to_its_neighbour() -> AppResult<()> 
     assert_eq!(rail.effective_zone(padlock), ToolbarZone::TopRight);
     Ok(())
 }
+
+#[test]
+fn groups_of_the_program_keep_a_chosen_name_and_icon() -> AppResult<()> {
+    let mut settings = SettingsSnapshot::default();
+    assert_eq!(settings.serial_ports.group_icon, "cable");
+    assert_eq!(settings.android.group_icon, "smartphone");
+    settings.serial_ports.group_name = "Płytki ".to_owned();
+    settings.serial_ports.group_icon = String::new();
+    settings.android.group_name = "x".repeat(65);
+    settings.android.group_icon = "../Phone".to_owned();
+    let settings = settings.validated()?;
+    assert_eq!(settings.serial_ports.group_name, "Płytki ");
+    assert_eq!(settings.serial_ports.group_icon, "");
+    assert_eq!(settings.android.group_name, "");
+    assert_eq!(settings.android.group_icon, "");
+    Ok(())
+}

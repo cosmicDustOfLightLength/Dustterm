@@ -41,6 +41,7 @@ async fn create_group(
     service
         .save_group(
             HostGroupDraft {
+                icon: None,
                 id: Some(id.to_owned()),
                 name: id.to_owned(),
                 sort_order: 0,
@@ -429,4 +430,29 @@ async fn delete_group_and_hosts_removes_members_and_cleans_unreferenced_vault_cr
             .await
             .is_ok(),
     );
+}
+
+#[tokio::test]
+async fn the_icon_of_a_group_is_saved_changed_and_removed() {
+    let (_root, _repository, service) = fixture();
+    let mut revision = None;
+    for icon in [Some("house"), Some("server-cog"), None] {
+        let draft = HostGroupDraft {
+            icon: icon.map(str::to_owned),
+            id: Some("home".to_owned()),
+            name: "Home".to_owned(),
+            sort_order: 0,
+        };
+        let saved = service.save_group(draft, revision).await.expect("saved");
+        assert_eq!(saved.groups[0].icon.as_deref(), icon);
+        assert_eq!(service.load_groups().await.expect("read").groups[0].icon.as_deref(), icon);
+        revision = saved.revision;
+    }
+    let wrong = HostGroupDraft {
+        icon: Some("../House".to_owned()),
+        id: Some("home".to_owned()),
+        name: "Home".to_owned(),
+        sort_order: 0,
+    };
+    assert!(service.save_group(wrong, revision).await.is_err());
 }

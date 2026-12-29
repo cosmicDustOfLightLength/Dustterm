@@ -448,6 +448,7 @@ fn untouched_remote_editors_close_without_discard_after_frames(app: &mut TestApp
 #[gpui_kit::test]
 fn untouched_protocol_navigation_and_group_preselection_stay_clean(app: &mut TestAppContext) {
     let group = HostGroup {
+        icon: None,
         id: "fixture-group".into(),
         name: "Test group".into(),
         sort_order: 0,
@@ -491,6 +492,7 @@ fn untouched_protocol_navigation_and_group_preselection_stay_clean(app: &mut Tes
 #[gpui_kit::test]
 fn new_host_defaults_to_last_explicitly_selected_group(app: &mut TestAppContext) {
     let group = HostGroup {
+        icon: None,
         id: "fixture-group".into(),
         name: "Test group".into(),
         sort_order: 0,
@@ -588,6 +590,7 @@ fn shared_inputs_reverted_after_protocol_switch_close_without_discard(app: &mut 
 #[gpui_kit::test]
 fn reverted_authentication_and_group_close_without_discard(app: &mut TestAppContext) {
     let group = HostGroup {
+        icon: None,
         id: "fixture-group".into(),
         name: "Test group".into(),
         sort_order: 0,

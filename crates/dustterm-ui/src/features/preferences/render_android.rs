@@ -23,6 +23,7 @@ use super::{
         settings_scroll_page,
     },
     panel::{PreferencesPanel, PreferencesSection},
+    render_serial_ports::program_group_fields,
     render_settings::settings_input,
     render_terminal::{PolicySwitchSpec, policy_switch},
 };
@@ -236,7 +237,14 @@ impl PreferencesPanel {
                                 cx,
                             );
                         }),
-                    )))
+                    )).when(settings.show_devices, |card| {
+                        card.child(program_group_fields(
+                            &self.settings_inputs.android_group_name,
+                            &self.settings_inputs.android_group_icon,
+                            locked,
+                            theme,
+                        ))
+                    }))
                     .child(
                         settings_group(theme).child(
                             settings_group_body(theme)

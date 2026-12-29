@@ -2388,7 +2388,12 @@ impl ConnectionsPanel {
                 }
             },
         );
-        let icon_select = icon_select(draft.icon.as_ref(), window, cx);
+        let icon_select = icon_select(
+            draft.icon.as_ref(),
+            crate::locale::text("Default for the connection type"),
+            window,
+            cx,
+        );
         let icon_subscription = cx.subscribe(
             &icon_select,
             move |panel, _, event: &HostIconSelectEvent, cx| {

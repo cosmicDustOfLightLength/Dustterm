@@ -448,7 +448,12 @@ impl HostEditor {
             },
         );
         let icon = host.as_ref().and_then(|value| value.icon.clone());
-        let icon_select = icon_select(icon.as_ref(), window, cx);
+        let icon_select = icon_select(
+            icon.as_ref(),
+            crate::locale::text("Default for the connection type"),
+            window,
+            cx,
+        );
         let icon_select_subscription = cx.subscribe(
             &icon_select,
             |panel, _, event: &HostIconSelectEvent, cx| {
