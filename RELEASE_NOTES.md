@@ -2,6 +2,16 @@
 
 The newest version is at the top. Dustterm also shows the notes of a new version in **Settings → About → Updates**.
 
+## 0.1.7
+
+### Fixed
+
+- The server information panel works on OpenWrt and other systems with BusyBox: load, memory, disks, network, processes, the name of the system and the model of the router. A part that a server cannot give no longer empties the whole panel.
+
+### Added
+
+- The README tells what the server panel does on a server and links to the whole script.
+
 ## 0.1.6
 
 ### Added

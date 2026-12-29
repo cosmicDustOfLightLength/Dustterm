@@ -88,6 +88,12 @@ Nothing on the disk is then enough to open it. Dustterm keeps the opened key in 
 
 This protects a stolen disk or a copied folder. It does not protect against a program that already runs under your account while the vault is unlocked.
 
+## What the server panel does on a server
+
+The server information panel opens its own SSH connection as your user and runs a short shell script that only reads: `/proc`, `df`, `ps`, and `nvidia-smi`, `lspci` or `npu-smi` if they are there. It also works on small systems with BusyBox, such as OpenWrt. It uses no `sudo`, writes no files and installs nothing. [Read the whole script](docs/server-information.sh).
+
+By default it reads every 3 seconds; the panel lets you choose from 1 second to 5 minutes, or only by hand. It stops when you close the panel. The log of the server shows an ordinary SSH login, and nothing is added to the shell history. A server that records every started program (for example with auditd) records these too, so choose a longer time there.
+
 ## Updates
 
 What changed in each version is in the [release notes](RELEASE_NOTES.md).

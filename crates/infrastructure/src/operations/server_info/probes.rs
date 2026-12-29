@@ -211,6 +211,21 @@ pub(super) fn build_container_detail_script(
     script
 }
 
+/// The same units as in `ps`: percent since the process started and KiB.
+const PROCESSES_FROM_PROC: &str = r#"cat /proc/uptime /proc/meminfo /proc/[0-9]*/status /proc/[0-9]*/stat 2>/dev/null | awk '
+NR == 1 { up = $1 }
+$1 == "MemTotal:" { total = $2 }
+$1 == "Pid:" { pid = $2 }
+$1 == "VmRSS:" { rss[pid] = $2 }
+/^[0-9]+ \(.*\) / {
+  match($0, /\(.*\) /)
+  name = substr($0, RSTART + 1, RLENGTH - 3)
+  split(substr($0, RSTART + RLENGTH), f, " ")
+  age = up - f[20] / 100
+  printf "%d %s %.1f %.1f %d %s\n", $1, f[1], (age > 0 ? (f[12] + f[13]) / age : 0), (total ? 100 * rss[$1] / total : 0), rss[$1], name
+}'
+"#;
+
 fn append_static_sections(script: &mut String, include_cpuinfo: bool) {
     script.push_str("printf '\\n===DUSTTERM_SI_IDENTITY===\\n'\n");
     script.push_str("printf 'os='; uname -s 2>/dev/null || true\n");
@@ -225,7 +240,7 @@ fn append_static_sections(script: &mut String, include_cpuinfo: bool) {
     if include_cpuinfo {
         script.push_str("printf '\\n===DUSTTERM_SI_CPUINFO===\\n'\n");
         script.push_str(
-            "if [ -r /proc/cpuinfo ]; then grep -m1 -E '^(model name|Hardware|Processor)[[:space:]]*:' /proc/cpuinfo 2>/dev/null || sed -n '/^\\(model name\\|Hardware\\|Processor\\)/{p;q;}' /proc/cpuinfo 2>/dev/null || true; fi\n",
+            "grep -m1 -E '^(model name|cpu model|Hardware|Processor)[[:space:]]*:' /proc/cpuinfo 2>/dev/null || if [ -r /proc/device-tree/model ]; then printf 'Hardware: '; tr -d '\\000' </proc/device-tree/model; fi\n",
         );
     }
 }
@@ -244,7 +259,10 @@ fn append_slow_sections(script: &mut String, include_net_dev: bool, device_plan:
     }
 
     script.push_str("printf '\\n===DUSTTERM_SI_PROCESSES===\\n'\n");
-    script.push_str("ps -eo pid=,stat=,%cpu=,%mem=,rss=,comm= 2>/dev/null\n");
+    // The `ps` of BusyBox (OpenWrt, Alpine) cannot choose columns, so the same six are then
+    // counted from /proc.
+    script.push_str("ps -eo pid=,stat=,%cpu=,%mem=,rss=,comm= 2>/dev/null ||\n");
+    script.push_str(PROCESSES_FROM_PROC);
     script.push_str("_k_rc=$?\n");
     script.push_str("printf '\\n===DUSTTERM_SI_PROCESSES_RC===\\n%s\\n' \"$_k_rc\"\n");
 
@@ -647,4 +665,50 @@ fn optional_field(value: Option<&str>) -> Option<String> {
         && !value.eq_ignore_ascii_case("n/a")
         && !value.eq_ignore_ascii_case("not supported"))
     .then(|| value.to_owned())
+}
+
+#[cfg(test)]
+mod script_file {
+    use super::*;
+
+    /// The README links to this file, so it has to show what is really sent.
+    #[test]
+    fn the_published_script_is_the_one_that_is_sent() {
+        let sent = build_linux_probe_script(LinuxProbeScriptOptions {
+            collect_static: true,
+            collect_fast: true,
+            collect_slow: true,
+            inline_cpu_delta: true,
+            device_plan: DeviceProbePlan::default(),
+        });
+        let published = include_str!("../../../../../docs/server-information.sh")
+            .lines()
+            .filter(|line| !line.starts_with('#') && !line.is_empty())
+            .collect::<Vec<_>>();
+        assert_eq!(sent.lines().collect::<Vec<_>>(), published);
+        // Dropbear, the SSH server of OpenWrt, refuses commands longer than 9000 bytes; each
+        // apostrophe grows when the script is quoted.
+        assert!(sent.len() + 4 * sent.matches('\'').count() < 8_500, "too long for Dropbear");
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn processes_can_be_read_without_ps() {
+        let output = std::process::Command::new("sh")
+            .args(["-c", PROCESSES_FROM_PROC])
+            .output()
+            .expect("sh");
+        assert!(output.status.success());
+        let output = String::from_utf8_lossy(&output.stdout);
+        let own = std::process::id().to_string();
+        let own = output
+            .lines()
+            .map(|line| line.split(' ').collect::<Vec<_>>())
+            .find(|fields| fields[0] == own)
+            .expect("this process");
+        assert!(own[2].parse::<f64>().expect("processor") >= 0.);
+        assert!(own[3].parse::<f64>().expect("memory") <= 100.);
+        assert!(own[4].parse::<u64>().expect("KiB") > 100);
+        assert!(!own[5].is_empty());
+    }
 }

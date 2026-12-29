@@ -1107,8 +1107,6 @@ impl SystemServerInfoCollector {
             npus,
             npu_probe_status,
         ) = if collect_slow {
-            ensure_section_succeeded(&sections, SEC_DISKS_RC)?;
-            ensure_section_succeeded(&sections, SEC_PROCESSES_RC)?;
             let disks_text = sections.get(SEC_DISKS).map(String::as_str).unwrap_or("");
             let processes_text = sections
                 .get(SEC_PROCESSES)
@@ -1146,6 +1144,18 @@ impl SystemServerInfoCollector {
             )
         };
 
+        // A missing part must not hide the others.
+        let slow_status = |code| {
+            if collect_slow {
+                match section_exit_code(&sections, code) {
+                    Some(0) => ServerInfoProbeStatus::Available,
+                    Some(code) => probe_exit_status(code),
+                    None => ServerInfoProbeStatus::Unavailable(ServerInfoProbeFailure::InvalidData),
+                }
+            } else {
+                ServerInfoProbeStatus::NotSampled
+            }
+        };
         let captured_at = unix_time_ms();
         Ok(ServerInfoSnapshot {
             target,
@@ -1170,9 +1180,9 @@ impl SystemServerInfoCollector {
             process_count,
             running_process_count,
             processes,
-            disk_probe_status: probe_status_for_tier(collect_slow),
+            disk_probe_status: slow_status(SEC_DISKS_RC),
             network_probe_status: probe_status_for_tier(collect_fast),
-            process_probe_status: probe_status_for_tier(collect_slow),
+            process_probe_status: slow_status(SEC_PROCESSES_RC),
             gpu_probe_status,
             gpus,
             npu_probe_status,
@@ -2105,7 +2115,7 @@ fn parse_cpu_model(cpuinfo: &str) -> Option<String> {
         .lines()
         .find_map(|line| {
             line.split_once(':')
-                .filter(|(key, _)| matches!(key.trim(), "model name" | "Hardware" | "Processor"))
+                .filter(|(key, _)| matches!(key.trim(), "model name" | "cpu model" | "Hardware" | "Processor"))
         })
         .map(|(_, value)| value.trim().to_owned())
         .filter(|value| !value.is_empty())

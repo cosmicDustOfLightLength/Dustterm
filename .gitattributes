@@ -1,5 +1,6 @@
 # Embedded shell scripts must keep LF, also on Windows.
 /crates/infrastructure/src/shell_integration/scripts/* text eol=lf
+/docs/server-information.sh text eol=lf
 # These files are compared byte by byte.
 /crates/application/resources/config-guide.md text eol=lf
 /tests/fixtures/configuration/* text eol=lf
