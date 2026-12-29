@@ -97,6 +97,7 @@ A serial port can be open in one pane only, so it cannot be split.	Port szeregow
 A serial port can be open in one tab only.	Port szeregowy może być otwarty tylko w jednej karcie.
 A session for this host failed to open	Nie udało się otworzyć sesji dla tego hosta
 A shell key binding is already in use and was preserved. Check it and reconnect.	Skrót klawiszowy powłoki jest już zajęty i został zachowany. Sprawdź go i połącz ponownie.
+A shell started by the server always opens in the home directory. The settings on this page apply to new terminals only.	Powłoka uruchomiona przez serwer zawsze otwiera się w folderze domowym. Ustawienia z tej strony działają w nowych terminalach.
 A snippet navigation request cannot be applied to a workflow	Żądania przejścia do snippetu nie można zastosować do scenariusza
 A source or target directory changed. Refresh it and drop again.	Katalog źródłowy lub docelowy się zmienił. Odśwież go i upuść ponownie.
 A split is being created. This close was not applied and did not cancel it; retry when it finishes.	Trwa tworzenie podziału. Zamknięcia nie wykonano i nie przerwało ono tworzenia; ponów po jego zakończeniu.
@@ -302,6 +303,7 @@ Browse	Przeglądaj
 Browse library	Przeglądaj bibliotekę
 Built-in	Wbudowany
 Built-in snippets are read-only	Wbudowanych snippetów nie można zmieniać
+By the server	Przez serwer
 CHAR	ZNAK
 CLI Spec	CLI Spec
 COPY	KOPIA
@@ -1051,6 +1053,7 @@ Dustterm could not resolve the data folder: {error}	Dustterm nie ustalił folder
 Dustterm failed to start	Dustterm się nie uruchomił
 Dustterm failed to start or exit: {error}	Dustterm nie uruchomił się lub nie zakończył poprawnie: {}
 Dustterm is exiting; a new window cannot be opened.	Dustterm się zamyka; nie można otworzyć nowego okna.
+Dustterm knows where a command starts and ends and which directory you are in. Works with bash, zsh, fish and PowerShell; other shells are started by the server.	Dustterm wie, gdzie zaczyna się i kończy polecenie oraz w jakim folderze jesteś. Działa z bash, zsh, fish i PowerShell; inne powłoki uruchamia serwer.
 Dustterm local network egress	Wyjście przez sieć lokalną Dustterma
 Dustterm paused startup to avoid overwriting or changing these files.	Dustterm wstrzymał uruchamianie, aby nie nadpisać ani nie zmienić tych plików.
 Dustterm paused startup to confirm the data folder state.	Dustterm wstrzymał uruchamianie, aby potwierdzić stan folderu danych.
@@ -3030,6 +3033,7 @@ Start broadcast	Rozpocznij rozgłaszanie
 Start container	Uruchom kontener
 Start container {}	Uruchom kontener {}
 Start failed	Uruchomienie nie powiodło się
+Start of the shell	Uruchamianie powłoki
 Start or stop recording output from the current terminal.	Rozpoczyna lub kończy nagrywanie bieżącego terminala.
 Start recording	Rozpocznij nagrywanie
 Start recording active terminal	Nagrywaj aktywny terminal
@@ -4250,6 +4254,7 @@ The use case returned a cancellation result; the remote action may have taken ef
 The user copy is confirmed. The current built-in detail and runtime variables were kept	Własną kopię potwierdzono. Bieżące szczegóły wbudowanego snippetu i zmienne zachowano
 The user's home directory could not be determined	Nie udało się ustalić folderu domowego użytkownika
 The username cannot be empty	Nazwa użytkownika nie może być pusta
+The usual login: the server shows its message and the last login. Dustterm sees plain text only, so jumping between commands, copying the last output and suggestions for the current directory do not work.	Zwykłe logowanie: serwer sam pokazuje powitanie i ostatnie logowanie. Dustterm widzi tylko tekst, więc nie działają skoki między poleceniami, kopiowanie ostatniego wyniku ani podpowiedzi dla bieżącego folderu.
 The vault key or ciphertext already exists	Klucz lub zaszyfrowany magazyn już istnieje
 The vault key service is unavailable	Usługa klucza magazynu jest niedostępna
 The viewport changed; cached links are read-only.	Widok się zmienił; zapamiętane odnośniki są tylko do odczytu.
@@ -4703,6 +4708,7 @@ Window state version {version} is not supported; the original file was kept and 
 Window {}, {}	Okno {}, {}
 Windows ACL (POSIX permissions not supported)	Windows ACL (uprawnienia POSIX nie są obsługiwane)
 Windows local permissions use ACLs; this view does not read or change them.	Uprawnienia lokalne w Windows korzystają z list ACL; ten widok ich nie odczytuje ani nie zmienia.
+With extras of Dustterm	Z dodatkami Dustterma
 Without bindings, the catalog default scope applies.	Bez powiązań obowiązuje domyślny zakres katalogu.
 Word	Wyraz
 Workbench	Obszar roboczy

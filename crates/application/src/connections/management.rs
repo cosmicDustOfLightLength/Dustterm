@@ -57,6 +57,8 @@ pub struct HostTerminalOptions {
     pub initial_working_directory: Option<String>,
     pub forward_agent: bool,
     pub host_key_policy: SshHostKeyPolicy,
+    /// The server starts the shell itself, without the shell integration of Dustterm.
+    pub plain_shell: bool,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]

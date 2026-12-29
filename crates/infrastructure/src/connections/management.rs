@@ -122,6 +122,8 @@ struct TerminalOptionsFile {
     forward_agent: bool,
     #[serde(default)]
     host_key_policy: SshHostKeyPolicy,
+    #[serde(default = "default_shell_integration")]
+    shell_integration: bool,
 }
 
 impl Default for TerminalOptionsFile {
@@ -133,8 +135,13 @@ impl Default for TerminalOptionsFile {
             working_directory: None,
             forward_agent: false,
             host_key_policy: SshHostKeyPolicy::default(),
+            shell_integration: default_shell_integration(),
         }
     }
+}
+
+fn default_shell_integration() -> bool {
+    true
 }
 
 #[derive(Debug, Deserialize)]
@@ -237,6 +244,7 @@ impl HostConfigurationRepository {
                 initial_working_directory: file.ssh_options.terminal.working_directory.clone(),
                 forward_agent: file.ssh_options.terminal.forward_agent,
                 host_key_policy: file.ssh_options.terminal.host_key_policy,
+                plain_shell: !file.ssh_options.terminal.shell_integration,
             },
             sftp_options: HostSftpOptions {
                 enabled: HostSftpOptions::enabled_for(protocol, file.ssh_options.sftp.enabled),
@@ -1203,6 +1211,11 @@ fn write_host_options(root: &mut Table, draft: &HostDraft) -> AppResult<()> {
             SshHostKeyPolicy::AutoTrust => "autoTrust",
             SshHostKeyPolicy::Strict => "strict",
         },
+    );
+    set_value(
+        terminal,
+        "shell_integration",
+        Value::from(!draft.terminal_options.plain_shell),
     );
     set_optional_string(terminal, "term", draft.terminal_options.term.as_deref());
     set_optional_string(

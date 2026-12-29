@@ -790,6 +790,7 @@ async fn detected_zsh_fish_and_powershell_receive_their_shell_hook() {
         let terminal = lease
             .open_terminal(
                 TerminalOpenRequest {
+                    plain_shell: false,
                     term: "xterm-256color".to_owned(),
                     size: TerminalSize::default(),
                     environment: BTreeMap::new(),
@@ -1532,6 +1533,7 @@ async fn exec_reports_streams_and_exit_without_closing_parent_lease() {
     let terminal = lease
         .open_terminal(
             TerminalOpenRequest {
+                plain_shell: false,
                 term: "xterm-256color".to_owned(),
                 size: TerminalSize::default(),
                 environment: BTreeMap::new(),
@@ -1546,6 +1548,37 @@ async fn exec_reports_streams_and_exit_without_closing_parent_lease() {
         .expect("PTY and shell requests are accepted");
     assert_eq!(terminal.shell_dialect, RemoteShellDialect::Posix);
     assert!(terminal.shell_integration_enabled);
+    let started = server
+        .exec_commands
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner())
+        .len();
+    let plain = lease
+        .open_terminal(
+            TerminalOpenRequest {
+                plain_shell: true,
+                term: "xterm-256color".to_owned(),
+                size: TerminalSize::default(),
+                environment: BTreeMap::new(),
+                command: None,
+                program: None,
+                args: Vec::new(),
+                working_directory: None,
+            },
+            CancellationToken::new(),
+        )
+        .await
+        .expect("the server starts its usual shell");
+    assert!(!plain.shell_integration_enabled);
+    assert_eq!(
+        server
+            .exec_commands
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner())
+            .len(),
+        started,
+        "a plain shell sends no command"
+    );
     let captured_startup = tokio::time::timeout(std::time::Duration::from_secs(1), async {
         loop {
             let startup = server
@@ -1657,6 +1690,7 @@ async fn unexpected_remote_pty_close_without_exit_status_is_retryable() {
     let mut terminal = lease
         .open_terminal(
             TerminalOpenRequest {
+                plain_shell: false,
                 term: "xterm-256color".to_owned(),
                 size: TerminalSize::default(),
                 environment: BTreeMap::new(),
@@ -1733,6 +1767,7 @@ async fn remote_exit_status_is_preserved_without_retryable_disconnect() {
     let mut terminal = lease
         .open_terminal(
             TerminalOpenRequest {
+                plain_shell: false,
                 term: "xterm-256color".to_owned(),
                 size: TerminalSize::default(),
                 environment: BTreeMap::new(),
@@ -1805,6 +1840,7 @@ async fn remote_exit_signal_is_preserved_without_retryable_disconnect() {
     let mut terminal = lease
         .open_terminal(
             TerminalOpenRequest {
+                plain_shell: false,
                 term: "xterm-256color".to_owned(),
                 size: TerminalSize::default(),
                 environment: BTreeMap::new(),
@@ -1875,6 +1911,7 @@ async fn hard_tcp_disconnect_joins_parent_before_close_ack_and_reconnect() {
     let mut terminal = lease
         .open_terminal(
             TerminalOpenRequest {
+                plain_shell: false,
                 term: "xterm-256color".to_owned(),
                 size: TerminalSize::default(),
                 environment: BTreeMap::new(),
@@ -2151,6 +2188,7 @@ async fn server_channel_request_rejections_are_reported() {
     let result = lease
         .open_terminal(
             TerminalOpenRequest {
+                plain_shell: false,
                 term: "xterm-256color".to_owned(),
                 size: TerminalSize::default(),
                 environment: BTreeMap::new(),
@@ -2190,6 +2228,7 @@ async fn server_channel_request_rejections_are_reported() {
     let result = lease
         .open_terminal(
             TerminalOpenRequest {
+                plain_shell: false,
                 term: "xterm-256color".to_owned(),
                 size: TerminalSize::default(),
                 environment: BTreeMap::new(),
@@ -2795,6 +2834,7 @@ async fn auth_none_accepts_terminal_exec_sftp_and_tunnel() {
     let terminal = terminal_lease
         .open_terminal(
             TerminalOpenRequest {
+                plain_shell: false,
                 term: "xterm-256color".to_owned(),
                 size: TerminalSize::default(),
                 environment: BTreeMap::new(),

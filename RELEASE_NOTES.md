@@ -4,6 +4,10 @@ The newest version is at the top. Dustterm also shows the notes of a new version
 
 ## 0.1.9
 
+### Added
+
+- **Start of the shell** on the Terminal page of an SSH host: with the extras of Dustterm, as before, or by the server, like a usual login.
+
 ### Changed
 
 - More buttons have icons: in the host window, the profiles, the updates and the questions about unsaved changes.

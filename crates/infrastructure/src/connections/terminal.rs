@@ -171,7 +171,9 @@ fn ssh_terminal_open_request(
             (None, Some(program.clone()), args.clone())
         }
     };
+    let plain_shell = options.plain_shell && command.is_none() && program.is_none();
     TerminalOpenRequest {
+        plain_shell,
         term: options.term.unwrap_or_else(|| "xterm-256color".to_owned()),
         size,
         environment: Default::default(),
@@ -182,7 +184,9 @@ fn ssh_terminal_open_request(
             .working_directory
             .as_ref()
             .map(|path| path.to_string_lossy().into_owned())
-            .or(options.initial_working_directory),
+            .or(options.initial_working_directory)
+            // The server starts its shell in the home directory only.
+            .filter(|_| !plain_shell),
     }
 }
 
@@ -316,11 +320,15 @@ pub(super) async fn make_ssh_terminal_transport(
             )
             .await?;
         } else {
-            let startup = crate::shell_integration::remote_interactive_startup(
-                shell_kind,
-                dialect,
-                request.working_directory.as_deref(),
-            )?;
+            let startup = if request.plain_shell {
+                None
+            } else {
+                crate::shell_integration::remote_interactive_startup(
+                    shell_kind,
+                    dialect,
+                    request.working_directory.as_deref(),
+                )?
+            };
             for (name, value) in &request.environment {
                 send_channel_request(
                     channel.set_env(false, name, value),

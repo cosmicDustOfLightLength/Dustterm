@@ -53,6 +53,7 @@ pub(super) struct HostEditor {
     pub(super) icon: Option<String>,
     pub(super) icon_select: Entity<HostIconSelect>,
     pub(super) alive_check: Option<AliveCheck>,
+    pub(super) plain_shell: bool,
     pub(super) forward_agent: bool,
     pub(super) host_key_policy: SshHostKeyPolicy,
     pub(super) sftp_enabled: bool,
@@ -275,6 +276,7 @@ struct HostProtocolBaseline {
     protocol: RemoteProtocol,
     authentication_mode: HostAuthenticationMode,
     private_key_file_source: bool,
+    plain_shell: bool,
     forward_agent: bool,
     host_key_policy: SshHostKeyPolicy,
     sftp_enabled: bool,
@@ -337,6 +339,7 @@ struct HostProtocolDraft {
     authentication_mode: HostAuthenticationMode,
     private_key_input_mode: PrivateKeyInputMode,
     private_key_file_source: bool,
+    plain_shell: bool,
     forward_agent: bool,
     host_key_policy: SshHostKeyPolicy,
     sftp_enabled: bool,
@@ -357,6 +360,7 @@ impl HostProtocolDraft {
             authentication_mode: editor.authentication_mode,
             private_key_input_mode: editor.private_key_input_mode,
             private_key_file_source: editor.private_key_file_source,
+            plain_shell: editor.plain_shell,
             forward_agent: editor.forward_agent,
             host_key_policy: editor.host_key_policy,
             sftp_enabled: editor.sftp_enabled,
@@ -375,6 +379,7 @@ impl HostProtocolDraft {
         editor.authentication_mode = self.authentication_mode;
         editor.private_key_input_mode = self.private_key_input_mode;
         editor.private_key_file_source = self.private_key_file_source;
+        editor.plain_shell = self.plain_shell;
         editor.forward_agent = self.forward_agent;
         editor.host_key_policy = self.host_key_policy;
         editor.sftp_enabled = self.sftp_enabled;
@@ -716,6 +721,9 @@ impl HostEditor {
             validation_issue: None,
             selected_group,
             alive_check: host.as_ref().and_then(|value| value.alive_check),
+            plain_shell: host
+                .as_ref()
+                .is_some_and(|value| value.terminal_options.plain_shell),
             forward_agent: host
                 .as_ref()
                 .is_some_and(|value| value.terminal_options.forward_agent),
@@ -778,6 +786,7 @@ impl HostEditor {
                     protocol,
                     authentication_mode,
                     private_key_file_source: false,
+                    plain_shell: false,
                     forward_agent: false,
                     host_key_policy: SshHostKeyPolicy::AutoTrust,
                     sftp_enabled: true,
@@ -1243,6 +1252,7 @@ impl HostEditor {
             protocol: self.protocol,
             authentication_mode: self.authentication_mode,
             private_key_file_source: self.private_key_file_source,
+            plain_shell: self.plain_shell,
             forward_agent: self.forward_agent,
             host_key_policy: self.host_key_policy,
             sftp_enabled: self.sftp_enabled,
@@ -1465,6 +1475,7 @@ impl HostEditor {
                         &self.inputs.working_directory,
                         cx,
                     )),
+                    plain_shell: self.plain_shell,
                     forward_agent: self.forward_agent,
                     host_key_policy: self.host_key_policy,
                 }
@@ -1619,6 +1630,7 @@ impl HostEditor {
             self.inputs = self.new_protocol_inputs(protocol, window, cx);
             self.authentication_mode = default_authentication(protocol);
             self.private_key_input_mode = PrivateKeyInputMode::File;
+            self.plain_shell = false;
             self.forward_agent = false;
             self.host_key_policy = SshHostKeyPolicy::AutoTrust;
             self.sftp_enabled = true;

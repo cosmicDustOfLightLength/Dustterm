@@ -38,6 +38,28 @@ fn terminal_options_apply_only_when_target_has_no_explicit_directory() {
 }
 
 #[test]
+fn a_shell_started_by_the_server_has_no_directory_and_changes_no_command() {
+    let options = HostTerminalOptions {
+        plain_shell: true,
+        initial_working_directory: Some("/srv/default".to_owned()),
+        ..HostTerminalOptions::default()
+    };
+    let mut target = SshSessionTarget {
+        host_id: HostId::new(),
+        working_directory: Some("/srv/restored".into()),
+        command: None,
+    };
+    let request = ssh_terminal_open_request(&target, TerminalSize::default(), options.clone());
+    assert!(request.plain_shell);
+    assert_eq!(request.working_directory, None);
+
+    target.command = Some(dustterm_domain::sessions::SshInitialCommand::Shell("ls".to_owned()));
+    let request = ssh_terminal_open_request(&target, TerminalSize::default(), options);
+    assert!(!request.plain_shell);
+    assert_eq!(request.working_directory.as_deref(), Some("/srv/restored"));
+}
+
+#[test]
 fn reader_end_distinguishes_confirmed_local_close_from_cancellation_and_disconnect() {
     for end in [
         SshPtyReaderEnd::RemoteChannelClosed,

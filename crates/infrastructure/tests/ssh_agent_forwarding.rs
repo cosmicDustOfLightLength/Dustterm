@@ -233,6 +233,7 @@ fn client(
 
 fn terminal_request() -> TerminalOpenRequest {
     TerminalOpenRequest {
+        plain_shell: false,
         term: "xterm".into(),
         size: TerminalSize::default(),
         environment: BTreeMap::new(),

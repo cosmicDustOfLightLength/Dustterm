@@ -308,6 +308,7 @@ async fn terminal_intent_bypasses_pool_with_dedicated_connection() {
     let transport = term_lease
         .open_terminal(
             TerminalOpenRequest {
+                plain_shell: false,
                 term: "xterm-256color".to_owned(),
                 size: TerminalSize::default(),
                 environment: Default::default(),

@@ -1195,6 +1195,7 @@ fn validate_host_connection_options(
                     ("working_directory", ValueKind::String),
                     ("forward_agent", ValueKind::Boolean),
                     ("host_key_policy", ValueKind::String),
+                    ("shell_integration", ValueKind::Boolean),
                 ],
                 "The SSH terminal option type is invalid",
             )?;

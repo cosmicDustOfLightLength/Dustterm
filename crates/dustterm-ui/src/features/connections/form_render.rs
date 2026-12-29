@@ -1457,7 +1457,7 @@ fn render_editor_section(
                 )
             } else {
                 with_validation_issue(
-                    render_ssh_terminal(editor, disabled, theme),
+                    render_ssh_terminal(editor, disabled, theme, cx),
                     editor,
                     HostEditorField::Terminal,
                     theme,
@@ -2544,12 +2544,36 @@ fn render_ssh_terminal(
     editor: &HostEditor,
     disabled: bool,
     theme: ThemeTokens,
+    cx: &mut Context<ConnectionsPanel>,
 ) -> impl IntoElement {
     let field_scope = host_editor_scope(editor, "terminal");
+    let shell_start = RadioGroup::horizontal("host-shell-start")
+        .disabled(disabled)
+        .selected_index(Some(usize::from(editor.plain_shell)))
+        .children([
+            Radio::new("integration").label(crate::locale::text("With extras of Dustterm")),
+            Radio::new("plain").label(crate::locale::text("By the server")),
+        ])
+        .on_change(cx.listener(|panel, index: &usize, _, cx| {
+            if let Some(editor) = panel.editor.as_mut() {
+                editor.plain_shell = *index == 1;
+            }
+            cx.notify();
+        }));
     div().w_full().flex().flex_col().gap_3()
+        .child(field(crate::locale::text("Start of the shell"), shell_start, theme, &field_scope))
+        .child(note_card(crate::locale::text(if editor.plain_shell {
+            "The usual login: the server shows its message and the last login. Dustterm sees plain text only, so jumping between commands, copying the last output and suggestions for the current directory do not work."
+        } else {
+            "Dustterm knows where a command starts and ends and which directory you are in. Works with bash, zsh, fish and PowerShell; other shells are started by the server."
+        }), theme))
         .child(input_field("TERM", Input::new(&editor.inputs.term).disabled(disabled).w_full(), theme, &field_scope))
-        .child(input_field(crate::locale::text("Initial directory (optional)"), Input::new(&editor.inputs.working_directory).disabled(disabled).w_full(), theme, &field_scope))
-        .child(note_card(crate::locale::text("Applies to new terminals only; restored or explicitly selected directories take precedence."), theme))
+        .child(input_field(crate::locale::text("Initial directory (optional)"), Input::new(&editor.inputs.working_directory).disabled(disabled || editor.plain_shell).w_full(), theme, &field_scope))
+        .child(note_card(crate::locale::text(if editor.plain_shell {
+            "A shell started by the server always opens in the home directory. The settings on this page apply to new terminals only."
+        } else {
+            "Applies to new terminals only; restored or explicitly selected directories take precedence."
+        }), theme))
 }
 
 const ALIVE_CHECK_METHODS: [(Option<AliveCheckMethod>, &str); 4] = [

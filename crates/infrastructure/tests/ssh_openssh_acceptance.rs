@@ -369,6 +369,7 @@ async fn openssh_routes_exec_pty_isolation_and_cancellation() -> Result<(), Box<
         .lease()
         .open_terminal(
             TerminalOpenRequest {
+                plain_shell: false,
                 term: "xterm-256color".to_owned(),
                 size: terminal_size,
                 environment: BTreeMap::new(),
@@ -385,6 +386,7 @@ async fn openssh_routes_exec_pty_isolation_and_cancellation() -> Result<(), Box<
         .lease()
         .open_terminal(
             TerminalOpenRequest {
+                plain_shell: false,
                 term: "xterm-256color".to_owned(),
                 size: terminal_size,
                 environment: BTreeMap::new(),
@@ -480,6 +482,7 @@ async fn openssh_active_pty_close_and_lease_retire() -> Result<(), Box<dyn Error
     let mut transport = lease
         .open_terminal(
             TerminalOpenRequest {
+                plain_shell: false,
                 term: "xterm-256color".to_owned(),
                 size: TerminalSize::default(),
                 environment: BTreeMap::new(),

@@ -113,6 +113,7 @@ impl SessionTransportFactory for TmuxSshSessionFactory {
         let mut transport = match lease
             .open_terminal(
                 TerminalOpenRequest {
+                    plain_shell: false,
                     term: "xterm-256color".to_owned(),
                     size,
                     environment: BTreeMap::new(),

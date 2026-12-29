@@ -469,6 +469,8 @@ pub struct TerminalOpenRequest {
     pub program: Option<String>,
     pub args: Vec<String>,
     pub working_directory: Option<String>,
+    /// Asks the server for its usual shell; a shell started this way has no integration.
+    pub plain_shell: bool,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]

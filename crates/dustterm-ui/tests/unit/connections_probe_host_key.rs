@@ -55,6 +55,7 @@ fn saved_sftp() -> ManagedHost {
             term: Some("vt100".into()),
             initial_working_directory: Some("/work".into()),
             forward_agent: true,
+            plain_shell: false,
             host_key_policy: SshHostKeyPolicy::Strict,
         },
         sftp_options: Default::default(),
