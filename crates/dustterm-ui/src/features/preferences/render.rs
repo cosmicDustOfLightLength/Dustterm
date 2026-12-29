@@ -141,6 +141,7 @@ const fn preferences_section_icon(section: PreferencesSection) -> IconName {
         PreferencesSection::CommandSuggestions => IconName::Sparkles,
         PreferencesSection::Sftp => IconName::FolderSync,
         PreferencesSection::SerialPorts => IconName::Cable,
+        PreferencesSection::Android => IconName::Smartphone,
         PreferencesSection::DataAndKey => IconName::FileKey,
         PreferencesSection::Desktop => IconName::Bell,
         PreferencesSection::Shortcuts => IconName::Keyboard,
@@ -158,6 +159,7 @@ fn section_category_label(section: PreferencesSection) -> gpui_kit::SharedString
         PreferencesSection::CommandSuggestions => crate::locale::text("Command suggestions"),
         PreferencesSection::Sftp => crate::locale::text("SFTP"),
         PreferencesSection::SerialPorts => crate::locale::text("Serial ports"),
+        PreferencesSection::Android => crate::locale::text("Android"),
         PreferencesSection::DataAndKey => crate::locale::text("Data & key"),
         PreferencesSection::Desktop => crate::locale::text("Notifications"),
         PreferencesSection::Shortcuts => crate::locale::text("Keyboard shortcuts"),
@@ -174,7 +176,9 @@ fn navigation_group_heading(section: PreferencesSection) -> (u8, gpui_kit::Share
         | PreferencesSection::Profiles
         | PreferencesSection::KeywordHighlights
         | PreferencesSection::CommandSuggestions => (1, crate::locale::text("Terminal")),
-        PreferencesSection::Sftp | PreferencesSection::SerialPorts => {
+        PreferencesSection::Sftp
+        | PreferencesSection::SerialPorts
+        | PreferencesSection::Android => {
             (2, crate::locale::text("Connectivity"))
         }
         PreferencesSection::DataAndKey
@@ -230,6 +234,12 @@ fn navigation_targets(
             PreferencesSection::SerialPorts,
             "Serial ports",
             "serial port COM tty USB UART speed baud group szeregowy prędkość",
+        ),
+        (
+            "android",
+            PreferencesSection::Android,
+            "Android",
+            "Android adb phone shell USB debugging platform-tools telefon telefony",
         ),
         (
             "data",
@@ -370,6 +380,13 @@ fn navigation_targets(
             0,
         ),
         (
+            "settings-android-panel",
+            PreferencesSection::Android,
+            "",
+            "Android adb phone shell USB debugging platform-tools telefon telefony",
+            0,
+        ),
+        (
             "settings-data-panel",
             PreferencesSection::DataAndKey,
             "",
@@ -465,6 +482,7 @@ impl Render for PreferencesPanel {
             PreferencesSection::SerialPorts => {
                 self.render_serial_ports(theme, window, cx).into_any_element()
             }
+            PreferencesSection::Android => self.render_android(theme, cx).into_any_element(),
             PreferencesSection::Desktop => {
                 self.render_desktop_settings(theme, cx).into_any_element()
             }

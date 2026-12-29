@@ -143,6 +143,7 @@ Added {added} preset rules.	Dodane gotowe reguły: {}.
 Added {added} preset rules. The global switch is off; enable it to apply them.	Dodane gotowe reguły: {}. Główny przełącznik jest wyłączony; włącz go, aby działały.
 Added {queued} transfers; {error}	Dodane przesyłania: {}; {}
 Address	Adres
+Adds the group Android phones to the host list. Double-click a phone to open adb shell. USB debugging has to be on in the phone.	Dodaje do listy hostów grupę Telefony z Androidem. Dwuklik na telefonie otwiera adb shell. W telefonie musi być włączone debugowanie USB.
 Adds the group Connected serial ports to the host list. Ports appear and disappear by themselves; double-click one to connect.	Dodaje do listy hostów grupę Podłączone porty szeregowe. Porty same się pojawiają i znikają; dwuklik łączy z portem.
 Adjust the current pane split boundary downward.	Przesuwa granicę podziału w dół.
 Adjust the current pane split boundary to the left.	Przesuwa granicę podziału w lewo.
@@ -165,6 +166,7 @@ All {total_entry_count}	Wszystko {}
 Allow OSC 52 clipboard writes	Zezwalaj na zapis do schowka przez OSC 52
 Allow Tab to open command suggestions	Klawisz Tab otwiera podpowiedzi poleceń
 Allow Tab to open the suggestion list	Klawisz Tab otwiera listę podpowiedzi
+Allow USB debugging on the phone	Potwierdź zgodę w telefonie
 Allow partial acceptance with Alt+Right	Alt+strzałka w prawo przyjmuje część podpowiedzi
 Allow partial command suggestion acceptance	Zezwalaj na przyjęcie części podpowiedzi
 Allow read-only remote probes	Zezwalaj na zdalne sprawdzanie bez zapisu
@@ -179,6 +181,7 @@ An existing file conflicts with the migration target; originals are untouched.	I
 An operation is in progress	Trwa operacja
 An output chunk is missing.	Brakuje fragmentu wyjścia.
 An unknown shortcut action was kept but will not run.	Nieznaną akcję skrótu zachowano, ale nie będzie działać.
+Android phones	Telefony z Androidem
 Another Dustterm instance is using this data folder. Switch to that instance first.	Inna kopia Dustterm używa tego folderu danych. Najpierw przejdź do niej.
 Another Dustterm instance is using this data folder; switch to that instance first	Inna kopia Dustterm używa tego folderu danych; najpierw przejdź do niej
 Another broadcast is still finishing	Poprzednie rozgłaszanie jeszcze się kończy
@@ -385,6 +388,7 @@ Choose path	Wybierz ścieżkę
 Choose path…	Wybierz ścieżkę…
 Choose risk	Wybierz poziom ryzyka
 Choose scope	Wybierz zakres
+Choose the adb program	Wybierz program adb
 Choose the local parent folder for the selected downloads	Wybierz lokalny folder nadrzędny dla zaznaczonych plików do pobrania
 Choosing a file was cancelled	Wybór pliku anulowano
 Choosing a split target must be handled by the workspace root	Wybór celu podziału musi obsłużyć główny obszar roboczy
@@ -722,6 +726,7 @@ Copy proxy URL	Kopiuj URL proxy
 Copy proxy export command	Kopiuj polecenie export dla proxy
 Copy rendered command	Kopiuj gotowe polecenie
 Copy selected terminal text	Kopiuj zaznaczony tekst terminala
+Copy serial number	Kopiuj numer seryjny
 Copy shortcut	Kopiuj skrót
 Copy snippet configuration path	Kopiuj ścieżkę konfiguracji snippetów
 Copy tasks queued	Dodano do kolejki kopiowania
@@ -749,6 +754,7 @@ Could not find or start the local Docker CLI (docker); make sure it is installed
 Could not find or start the local Podman CLI (podman); make sure it is installed and in PATH	Nie znaleziono lub nie uruchomiono lokalnego Podmana (podman); sprawdź, czy jest zainstalowany i w PATH
 Could not initialize Workbench logging.	Nie udało się przygotować dziennika programu.
 Could not initialize the workbench log	Nie udało się przygotować dziennika programu
+Could not list the Android phones	Nie udało się odczytać listy telefonów z Androidem
 Could not list the serial devices	Nie udało się wyświetlić urządzeń szeregowych
 Could not load the host list	Nie udało się wczytać listy hostów
 Could not load tmux sessions.	Nie udało się wczytać sesji tmux.
@@ -987,6 +993,7 @@ Done	Gotowe
 Double-click on a host shows its open tab	Dwuklik na hoście przechodzi do jego otwartej karty
 Download	Pobieranie
 Download folder	Pobierz folder
+Download from Google	Pobierz od Google
 Download planning was cancelled	Planowanie pobierania anulowano
 Download selected items	Pobierz zaznaczone elementy
 Download tasks queued	Dodano do kolejki pobierania
@@ -1263,6 +1270,8 @@ Forward local SSH agent	Przekazuj lokalnego agenta SSH
 Forward restarted: {}	Przekierowanie uruchomiono ponownie: {}
 Forward started: {}	Przekierowanie uruchomiono: {}
 ForwardAgent supports only yes or no	ForwardAgent obsługuje tylko yes lub no
+Found automatically	Znajdowany automatycznie
+Found: {path} (version {version})	Znaleziono: {path} (wersja {version})
 From	Z
 Frosted blur	Rozmycie
 Full ID	Pełne ID
@@ -1518,6 +1527,7 @@ Launch settings	Ustawienia uruchamiania
 Layout is not verified. Reload in Settings; explicitly retry the current layout if it differs.	Układ nie jest sprawdzony. Wczytaj go ponownie w Ustawieniach; jeśli się różni, ponów zapis obecnego układu.
 Layout is unsaved. Use the status bar to reload, verify or explicitly retry, then quit again.	Układ nie jest zapisany. Na pasku stanu wczytaj go ponownie, sprawdź lub ponów zapis, a potem zakończ program jeszcze raz.
 Layout unsaved	Układ niezapisany
+Leave it empty to look next to Dustterm, in PATH and in the Android Studio folder. Use the same adb as your other programs, because different versions interrupt each other.	Puste pole: program szuka obok Dustterma, w PATH i w folderze Android Studio. Używaj tego samego adb co w innych programach, bo różne wersje przerywają sobie nawzajem połączenia.
 Left	Lewo
 Left sidebar · Bottom left	Lewy panel · dół z lewej
 Left sidebar · Bottom right	Lewy panel · dół z prawej
@@ -1555,6 +1565,7 @@ List the first 20 files over 100 MB in one mount	Pierwsze 20 plików większych 
 List work windows	Lista okien sesji work
 Listen	Nasłuch
 Listening ports	Nasłuchujące porty
+Listing Android phones was cancelled	Anulowano odczyt listy telefonów z Androidem
 Listing serial devices was cancelled	Anulowano odczyt listy portów szeregowych
 Listing the host directory failed	Nie udało się odczytać folderu hostów
 Literal	Dosłownie
@@ -1650,6 +1661,7 @@ Log state is changing. Refresh after the operation completes.	Stan dziennika si�
 Logs	Logi
 Look for new versions	Szukaj nowych wersji
 Look up the DNS address records of a host	Sprawdza rekordy adresowe DNS hosta
+Looking for adb…	Szukam adb…
 Looking up the file target name was cancelled	Wyszukiwanie nazwy celu plików anulowano
 Loopback	Pętla zwrotna
 Low	Niski
@@ -1836,6 +1848,8 @@ No note	Brak notatki
 No open workspace session	Brak otwartej sesji
 No panes in this window.	Brak paneli w tym oknie.
 No panes to select	Brak paneli do wybrania
+No permission to use the USB device	Brak uprawnień do urządzenia USB
+No phone is connected	Nie podłączono telefonu
 No process data returned	Brak danych o procesach
 No profiles yet	Brak profili
 No readable mounts found	Nie znaleziono dostępnych punktów montowania
@@ -1938,6 +1952,7 @@ Open a file to start editing	Otwórz plik, aby edytować
 Open a new independent application window.	Otwiera nowe, niezależne okno programu.
 Open a new local terminal workspace tab.	Otwiera nową kartę terminala lokalnego.
 Open a new terminal tab with the current target.	Otwiera nową kartę terminala z tym samym celem.
+Open a terminal on a phone connected with a cable or over Wi-Fi.	Otwórz terminal na telefonie podłączonym kablem albo przez Wi-Fi.
 Open a terminal to get started	Otwórz terminal, aby zacząć
 Open a text file from the file panel.	Otwórz plik tekstowy z panelu plików.
 Open a workflow first	Najpierw otwórz scenariusz
@@ -2060,6 +2075,7 @@ Pasted key	Wklejony klucz
 Path	Ścieżka
 Path bookmarks	Zakładki ścieżek
 Path changed	Ścieżka się zmieniła
+Path of adb	Ścieżka do adb
 Path search covers open files and current terminal directories.	Wyszukiwanie ścieżek obejmuje otwarte pliki i bieżące katalogi terminali.
 Pause transfer	Wstrzymaj przesyłanie
 Paused	Wstrzymano
@@ -2849,6 +2865,7 @@ Shortcuts are read-only until the settings are editable again.	Skróty są tylko
 Shorten the input to restore suggestions.	Skróć wpis, aby wróciły podpowiedzi.
 Show	Pokaż
 Show All	Pokaż wszystko
+Show Android phones	Pokazuj telefony z Androidem
 Show Dustterm	Pokaż Dustterm
 Show a confirmation dialog when closing a terminal tab or a batch containing terminals. Turn off to close immediately.	Pytaj przed zamknięciem karty terminala lub grupy kart z terminalami. Po wyłączeniu zamykają się od razu.
 Show all	Pokaż wszystko
@@ -3708,6 +3725,7 @@ The password credential type is invalid	Zapisane hasło jest innego rodzaju dany
 The password vault is locked	Magazyn haseł jest zablokowany
 The permission editor is not ready.	Edytor uprawnień nie jest gotowy.
 The persistent workspace projection failed validation	Trwały zapis obszaru roboczego nie przeszedł sprawdzenia
+The phone does not answer	Telefon nie odpowiada
 The pin state could not be confirmed. Refresh and try again.	Nie udało się potwierdzić stanu przypięcia. Odśwież i spróbuj ponownie.
 The pinned container could not be confirmed in the current host's container list. Refresh and try again.	Przypiętego kontenera nie udało się potwierdzić na liście kontenerów bieżącego hosta. Odśwież i spróbuj ponownie.
 The pinned container has no SSH host.	Przypięty kontener nie ma hosta SSH.
@@ -4286,6 +4304,7 @@ There are no workspace tabs to switch to.	Brak kart, na które można przełącz
 There is no active terminal pane to close.	Brak aktywnego panelu terminala do zamknięcia.
 There is no active terminal pane to split.	Brak aktywnego panelu terminala do podzielenia.
 There is no active terminal tab to close.	Brak aktywnej karty terminala do zamknięcia.
+There is no adb in this place	W tym miejscu nie ma adb
 There is no completed command output to copy.	Brak zakończonego wyjścia polecenia do skopiowania.
 There is no focused terminal input target for pasting.	Brak aktywnego terminala, do którego można wkleić.
 There is no focused terminal to clear.	Brak aktywnego terminala do wyczyszczenia.
@@ -4329,6 +4348,7 @@ This directory is empty	Ten katalog jest pusty
 This endpoint combination does not support transfers	Między tymi miejscami nie można przesyłać
 This external terminal target cannot be opened yet; its temporary connection was cancelled.	Tego zewnętrznego celu terminala nie można jeszcze otworzyć; jego tymczasowe połączenie anulowano.
 This field is required	To pole jest wymagane
+This file does not work as adb: {path}	Ten plik nie działa jako adb: {path}
 This file is being saved. Wait for the save to finish.	Trwa zapis tego pliku. Poczekaj na jego zakończenie.
 This file is not open in the editor. Open it from the Files panel first.	Ten plik nie jest otwarty w edytorze. Najpierw otwórz go z panelu Pliki.
 This file is open read-only. You can still select and copy its contents.	Ten plik jest otwarty tylko do odczytu. Jego zawartość można zaznaczać i kopiować.
@@ -4697,6 +4717,8 @@ Zoom terminal text out	Pomniejsz tekst terminala
 \n… output truncated …	\n… wyjście obcięto …
 \n… transcript was truncated …	\n… zapis obcięto …
 a directory cannot be copied into itself or a descendant.	katalogu nie można skopiować do niego samego ani do jego podkatalogu.
+adb was not found on this computer	Nie znaleziono adb na tym komputerze
+adb was not found; choose its path in the settings	Nie znaleziono adb; wskaż go w ustawieniach
 all command history	cała historia poleceń
 appeared more than once and was ignored.	wystąpiło więcej niż raz i zostało pominięte.
 chmod is unsupported here; refresh the directory to probe again.	chmod nie jest tu obsługiwane; odśwież katalog, aby sprawdzić ponownie.

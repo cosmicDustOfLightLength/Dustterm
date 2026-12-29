@@ -1,6 +1,7 @@
 //! Ports for remote connections. Every channel lives on its own, so terminals, commands and
 //! transfers do not block each other.
 
+pub mod android;
 pub mod credentials;
 pub mod leased_session_transport;
 pub mod management;

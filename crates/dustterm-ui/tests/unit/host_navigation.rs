@@ -429,6 +429,7 @@ fn local_and_remote_hosts_interleave_by_order_and_name() {
         .map(|item| match item {
             GroupNavigationItem::RemoteHost(host) => host.name.as_str(),
             GroupNavigationItem::LocalHost(profile) => profile.profile.name.as_str(),
+            GroupNavigationItem::Android(device) => device.name(),
             GroupNavigationItem::PinnedContainer(_) => panic!("no pins were projected"),
         })
         .collect::<Vec<_>>();

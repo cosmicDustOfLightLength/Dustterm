@@ -2,6 +2,16 @@
 
 The newest version is at the top. Dustterm also shows the notes of a new version in **Settings → About → Updates**.
 
+## 0.1.3
+
+### Added
+
+- **Android phones in the host list.** Phones that `adb` sees, over USB or Wi-Fi, appear by themselves; double-click one to open `adb shell`. Off by default: **Settings → Android**. Dustterm does not contain `adb`; it uses yours from `PATH`, from its own folder, from Android Studio or from the path you choose.
+
+### Fixed
+
+- The RX and TX lamps are level with their letters on Windows.
+
 ## 0.1.2
 
 ### Added

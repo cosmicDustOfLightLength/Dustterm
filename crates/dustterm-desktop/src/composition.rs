@@ -21,6 +21,7 @@ use dustterm_application::{
     connections::{
         CredentialResolver, HostConnectionRepository, KnownHostsRepository,
         RemoteConnectionService, SerialPortRepository, SerialPortService,
+        android::AndroidDeviceService,
         credentials::{
             CredentialService, CredentialVaultRepository, VaultKeyManagementService,
             VaultKeyRepository,
@@ -66,6 +67,7 @@ use dustterm_infrastructure::{
         management::{AtomicHostCredentialCleanup, HostConfigurationRepository},
         probe::SystemConnectionProbe,
         reachability::NetworkReachability,
+        android::AdbDeviceRepository,
         serial::{SerialRuntimeConfig, SerialSessionTransportFactory, TokioSerialPortRepository},
         telnet::{TelnetRuntimeConfig, TelnetSessionTransportFactory},
     },
@@ -208,10 +210,14 @@ impl DesktopComposition {
         let vault_keys = VaultKeyManagementService::new(vault_key_repository);
         let host_management_repository: Arc<dyn HostManagementRepository> =
             saved_host_repository.clone();
+        let android_devices = Arc::new(AndroidDeviceService::new(Arc::new(
+            AdbDeviceRepository::default(),
+        )));
         let host_management = HostManagementService::with_credentials(
             host_management_repository,
             credential_service.clone(),
         )
+        .with_android_devices(android_devices.clone())
         .with_credential_cleanup(Arc::new(AtomicHostCredentialCleanup::new(
             configuration.clone(),
         )))
@@ -241,6 +247,7 @@ impl DesktopComposition {
         // Terminals restored at start need the speeds before the window reads the settings.
         if let Ok(loaded) = preferences.load_settings().await {
             host_management.set_serial_port_settings(loaded.settings.serial_ports);
+            android_devices.set_settings(loaded.settings.android);
         }
         let sftp_transfer_policy = SftpTransferPolicyStore::new(sftp_settings)?;
         let notification_port: Arc<dyn NotificationPort> = Arc::new(NotifyRustAdapter);

@@ -29,6 +29,8 @@ Plain TOML files use `schema_version = 1`; `hosts/*.toml` use `schema_version = 
 
 `[serialPorts].showGroup` adds a group with the connected serial ports to the host list; it is off by default. The ports are never saved as hosts. `autoReconnect` (on by default) connects an open tab again when its device comes back. `defaultSpeed` (300–4000000, 115200 by default) is used for a port without its own speed, `lampBlink` (10–1000, 20 by default) is how many milliseconds an RX or TX lamp stays lit, `showDataRate` (off by default) shows the current RX and TX data rate of an open port in the host list, and `[serialPorts.speeds]` holds the speeds you chose, for example `COM16 = 9600`.
 
+`[android].showDevices` adds a group with the phones that `adb` sees; it is off by default. `adbPath` is the `adb` file or its folder. When it is empty, Dustterm looks in its own folder, in `PATH`, in `ANDROID_HOME` and in the Android Studio folder.
+
 `[updates].checkAutomatically` (on by default) lets an installed or portable Dustterm ask GitHub once a day for a newer release. The folder `updates` holds the last answer and a downloaded update; it can be deleted.
 
 `[appearance].interfaceScale` is the size of the whole interface in percent, 80–200, 100 by default. The terminal font is not affected; it has its own `fontSize`.

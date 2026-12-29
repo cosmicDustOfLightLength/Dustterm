@@ -24,6 +24,7 @@ use crate::{
     AppError, AppResult, PublicErrorCode,
     connections::{
         ResolvedCredential,
+        android::android_device_serial,
         credentials::{SaveCredentialRequest, SecretValue},
     },
 };
@@ -94,6 +95,13 @@ impl HostManagementService {
         host_id: &HostId,
         cancel: &CancellationToken,
     ) -> AppResult<Option<LocalSessionTarget>> {
+        // A phone is not saved in any file; its terminal is `adb shell`.
+        if let Some(serial) = android_device_serial(host_id.as_str()) {
+            return match self.android.as_ref() {
+                Some(android) => android.shell_target(&serial).map(Some),
+                None => Ok(None),
+            };
+        }
         let _gate = tokio::select! {
             _ = cancel.cancelled() => return Err(AppError::cancelled("Reading the local host target was cancelled")),
             guard = self.local_host_gate.lock() => guard,

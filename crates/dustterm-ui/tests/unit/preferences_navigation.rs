@@ -33,6 +33,7 @@ fn navigation_exposes_profile_and_existing_pages_in_order() {
             "suggestions",
             "sftp",
             "serial",
+            "android",
             "data",
             "desktop",
             "shortcuts",
@@ -49,7 +50,7 @@ fn main_search_targets_cover_each_settings_page() {
         .filter(|target| !target.category)
         .collect::<Vec<_>>();
 
-    assert_eq!(entries.len(), 18);
+    assert_eq!(entries.len(), 19);
     for (id, section) in [
         (
             "settings-interface-appearance-panel",
@@ -208,7 +209,7 @@ fn clearing_search_restores_page_navigation_with_profiles() {
         .into_iter()
         .filter(|target| target.category)
         .collect::<Vec<_>>();
-    assert_eq!(categories.len(), 12);
+    assert_eq!(categories.len(), 13);
     assert_eq!(
         categories
             .iter()

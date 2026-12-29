@@ -23,6 +23,7 @@ use dustterm_application::{
     ApplicationTaskExecutor, ConfigurationChangeService,
     configuration_changes::ConfigurationChangeMessage,
     connections::{
+        android::{AndroidDevice, android_device_serial},
         management::{
             HostGroup, HostGroupDraft, HostManagementService, ManagedHost,
         },
@@ -44,6 +45,9 @@ use crate::theme::{ThemeTokens, UiMetrics};
 
 use super::host_reachability::HostReachabilityState;
 use super::serial_lamps::{DataRates, SerialLamps, render_lamps};
+use super::android_group::{
+    ANDROID_GROUP_COLLAPSED, ANDROID_GROUP_ID, AndroidGroup, android_row,
+};
 use super::serial_port_group::{
     SERIAL_GROUP_COLLAPSED, SERIAL_GROUP_ID, SerialPortGroup, serial_port_menu,
 };
@@ -54,7 +58,7 @@ use super::host_icons::{
 const DUPLICATE_OPEN_GUARD: Duration = Duration::from_millis(650);
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-struct HostNavigationLayoutMetrics {
+pub(super) struct HostNavigationLayoutMetrics {
     control_height: f32,
     action_width: f32,
     header_gap: f32,
@@ -338,12 +342,13 @@ pub struct HostNavigation {
     groups: Vec<HostGroup>,
     group_revision: Option<ConfigRevision>,
     pub(super) selected_host: Option<HostId>,
-    selected_profile: Option<String>,
+    pub(super) selected_profile: Option<String>,
     pinned_containers: Vec<WorkspacePinnedContainer>,
     selected_machine_id: Option<String>,
     session_projection: HashMap<HostId, HostSessionStatus>,
     pub(super) reachability: HostReachabilityState,
     pub(super) serial_ports: SerialPortGroup,
+    pub(super) android: AndroidGroup,
     pub(super) serial_lamps: SerialLamps,
     pub(super) data_rates: DataRates,
     collapsed_groups: HashSet<String>,
@@ -355,7 +360,7 @@ pub struct HostNavigation {
     pending_host_move: Option<PendingHostMove>,
     pending_group_pins: HashSet<String>,
     last_open_request: Option<(HostId, Instant)>,
-    feedback: Option<NavigationFeedback>,
+    pub(super) feedback: Option<NavigationFeedback>,
     loading: bool,
     status: Option<String>,
     status_dismissed: bool,
@@ -372,9 +377,9 @@ pub struct HostNavigation {
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
-struct NavigationFeedback {
-    message: String,
-    is_error: bool,
+pub(super) struct NavigationFeedback {
+    pub(super) message: String,
+    pub(super) is_error: bool,
 }
 
 impl EventEmitter<HostNavigationEvent> for HostNavigation {}
@@ -428,6 +433,7 @@ impl HostNavigation {
             session_projection: HashMap::new(),
             reachability: HostReachabilityState::default(),
             serial_ports: SerialPortGroup::default(),
+            android: AndroidGroup::default(),
             serial_lamps: SerialLamps::default(),
             data_rates: DataRates::default(),
             collapsed_groups: HashSet::new(),
@@ -707,7 +713,9 @@ impl HostNavigation {
                 .find(|row| row.profile.id == host)
                 .and_then(|row| row.profile.icon.as_deref()),
         };
-        super::host_icon_select::chosen_icon(name)
+        super::host_icon_select::chosen_icon(name).or_else(|| {
+            android_device_serial(host).map(|_| gpui_kit::assets::IconName::Smartphone)
+        })
     }
 
     pub fn display_names(&self) -> HashMap<HostId, gpui_kit::SharedString> {
@@ -737,6 +745,7 @@ impl HostNavigation {
             .iter()
             .find(|row| row.profile.id == profile_id)
             .map(|row| row.profile.name.clone().into())
+            .or_else(|| self.android.name_of(profile_id))
     }
 
     pub fn display_default_profile_name(&self) -> Option<gpui_kit::SharedString> {
@@ -795,12 +804,13 @@ impl HostNavigation {
                     group_id: row.profile.sidebar_group_id,
                 }),
         );
+        options.extend(self.android.split_targets(query));
         options
     }
 
     pub(crate) fn split_target_groups(&self) -> Vec<HostGroup> {
         let serial = (!self.serial_ports.hosts().is_empty()).then(SerialPortGroup::as_group);
-        serial.into_iter().chain(self.groups.iter().cloned()).collect()
+        serial.into_iter().chain(self.android.as_group()).chain(self.groups.iter().cloned()).collect()
     }
 
     pub(crate) fn split_target_loading(&self) -> bool {
@@ -1664,7 +1674,7 @@ impl HostNavigation {
             .collect::<HashSet<_>>();
         if self.group_state_initialized {
             self.collapsed_groups
-                .retain(|id| id == SERIAL_GROUP_ID || current.contains(id.as_str()));
+                .retain(|id| is_device_group(id) || current.contains(id.as_str()));
             self.collapsed_groups
                 .extend(current.difference(&previous).map(|id| (*id).to_owned()));
         } else {
@@ -1689,9 +1699,10 @@ impl HostNavigation {
             .filter(|group| !expanded.contains(&group.id))
             .map(|group| group.id.clone())
             .chain(
-                expanded
-                    .contains(SERIAL_GROUP_COLLAPSED)
-                    .then(|| SERIAL_GROUP_ID.to_owned()),
+                DEVICE_GROUPS
+                    .iter()
+                    .filter(|(_, collapsed)| expanded.contains(*collapsed))
+                    .map(|(group, _)| (*group).to_owned()),
             )
             .collect();
         self.pending_restored_scroll = Some(state.scroll_offset.min(0));
@@ -1722,9 +1733,10 @@ impl HostNavigation {
             .filter(|group| !self.collapsed_groups.contains(&group.id))
             .map(|group| group.id.clone())
             .chain(
-                self.collapsed_groups
-                    .contains(SERIAL_GROUP_ID)
-                    .then(|| SERIAL_GROUP_COLLAPSED.to_owned()),
+                DEVICE_GROUPS
+                    .iter()
+                    .filter(|(group, _)| self.collapsed_groups.contains(*group))
+                    .map(|(_, collapsed)| (*collapsed).to_owned()),
             )
             .collect();
         let offset = self
@@ -1746,6 +1758,9 @@ impl HostNavigation {
 
     fn visible_group_ids(&self) -> Vec<String> {
         let mut ids = self.visible_saved_group_ids();
+        if self.android_group_items().is_some() {
+            ids.insert(0, ANDROID_GROUP_ID.to_owned());
+        }
         if self.serial_group_items().is_some() {
             ids.insert(0, SERIAL_GROUP_ID.to_owned());
         }
@@ -1765,6 +1780,23 @@ impl HostNavigation {
             ports
                 .into_iter()
                 .map(|port| GroupNavigationItem::RemoteHost(Box::new(port)))
+                .collect()
+        })
+    }
+
+    /// Phones to show, or `None` when the whole group is hidden.
+    fn android_group_items(&self) -> Option<Vec<GroupNavigationItem>> {
+        let devices = self.android.filtered(&self.search);
+        (self.android.visible()
+            && should_render_saved_group_header(
+                &crate::locale::text("Android phones"),
+                &self.search,
+                !devices.is_empty(),
+            ))
+        .then(|| {
+            devices
+                .into_iter()
+                .map(|device| GroupNavigationItem::Android(Box::new(device)))
                 .collect()
         })
     }
@@ -2233,6 +2265,17 @@ enum GroupNavigationItem {
     RemoteHost(Box<ManagedHost>),
     LocalHost(Box<VersionedProfile>),
     PinnedContainer(Box<WorkspacePinnedContainer>),
+    Android(Box<AndroidDevice>),
+}
+
+/// Groups of connected devices, which are not saved, with the mark kept while one is collapsed.
+const DEVICE_GROUPS: [(&str, &str); 2] = [
+    (SERIAL_GROUP_ID, SERIAL_GROUP_COLLAPSED),
+    (ANDROID_GROUP_ID, ANDROID_GROUP_COLLAPSED),
+];
+
+fn is_device_group(id: &str) -> bool {
+    DEVICE_GROUPS.iter().any(|(group, _)| *group == id)
 }
 
 fn group_navigation_items(
@@ -2269,6 +2312,9 @@ fn group_navigation_items(
                 2_u8,
                 container.target.container_id.as_str(),
             ),
+            GroupNavigationItem::Android(device) => {
+                (0, device.name(), 3_u8, device.serial.as_str())
+            }
         };
         let (right_order, right_name, right_kind, right_id) = match right {
             GroupNavigationItem::RemoteHost(host) => {
@@ -2286,6 +2332,9 @@ fn group_navigation_items(
                 2_u8,
                 container.target.container_id.as_str(),
             ),
+            GroupNavigationItem::Android(device) => {
+                (0, device.name(), 3_u8, device.serial.as_str())
+            }
         };
         left_order
             .cmp(&right_order)
@@ -2386,7 +2435,7 @@ fn host_context_menu_actions(host: &ManagedHost) -> HostContextMenuActions {
     }
 }
 
-fn is_open_gesture(event: &ClickEvent) -> bool {
+pub(super) fn is_open_gesture(event: &ClickEvent) -> bool {
     event.is_keyboard() || event.click_count() == 2
 }
 
@@ -2616,6 +2665,21 @@ fn render_tree_groups(
             HostGroupRenderItems {
                 group_id: SERIAL_GROUP_ID.to_owned(),
                 label: crate::locale::text("Connected serial ports"),
+                items,
+            },
+            theme,
+            metrics,
+            window,
+            cx,
+            tree,
+        );
+    }
+    if let Some(items) = navigation.android_group_items() {
+        tree = render_host_group(
+            navigation,
+            HostGroupRenderItems {
+                group_id: ANDROID_GROUP_ID.to_owned(),
+                label: crate::locale::text("Android phones"),
                 items,
             },
             theme,
@@ -2941,18 +3005,23 @@ fn render_host_group(
         .flex_col()
         .gap(px(metrics.section_gap))
         .child(header);
-    let serial = group_id == SERIAL_GROUP_ID;
-    if serial && count == 0 && !collapsed {
+    let devices = is_device_group(&group_id);
+    if devices && count == 0 && !collapsed {
+        let note = if group_id == SERIAL_GROUP_ID {
+            crate::locale::text("No serial port is connected")
+        } else {
+            navigation.android.empty_note()
+        };
         section = section.child(
             div()
-                .id("host-navigation-no-serial-ports")
+                .id(format!("host-navigation-empty-{group_id}"))
                 .w_full()
                 .px_2()
                 .pb_1()
                 .pl(px(metrics.child_indent + 8.))
                 .text_size(theme.text_xs)
                 .text_color(theme.subtle)
-                .child(crate::locale::text("No serial port is connected")),
+                .child(note),
         );
     }
     if !collapsed {
@@ -2962,7 +3031,7 @@ fn render_host_group(
             ));
         }
     }
-    if serial {
+    if devices {
         // Saved hosts cannot be moved here.
         return tree.child(section.test_support());
     }
@@ -3003,6 +3072,9 @@ fn navigation_item_row(
             )
             .into_any_element()
         }
+        GroupNavigationItem::Android(device) => {
+            android_row(navigation, *device, theme, metrics, window, cx)
+        }
         GroupNavigationItem::RemoteHost(host) => {
             host_row(navigation, *host, theme, metrics, window, cx).into_any_element()
         }
@@ -3013,7 +3085,7 @@ fn navigation_item_row(
     }
 }
 
-fn navigation_row_button(
+pub(super) fn navigation_row_button(
     id: impl Into<gpui_kit::ElementId>,
     selected: bool,
     theme: ThemeTokens,
@@ -4051,7 +4123,7 @@ impl Render for HostDragPreview {
     }
 }
 
-fn host_row_icon_container(
+pub(super) fn host_row_icon_container(
     selected: bool,
     enabled: bool,
     theme: ThemeTokens,
@@ -4120,7 +4192,7 @@ fn reachability_label(
     format!("{label} · {}", session_status_label(session)).into()
 }
 
-fn host_dot(color: gpui_kit::Hsla, selected: bool, theme: ThemeTokens) -> impl IntoElement {
+pub(super) fn host_dot(color: gpui_kit::Hsla, selected: bool, theme: ThemeTokens) -> impl IntoElement {
     let cutout = if selected {
         theme.selected
     } else {

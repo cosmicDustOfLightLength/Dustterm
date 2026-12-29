@@ -28,6 +28,7 @@ use crate::{
     connections::{
         CredentialResolver, ResolvedCredential,
         credentials::{CredentialService, SaveCredentialRequest, SecretValue},
+        android::AndroidDeviceService,
         serial_port_hosts::serial_port_host,
     },
     preferences::settings::SerialPortSettings,
@@ -631,6 +632,7 @@ pub struct HostManagementService {
     local_environment_resolver: Option<Arc<dyn CredentialResolver>>,
     local_host_gate: Arc<tokio::sync::Mutex<()>>,
     serial_ports: Arc<RwLock<SerialPortSettings>>,
+    android: Option<Arc<AndroidDeviceService>>,
 }
 
 fn sort_managed_hosts(hosts: &mut [ManagedHost]) {
@@ -660,6 +662,7 @@ impl HostManagementService {
             local_environment_resolver: None,
             local_host_gate: Arc::new(tokio::sync::Mutex::new(())),
             serial_ports: Arc::default(),
+            android: None,
         }
     }
 
@@ -674,6 +677,7 @@ impl HostManagementService {
             local_environment_resolver: None,
             local_host_gate: Arc::new(tokio::sync::Mutex::new(())),
             serial_ports: Arc::default(),
+            android: None,
         }
     }
 
@@ -688,6 +692,15 @@ impl HostManagementService {
     ) -> Self {
         self.local_environment_resolver = Some(resolver);
         self
+    }
+
+    pub fn with_android_devices(mut self, service: Arc<AndroidDeviceService>) -> Self {
+        self.android = Some(service);
+        self
+    }
+
+    pub fn android_devices(&self) -> Option<&Arc<AndroidDeviceService>> {
+        self.android.as_ref()
     }
 
     /// Speeds used by connected serial ports that are not saved as hosts.

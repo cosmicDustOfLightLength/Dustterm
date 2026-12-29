@@ -14,6 +14,7 @@ mod render_keyword_highlights;
 mod render_profiles;
 mod render_save_recovery;
 mod render_settings;
+mod render_android;
 mod render_serial_ports;
 mod render_sftp;
 mod render_terminal;

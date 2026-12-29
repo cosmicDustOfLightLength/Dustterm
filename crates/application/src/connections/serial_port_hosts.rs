@@ -18,22 +18,32 @@ const PREFIX: &str = "serial-port.";
 
 /// The identifier is stable, so an open tab and its port find each other after a restart.
 pub fn serial_port_host_id(port: &str) -> Option<HostId> {
-    let mut id = PREFIX.to_owned();
-    for byte in port.bytes() {
+    device_host_id(PREFIX, port)
+}
+
+/// The port behind an identifier, or `None` for a saved host.
+pub fn serial_port_name(host_id: &HostId) -> Option<String> {
+    device_name(PREFIX, host_id.as_str())
+}
+
+/// Writes the name of a device into an identifier with the characters allowed there.
+pub(super) fn device_host_id(prefix: &str, name: &str) -> Option<HostId> {
+    let mut id = prefix.to_owned();
+    for byte in name.bytes() {
         if byte.is_ascii_alphanumeric() {
             id.push(char::from(byte));
         } else {
             id.push_str(&format!("_{byte:02x}"));
         }
     }
-    (!port.trim().is_empty())
+    (!name.trim().is_empty())
         .then(|| HostId::parse(&id).ok())
         .flatten()
 }
 
-/// The port behind an identifier, or `None` for a saved host.
-pub fn serial_port_name(host_id: &HostId) -> Option<String> {
-    let mut encoded = host_id.as_str().strip_prefix(PREFIX)?.bytes();
+/// The device behind an identifier made by [`device_host_id`] with the same prefix.
+pub(super) fn device_name(prefix: &str, id: &str) -> Option<String> {
+    let mut encoded = id.strip_prefix(prefix)?.bytes();
     let mut name = Vec::new();
     while let Some(byte) = encoded.next() {
         name.push(match byte {

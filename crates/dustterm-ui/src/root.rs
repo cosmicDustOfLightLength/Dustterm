@@ -3281,7 +3281,11 @@ impl RootView {
                     None => panel,
                 };
                 match hosts {
-                    Some(hosts) => panel.with_host_management_service(hosts),
+                    Some(hosts) => {
+                        let mut panel = panel.with_host_management_service(hosts);
+                        panel.watch_adb(cx);
+                        panel
+                    }
                     None => panel,
                 }
             })
@@ -3401,6 +3405,7 @@ impl RootView {
             let reachability = services.host_reachability.clone();
             let serial_ports = services.serial_ports.clone();
             let serial_debug = services.serial_debug.clone();
+            let android = hosts.android_devices().cloned();
             cx.new(|cx| {
                 let mut navigation =
                     HostNavigation::new(hosts, Some(profiles), executor, recovery, window, cx);
@@ -3409,6 +3414,9 @@ impl RootView {
                 }
                 if let Some(service) = serial_ports {
                     navigation.watch_serial_ports(service, cx);
+                }
+                if let Some(service) = android {
+                    navigation.watch_android_devices(service, cx);
                 }
                 if let Some(registry) = serial_debug {
                     navigation.watch_serial_traffic(registry, cx);
@@ -4203,6 +4211,7 @@ impl RootView {
         if let Some(navigation) = self.host_navigation.as_ref() {
             navigation.update(cx, |navigation, cx| {
                 navigation.set_serial_port_settings(&settings.serial_ports, cx);
+                navigation.set_android_settings(&settings.android, cx);
             });
         }
         if let Some(updates) = self.updates.as_ref() {

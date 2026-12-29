@@ -125,6 +125,26 @@ impl SerialPortSettings {
     }
 }
 
+/// Phones with Android in the host list, reached with the `adb` program of the user.
+#[derive(Debug, Clone, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct AndroidSettings {
+    pub show_devices: bool,
+    /// The `adb` file or its folder; when empty, the program looks for it.
+    pub adb_path: String,
+}
+
+impl AndroidSettings {
+    pub(super) fn normalized(mut self) -> Self {
+        // Windows copies a path together with quotation marks.
+        self.adb_path = self.adb_path.trim().trim_matches('"').trim().to_owned();
+        if self.adb_path.len() > 1024 || self.adb_path.chars().any(char::is_control) {
+            self.adb_path.clear();
+        }
+        self
+    }
+}
+
 /// New versions of the program.
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", default)]

@@ -153,6 +153,10 @@ impl PreferencesPanel {
                 crate::locale::text("Blink of the RX and TX lamps"),
             ),
             (
+                &self.settings_inputs.adb_path,
+                crate::locale::text("Found automatically"),
+            ),
+            (
                 &self.settings_inputs.notification_min_duration,
                 crate::locale::text("Notification minimum duration"),
             ),
@@ -269,6 +273,10 @@ impl PreferencesPanel {
                 SettingsTextField::SerialLampBlink,
             ),
             (
+                crate::locale::text("Found automatically"),
+                SettingsTextField::AdbPath,
+            ),
+            (
                 crate::locale::text("Notification minimum duration"),
                 SettingsTextField::NotificationMinDuration,
             ),
@@ -294,6 +302,7 @@ impl PreferencesPanel {
             (sftp_packet_bytes, sftp_packet_bytes_subscription),
             (sftp_idle_timeout, sftp_idle_timeout_subscription),
             (serial_lamp_blink, serial_lamp_blink_subscription),
+            (adb_path, adb_path_subscription),
             (notification_min_duration, notification_min_duration_subscription),
             (notification_throttle, notification_throttle_subscription),
         ] = fields
@@ -315,6 +324,7 @@ impl PreferencesPanel {
             sftp_packet_bytes,
             sftp_idle_timeout,
             serial_lamp_blink,
+            adb_path,
             notification_min_duration,
             notification_throttle,
         };
@@ -335,6 +345,7 @@ impl PreferencesPanel {
             sftp_packet_bytes_subscription,
             sftp_idle_timeout_subscription,
             serial_lamp_blink_subscription,
+            adb_path_subscription,
             notification_min_duration_subscription,
             notification_throttle_subscription,
         ];

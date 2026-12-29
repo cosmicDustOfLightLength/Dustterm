@@ -202,6 +202,7 @@ pub(super) enum PreferencesSection {
     CommandSuggestions,
     Sftp,
     SerialPorts,
+    Android,
     Desktop,
     About,
     Shortcuts,
@@ -227,6 +228,7 @@ pub(super) enum SettingsTextField {
     SftpPacketBytes,
     SftpIdleTimeout,
     SerialLampBlink,
+    AdbPath,
     NotificationMinDuration,
     NotificationThrottle,
 }
@@ -304,6 +306,7 @@ pub(super) struct SettingsInputs {
     pub(super) sftp_packet_bytes: Entity<InputState>,
     pub(super) sftp_idle_timeout: Entity<InputState>,
     pub(super) serial_lamp_blink: Entity<InputState>,
+    pub(super) adb_path: Entity<InputState>,
     pub(super) notification_min_duration: Entity<InputState>,
     pub(super) notification_throttle: Entity<InputState>,
 }
@@ -364,6 +367,8 @@ pub struct PreferencesPanel {
     pub(super) vault_protection: vault_protection::VaultProtectionState,
     pub(super) desktop_about: desktop_about::DesktopAboutState,
     pub(super) updates: Option<Entity<crate::features::updates::Updates>>,
+    /// The found `adb`; the outer `None` means that nobody has looked yet.
+    pub(super) adb: Option<Option<dustterm_application::connections::android::AdbProgram>>,
     pub(super) shortcut_platform: super::KeyboardPlatform,
     pub(super) shortcut_capture: Option<shortcut_capture::ShortcutCapture>,
     pub(super) shortcut_capture_subscription: Option<Subscription>,
@@ -376,7 +381,7 @@ pub struct PreferencesPanel {
     pub(super) configuration_directory: Option<ConfigurationDirectoryService>,
     pub(super) recovery_directory_status: Option<RecoveryDirectoryStatus>,
     configuration_change_cancellation: CancellationToken,
-    executor: ApplicationTaskExecutor,
+    pub(super) executor: ApplicationTaskExecutor,
     pub(super) recovery: ConfigurationRecoveryState,
     pub(super) theme_mode: super::ThemeMode,
     pub(super) settings: Option<ConfigDraft<SettingsSnapshot, Option<ConfigRevision>>>,
@@ -543,6 +548,7 @@ impl PreferencesPanel {
             settings_autosave: autosave::SettingsAutosaveState::default(),
             keyword_editor,
             updates: None,
+            adb: None,
             theme_import_loader: None,
             theme_import_loading: false,
             theme_import_generation: 0,
@@ -1354,6 +1360,12 @@ impl PreferencesPanel {
         set_input(
             &self.settings_inputs.serial_lamp_blink,
             settings.serial_ports.lamp_blink.to_string(),
+            window,
+            cx,
+        );
+        set_input(
+            &self.settings_inputs.adb_path,
+            settings.android.adb_path.clone(),
             window,
             cx,
         );

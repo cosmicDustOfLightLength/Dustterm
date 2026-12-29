@@ -167,6 +167,10 @@ impl PreferencesPanel {
                 value.background_image_path = text;
                 ("background_path", None)
             }
+            SettingsTextField::AdbPath => {
+                value.android.adb_path = text;
+                ("adb_path", None)
+            }
             SettingsTextField::BackgroundOpacity => {
                 parse_update(&text, "background_opacity", |parsed| {
                     value.background_opacity = parsed

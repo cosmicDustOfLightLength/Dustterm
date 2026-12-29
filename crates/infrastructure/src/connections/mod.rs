@@ -4,6 +4,7 @@ mod pool;
 mod ssh;
 mod terminal;
 
+pub mod android;
 pub(crate) mod exec;
 pub mod known_hosts;
 pub mod management;
