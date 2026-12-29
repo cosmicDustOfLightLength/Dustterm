@@ -255,15 +255,43 @@ async fn turning_off_needs_the_key_and_protected_keys_are_not_handed_out() {
 async fn an_unused_vault_locks_itself() {
     let f = fixture().await;
     f.store.protect(NewProtection::SecurityKey).await.expect("protected");
-    f.store.lock.open_key().as_mut().expect("open").last_used = Instant::now()
-        .checked_sub(LOCK_AFTER)
-        .expect("time");
-    assert_eq!(
-        f.store.protection().await.expect("state"),
-        LOCKED
-    );
+    let unused_for = |hours: u64| {
+        f.store.lock.open_key().as_mut().expect("open").last_used = Instant::now()
+            .checked_sub(Duration::from_secs(hours * 60 * 60))
+            .expect("time");
+    };
+    let set = |lock_after_minutes, lock_with_screen| {
+        f.store.set_lock_settings_sync(VaultSettings {
+            lock_after_minutes,
+            lock_with_screen,
+        });
+    };
+    let is_open = || f.store.lock.open_key().is_some();
+    set(0, false);
+    unused_for(3);
+    assert!(f.store.lock.close_when_idle().is_some(), "open until the end");
+    set(4 * 60, false);
+    assert!(is_open());
+    f.store.screen_locked();
+    assert!(is_open(), "the screen does not matter");
+    set(4 * 60, true);
+    f.store.screen_locked();
+    assert!(!is_open());
+
+    VaultKeyRepository::unlock(&f.store).await.expect("opened again");
+    set(0, false);
+    unused_for(1);
+    f.store.lock.settings.lock().expect("settings").lock_after_minutes = 60;
+    assert_eq!(f.store.protection().await.expect("state"), LOCKED);
     assert!(f.store.lock.close_when_idle().is_none());
-    assert!(f.store.lock.open_key().is_none());
+    assert!(!is_open());
+
+    // A shorter time closes it at once.
+    VaultKeyRepository::unlock(&f.store).await.expect("opened again");
+    set(0, false);
+    unused_for(1);
+    set(15, false);
+    assert!(!is_open());
 }
 
 #[tokio::test]

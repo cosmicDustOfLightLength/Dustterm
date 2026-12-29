@@ -5,6 +5,7 @@ use std::{fs, path::PathBuf, str};
 use async_trait::async_trait;
 use dustterm_application::{
     AppError, AppResult,
+    preferences::settings::VaultSettings,
     connections::credentials::{
         SecretValue, VaultKeyAvailability, VaultKeyDocument, VaultKeyExportMode,
         VaultKeyOperationReceipt, VaultKeyRepository, NewProtection, VaultProtection, VaultRecoveryReason,
@@ -419,6 +420,10 @@ impl VaultKeyRepository for VaultStore {
         .await
     }
 
+    fn set_lock_settings(&self, settings: VaultSettings) {
+        self.set_lock_settings_sync(settings);
+    }
+
     async fn protect(&self, protection: NewProtection) -> AppResult<SecretValue> {
         self.protection_call("Protecting the vault failed", move |store| {
             store.protect_sync(protection).map(SecretValue::from_zeroizing)
@@ -434,12 +439,12 @@ impl VaultKeyRepository for VaultStore {
     }
 
     async fn unlock(&self) -> AppResult<()> {
-        self.protection_call("Unlocking the password vault failed", Self::unlock_sync)
+        self.protection_call("Unlocking the key vault failed", Self::unlock_sync)
             .await
     }
 
     async fn unlock_with_code(&self, code: SecretValue) -> AppResult<()> {
-        self.protection_call("Unlocking the password vault failed", move |store| {
+        self.protection_call("Unlocking the key vault failed", move |store| {
             store.unlock_with_code_sync(&code.into_zeroizing())
         })
         .await

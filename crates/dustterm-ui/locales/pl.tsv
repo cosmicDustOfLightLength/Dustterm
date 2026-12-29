@@ -16,6 +16,7 @@
 (invalid relative path)	(nieprawidłowa ścieżka względna)
 , selected 	, zaznaczono 
 0 disables; maximum 3,600 seconds.	0 wyłącza; najwyżej 3600 sekund.
+1 hour	1 godzinie
 1.0 preserves original colors; maximum 21.0.	1.0 zachowuje oryginalne kolory; najwyżej 21.0.
 10–1000 ms, 20 by default. A lower value means more blinks in steady traffic. Most screens cannot show less than 16 ms.	10–1000 ms, domyślnie 20. Im mniej, tym częstsze miganie przy ciągłym ruchu. Większość ekranów nie pokaże krótszych mignięć niż 16 ms.
 1–8; leave empty to inherit the global setting	1–8; puste pole oznacza ustawienie globalne
@@ -171,6 +172,7 @@ Allow USB debugging on the phone	Potwierdź zgodę w telefonie
 Allow partial acceptance with Alt+Right	Alt+strzałka w prawo przyjmuje część podpowiedzi
 Allow partial command suggestion acceptance	Zezwalaj na przyjęcie części podpowiedzi
 Allow read-only remote probes	Zezwalaj na zdalne sprawdzanie bez zapisu
+Also after Win+L, after the automatic screen lock and when the computer goes to sleep.	Także po Win+L, po automatycznej blokadzie ekranu i przy usypianiu komputera.
 Also delete 1 host in this group	Usuń także 1 host z tej grupy
 Also delete {affected} hosts in this group	Usuń także hosty z tej grupy ({})
 Amber	Bursztynowy
@@ -790,6 +792,7 @@ Could not write to known_hosts.	Nie udało się zapisać known_hosts.
 Couldn't finish checking the data folder	Nie udało się sprawdzić folderu danych
 Couldn't open the SSH private key. Check that you selected a private key, then verify its format and passphrase.	Nie udało się otworzyć klucza prywatnego SSH. Sprawdź, czy to klucz prywatny, oraz jego format i hasło.
 Couldn't read the private key file. Select a readable private key file and try again.	Nie udało się odczytać pliku klucza prywatnego. Wybierz plik, który można odczytać, i spróbuj ponownie.
+Counted from the last use of a saved password or key. Open connections are never closed.	Czas liczy się od ostatniego użycia magazynu. Otwarte połączenia nie są rozłączane.
 Create	Utwórz
 Create a connection, then find and manage it in the groups on the left.	Utwórz połączenie, a potem znajdziesz je w grupach po lewej.
 Create a folder in this directory	Utwórz folder w tym katalogu
@@ -1654,6 +1657,8 @@ Location	Położenie
 Location unavailable	Położenie niedostępne
 Location unknown	Nieznane położenie
 Lock now	Zablokuj teraz
+Lock the key vault after	Blokuj magazyn kluczy po
+Lock together with the Windows screen	Blokuj razem z ekranem Windows
 Log level: ERROR	Poziom logu: ERROR
 Log level: FATAL	Poziom logu: FATAL
 Log level: WARN	Poziom logu: WARN
@@ -1924,12 +1929,12 @@ OSC8 link	Odnośnik OSC8
 Octal mode, e.g. 0755	Tryb ósemkowy, np. 0755
 Odd	Nieparzysta
 Off	Wył.
-Off. When it is on, saved passwords open only after the PIN and a touch of a key such as a YubiKey.	Wyłączone. Po włączeniu zapisane hasła otworzy dopiero PIN i dotknięcie klucza, np. YubiKey.
-Off. When it is on, saved passwords open only after you type it. The key on the disk disappears, so a copied folder is not enough to read them.	Wyłączone. Po włączeniu zapisane hasła otworzą się dopiero po jego wpisaniu. Klucz znika z dysku, więc skopiowany folder nie wystarczy, żeby je odczytać.
+Off. When it is on, the key vault opens only after the PIN and a touch of a key such as a YubiKey.	Wyłączone. Po włączeniu magazyn kluczy otworzy dopiero PIN i dotknięcie klucza, np. YubiKey.
+Off. When it is on, the key vault with saved passwords and private keys opens only after you type it. A copied data folder is then not enough to read it.	Wyłączone. Po włączeniu magazyn kluczy, czyli zapisane hasła i klucze prywatne, otworzy się dopiero po jego wpisaniu. Skopiowany folder danych nie wystarczy wtedy, żeby go odczytać.
 Offline	Offline
-On. Saved passwords are locked; the first connection asks for the key.	Włączone. Zapisane hasła są zablokowane, pierwsze połączenie poprosi o klucz.
-On. Saved passwords are locked; the first connection asks for the master password.	Włączone. Zapisane hasła są zablokowane; pierwsze połączenie zapyta o hasło główne.
-On. Saved passwords are unlocked and lock again after 15 minutes without use.	Włączone. Zapisane hasła są odblokowane, zablokują się po 15 minutach bez użycia.
+On. The key vault is locked; the first connection asks for the master password.	Włączone. Magazyn kluczy jest zablokowany; pierwsze połączenie zapyta o hasło główne.
+On. The key vault is locked; the first connection asks for the security key.	Włączone. Magazyn kluczy jest zablokowany; pierwsze połączenie poprosi o klucz sprzętowy.
+On. The key vault is unlocked.	Włączone. Magazyn kluczy jest odblokowany.
 One KEY=VALUE per line	Jedna para KLUCZ=WARTOŚĆ w wierszu
 One argument per line	Jeden argument w wierszu
 One or more terminal targets changed or are unavailable	Co najmniej jeden terminal docelowy się zmienił lub jest niedostępny
@@ -3268,7 +3273,7 @@ The Telnet connection was cancelled	Połączenie Telnet anulowano
 The Telnet host address is invalid	Adres hosta Telnet jest nieprawidłowy
 The Telnet port must be greater than zero	Port telnetu musi być większy od zera
 The Telnet session is closed	Sesja Telnet jest zamknięta
-The Vault key service is unavailable.	Usługa klucza sejfu jest niedostępna.
+The Vault key service is unavailable.	Usługa klucza magazynu jest niedostępna.
 The X button hides the window in the tray	Przycisk X chowa okno do zasobnika
 The absolute path of the data root could not be resolved	Nie udało się ustalić pełnej ścieżki folderu danych
 The action completed; refresh failed and can be retried separately.	Działanie wykonano; odświeżanie się nie powiodło i można je ponowić osobno.
@@ -3646,6 +3651,8 @@ The kept group members changed; select again	Karty, które miały pozostać w gr
 The kept tab does not belong to this group	Karta, która miała pozostać, nie należy do tej grupy
 The kept tab does not exist	Karty, która miała pozostać, nie ma
 The key document cannot be empty.	Dokument klucza nie może być pusty.
+The key stays in memory as long as Dustterm runs. Open connections are never closed.	Klucz zostaje w pamięci tak długo, jak działa Dustterm. Otwarte połączenia nie są rozłączane.
+The key vault is locked	Magazyn kluczy jest zablokowany
 The last legacy data migration was interrupted and can be resumed; original files are untouched.	Ostatnią migrację starych danych przerwano i można ją wznowić; oryginalne pliki są nienaruszone.
 The latest workspace cannot be overwritten safely; reload it first	Najnowszego obszaru roboczego nie można bezpiecznie nadpisać; najpierw wczytaj go ponownie
 The latest workspace has no restorable v3 snapshot	Najnowszy obszar roboczy nie ma zapisu v3, który można przywrócić
@@ -3702,7 +3709,7 @@ The log writer stopped.	Zapis dziennika się zatrzymał.
 The main window could not receive the exit request; try again.	Główne okno nie odebrało żądania zakończenia; spróbuj ponownie.
 The master password is not correct	Hasło główne jest nieprawidłowe
 The master password needs at least 10 characters	Hasło główne musi mieć co najmniej 10 znaków
-The master password was not given, so the password vault stays locked	Nie podano hasła głównego, więc magazyn haseł pozostaje zablokowany
+The master password was not given, so the key vault stays locked	Nie podano hasła głównego, więc magazyn kluczy pozostaje zablokowany
 The message from another Dustterm copy is invalid	Wiadomość od innej kopii Dustterm jest nieprawidłowa
 The migration journal is damaged; original files are preserved.	Dziennik migracji jest uszkodzony; oryginalne pliki zachowano.
 The migration journal is incomplete; original files are preserved.	Dziennik migracji jest niepełny; oryginalne pliki zachowano.
@@ -3736,7 +3743,6 @@ The pane restore state changed	Stan przywracania panelu się zmienił
 The pane retry target has changed.	Zmienił się panel, dla którego ponawiano.
 The parent directory is outside the host locked to the left panel.	Katalog nadrzędny leży poza hostem przypisanym do lewego panelu.
 The password credential type is invalid	Zapisane hasło jest innego rodzaju danych
-The password vault is locked	Magazyn haseł jest zablokowany
 The permission editor is not ready.	Edytor uprawnień nie jest gotowy.
 The persistent workspace projection failed validation	Trwały zapis obszaru roboczego nie przeszedł sprawdzenia
 The phone does not answer	Telefon nie odpowiada
@@ -3861,7 +3867,7 @@ The scan budget was reached; this list may be incomplete.	Osiągnięto limit ska
 The scan contains duplicate aliases and cannot be safely selected.	Wynik skanowania zawiera powtórzone aliasy i nie można z niego bezpiecznie wybierać.
 The search index is no longer valid. Re-enter the query.	Indeks wyszukiwania stracił ważność. Wpisz zapytanie ponownie.
 The security key did not work	Klucz sprzętowy nie zadziałał
-The security key was not used, so the password vault stays locked	Klucz nie został użyty, więc magazyn haseł pozostaje zablokowany
+The security key was not used, so the key vault stays locked	Klucz sprzętowy nie został użyty, więc magazyn kluczy pozostaje zablokowany
 The selected container is no longer in the current snapshot. Return to the list and refresh.	Wybranego kontenera nie ma już w bieżącym odczycie. Wróć do listy i odśwież.
 The selected download item is no longer available. Refresh and try again.	Wybrany element do pobrania nie jest już dostępny. Odśwież i spróbuj ponownie.
 The selected file or directory was not found.	Nie znaleziono wybranego pliku lub katalogu.
@@ -4512,7 +4518,7 @@ Turn off the vault protection first	Najpierw wyłącz ochronę magazynu
 Turn on	Włącz
 Turning off the vault protection failed	Nie udało się wyłączyć ochrony magazynu
 Type	Typ
-Type the master password to open the saved passwords and keys.	Wpisz hasło główne, żeby otworzyć zapisane hasła i klucze.
+Type the master password to open the saved passwords and private keys.	Wpisz hasło główne, żeby otworzyć zapisane hasła i klucze prywatne.
 Unable to collect system metrics for this target.	Nie udało się zebrać pomiarów systemu dla tego celu.
 Unable to load {} containers	Nie można wczytać kontenerów {}
 Unable to preview Compose YAML	Nie można pokazać Compose YAML
@@ -4534,14 +4540,15 @@ Unknown result	Wynik nieznany
 Unknown shortcut action '{}' ({}) is preserved but will not run.	Nieznaną akcję skrótu „{}” ({}) zachowano, ale nie będzie działać.
 Unknown state	Nieznany stan
 Unlock	Odblokuj
-Unlock saved passwords	Odblokuj zapisane hasła
+Unlock the key vault	Odblokuj magazyn kluczy
 Unlock with the code	Odblokuj kodem
-Unlocking the password vault failed	Nie udało się odblokować magazynu haseł
+Unlocking the key vault failed	Nie udało się odblokować magazynu kluczy
 Unpin group	Odepnij grupę
 Unsupported	Nieobsługiwane
 Unsupported configuration version	Nieobsługiwana wersja konfiguracji
 Unsupported terminal target	Nieobsługiwany terminal docelowy
 Unsupported: {name}	Nieobsługiwane: {}
+Until Dustterm closes	Zamknięciu programu
 Untitled snippet	Snippet bez nazwy
 Updates	Aktualizacje
 Updating favorite {title}	Aktualizowanie ulubionego: {}
@@ -4711,7 +4718,7 @@ Workspace state was unloaded while its save was running.	Stan obszaru roboczego 
 Workspace terminal target	Cel terminala w obszarze roboczym
 Workspace, host, and host-group bindings need a target ID	Powiązania z obszarem roboczym, hostem i grupą hostów wymagają ID celu
 Write result unknown ({:?})	Wynik zapisu nieznany ({})
-Write this recovery code down and keep it away from this computer. It opens the saved passwords if you forget the password or lose the key, and it is shown only now.	Zapisz ten kod odzyskiwania i trzymaj go z dala od tego komputera. Otworzy zapisane hasła, gdy zapomnisz hasła głównego albo zgubisz klucz, i jest pokazywany tylko teraz.
+Write this recovery code down and keep it away from this computer. It opens the key vault if you forget the password or lose the security key, and it is shown only now.	Zapisz ten kod odzyskiwania i trzymaj go z dala od tego komputera. Otworzy magazyn kluczy, gdy zapomnisz hasła głównego albo zgubisz klucz sprzętowy, i jest pokazywany tylko teraz.
 Writing SSH known_hosts failed	Zapis pliku SSH known_hosts nie powiódł się
 Writing the Telnet terminal output failed	Wyświetlanie danych z telnetu nie powiodło się
 Writing the file was cancelled	Zapis pliku anulowano
@@ -4859,6 +4866,7 @@ workflows	scenariusze
 {full_route}\nFailure: {reason}	{}\nBłąd: {}
 {hidden_attention} active or needs attention	Aktywne lub wymagające uwagi: {}
 {hidden_count} more conflicts are not shown.	Niepokazane konflikty: {}.
+{hours} hours	{hours} godzinach
 {hours}h ago	{} godz. temu
 {hours}h {minutes}m	{} godz. {} min
 {label_en} cursor	Kursor: {label_en}
@@ -4867,6 +4875,7 @@ workflows	scenariusze
 {label}; drag to a group	{}; przeciągnij do grupy
 {line_count} lines; first {PREVIEW_LINES} lines:	Wiersze: {}; pierwsze {} wierszy:
 {matched} / {} matched	dopasowano {} / {}
+{minutes} minutes	{minutes} minutach
 {minutes}m	{} min
 {minutes}m ago	{} min temu
 {name_en} (Recommended)	{name_en} (zalecane)

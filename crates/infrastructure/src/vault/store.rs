@@ -238,8 +238,8 @@ impl CredentialResolver for super::VaultStore {
         let unlock = task::spawn_blocking(move || store.unlock_sync());
         tokio::select! {
             result = unlock => result
-                .map_err(|source| AppError::infrastructure_with_source("Unlocking the password vault failed", source))?
-                .map_err(|source| to_app_error("Unlocking the password vault failed", source)),
+                .map_err(|source| AppError::infrastructure_with_source("Unlocking the key vault failed", source))?
+                .map_err(|source| to_app_error("Unlocking the key vault failed", source)),
             () = cancel.cancelled() => Err(AppError::cancelled("Resolving the credential was cancelled")),
         }
     }

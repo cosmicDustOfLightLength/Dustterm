@@ -11,7 +11,8 @@ mod terminal;
 
 use self::keybindings::default_keybindings;
 pub use advanced::{
-    AndroidSettings, DesktopNotificationSettings, SERIAL_LAMP_BLINK, SERIAL_SPEEDS, SerialPortSettings, StartupSettings, UpdateSettings,
+    AndroidSettings, DesktopNotificationSettings, SERIAL_LAMP_BLINK, SERIAL_SPEEDS, SerialPortSettings, StartupSettings, UpdateSettings, VAULT_LOCK_TIMES,
+    VaultSettings,
     SftpPerformanceSettings, ToolRailPanelPlacement, ToolRailSettings, ToolRailToolId,
     ToolbarItemId, ToolbarZone, WorkbenchActionItemId, WorkbenchLayoutSettings,
 };
@@ -53,6 +54,8 @@ pub struct SettingsSnapshot {
     pub android: AndroidSettings,
     #[serde(default)]
     pub startup: StartupSettings,
+    #[serde(default)]
+    pub vault: VaultSettings,
     pub updates: UpdateSettings,
     pub tool_rail: ToolRailSettings,
     pub workbench_layout: WorkbenchLayoutSettings,
@@ -88,6 +91,7 @@ impl Default for SettingsSnapshot {
             serial_ports: SerialPortSettings::default(),
             android: AndroidSettings::default(),
             startup: StartupSettings::default(),
+            vault: VaultSettings::default(),
             updates: UpdateSettings::default(),
             tool_rail: ToolRailSettings::default(),
             workbench_layout: WorkbenchLayoutSettings::default(),
@@ -124,6 +128,7 @@ impl SettingsSnapshot {
         self.sftp = self.sftp.normalized();
         self.serial_ports = self.serial_ports.normalized();
         self.android = self.android.normalized();
+        self.vault = self.vault.normalized();
         self.tool_rail = self.tool_rail.normalized();
         self.workbench_layout = self.workbench_layout.normalized();
         // Settings written by the original Kerminal still list the removed agent shortcut.

@@ -13,6 +13,7 @@ use dustterm_domain::{
 use zeroize::Zeroizing;
 
 use crate::{AppError, AppResult};
+use crate::preferences::settings::VaultSettings;
 
 pub struct SaveCredentialRequest {
     pub kind: CredentialKind,
@@ -164,6 +165,9 @@ pub trait VaultKeyRepository: Send + Sync + 'static {
     async fn rotate_key(&self, dry_run: bool) -> AppResult<VaultKeyOperationReceipt>;
 
     async fn protection(&self) -> AppResult<VaultProtection>;
+
+    /// When the open vault locks itself.
+    fn set_lock_settings(&self, _settings: VaultSettings) {}
 
     /// Encrypts everything with a new key and returns the recovery code, which is not stored
     /// anywhere. A new master password may replace the old one.
@@ -357,6 +361,10 @@ impl VaultKeyManagementService {
 
     pub async fn rotate(&self, dry_run: bool) -> AppResult<VaultKeyOperationReceipt> {
         self.repository.rotate_key(dry_run).await
+    }
+
+    pub fn set_lock_settings(&self, settings: VaultSettings) {
+        self.repository.set_lock_settings(settings);
     }
 
     pub async fn protection(&self) -> AppResult<VaultProtection> {

@@ -2,6 +2,7 @@
 
 use dustterm_application::{
     AppResult, PublicErrorCode,
+    preferences::settings::VAULT_LOCK_TIMES,
     connections::{
         credentials::{
             NewProtection, ProtectionMethod, SecretValue, VaultKeyManagementService,
@@ -26,8 +27,12 @@ use zeroize::Zeroizing;
 
 use super::{
     super::{
-        layout::{settings_group, settings_inline_notice, settings_row},
-        render_settings::settings_input,
+        layout::{
+            SettingsChoiceTileSpec, settings_choice_tile, settings_field, settings_group,
+            settings_group_body, settings_inline_notice, settings_row,
+        },
+        render_settings::{SettingsGridGap, settings_grid_rows, settings_input},
+        render_terminal::{PolicySwitchSpec, policy_switch},
     },
     PreferencesPanel,
 };
@@ -261,6 +266,9 @@ impl PreferencesPanel {
                 .gap(theme.metrics.gap)
         };
 
+        let protected = matches!(state.protection, Some(VaultProtection::On { .. }));
+        let lock_time = protected.then(|| self.render_vault_lock_time(theme, cx));
+
         settings_group(theme)
             .map(|card| match state.protection {
                 None => card,
@@ -268,7 +276,7 @@ impl PreferencesPanel {
                     .child(row(
                         IconName::KeyRound,
                         "Master password",
-                        "Off. When it is on, saved passwords open only after you type it. The key on the disk disappears, so a copied folder is not enough to read them.",
+                        "Off. When it is on, the key vault with saved passwords and private keys opens only after you type it. A copied data folder is then not enough to read it.",
                         buttons().child(password_button("vault-password-on", "Turn on", cx)),
                         false,
                     ))
@@ -278,7 +286,7 @@ impl PreferencesPanel {
                         IconName::ShieldAlert,
                         "Security key",
                         if security_key {
-                            "Off. When it is on, saved passwords open only after the PIN and a touch of a key such as a YubiKey."
+                            "Off. When it is on, the key vault opens only after the PIN and a touch of a key such as a YubiKey."
                         } else {
                             "Works only on Windows for now, with a key such as a YubiKey."
                         },
@@ -297,13 +305,13 @@ impl PreferencesPanel {
                     let password = method == ProtectionMethod::MasterPassword;
                     let description = match (unlocked, password) {
                         (true, _) => {
-                            "On. Saved passwords are unlocked and lock again after 15 minutes without use."
+                            "On. The key vault is unlocked."
                         }
                         (false, true) => {
-                            "On. Saved passwords are locked; the first connection asks for the master password."
+                            "On. The key vault is locked; the first connection asks for the master password."
                         }
                         (false, false) => {
-                            "On. Saved passwords are locked; the first connection asks for the key."
+                            "On. The key vault is locked; the first connection asks for the security key."
                         }
                     };
                     let actions = if unlocked {
@@ -403,7 +411,7 @@ impl PreferencesPanel {
                         .child(settings_inline_notice(
                             IconName::TriangleAlert,
                             crate::locale::text(
-                                "Write this recovery code down and keep it away from this computer. It opens the saved passwords if you forget the password or lose the key, and it is shown only now.",
+                                "Write this recovery code down and keep it away from this computer. It opens the key vault if you forget the password or lose the security key, and it is shown only now.",
                             ),
                             theme.warning,
                             theme,
@@ -450,6 +458,7 @@ impl PreferencesPanel {
                         ),
                 )
             })
+            .children(lock_time.flatten())
             .when_some(state.error.clone(), |card, error| {
                 card.child(details().child(settings_inline_notice(
                     IconName::CircleAlert,
@@ -458,5 +467,119 @@ impl PreferencesPanel {
                     theme,
                 )))
             })
+    }
+
+    /// After which time without use the vault locks itself.
+    fn render_vault_lock_time(
+        &self,
+        theme: ThemeTokens,
+        cx: &mut Context<Self>,
+    ) -> Option<impl IntoElement + use<>> {
+        let settings = self.settings.as_ref()?.value().vault;
+        let disabled = self.settings_controls_locked();
+        let mut times = VAULT_LOCK_TIMES.to_vec();
+        if !times.contains(&settings.lock_after_minutes) {
+            // Written by hand in the settings file.
+            times.insert(0, settings.lock_after_minutes);
+        }
+        let mut tiles = times
+            .into_iter()
+            .map(|minutes| {
+                let label = lock_time_label(minutes);
+                settings_choice_tile(
+                    SettingsChoiceTileSpec {
+                        id: lock_time_id(minutes),
+                        icon: None,
+                        accessibility_label: label.clone(),
+                        label,
+                        description: None,
+                        selected: settings.lock_after_minutes == minutes,
+                        disabled,
+                    },
+                    theme,
+                    cx.listener(move |panel, _: &ClickEvent, _, cx| {
+                        panel.edit_settings(
+                            |settings| settings.vault.lock_after_minutes = minutes,
+                            cx,
+                        );
+                    }),
+                    cx,
+                )
+                .into_any_element()
+            })
+            .collect::<Vec<_>>();
+        // The last one has the longest text, so it gets the whole row.
+        let until_the_end = tiles.pop();
+        let help = if settings.lock_after_minutes == 0 {
+            "The key stays in memory as long as Dustterm runs. Open connections are never closed."
+        } else {
+            "Counted from the last use of a saved password or key. Open connections are never closed."
+        };
+        Some(
+            div()
+                .w_full()
+                .border_t_1()
+                .border_color(theme.border)
+                .child(settings_group_body(theme).child(settings_field(
+                    crate::locale::text("Lock the key vault after"),
+                    div()
+                        .w_full()
+                        .flex()
+                        .flex_col()
+                        .gap(theme.metrics.gap)
+                        .child(settings_grid_rows(
+                            tiles,
+                            &[1.0; 3],
+                            SettingsGridGap::Compact,
+                            false,
+                        ))
+                        .children(until_the_end),
+                    Some(crate::locale::text(help)),
+                    theme,
+                )))
+                .when(cfg!(windows), |body| {
+                    body.child(policy_switch(
+                        PolicySwitchSpec {
+                            id: "vault-lock-with-screen",
+                            label: crate::locale::text("Lock together with the Windows screen"),
+                            description: Some(crate::locale::text(
+                                "Also after Win+L, after the automatic screen lock and when the computer goes to sleep.",
+                            )),
+                            checked: settings.lock_with_screen,
+                            disabled,
+                            divider: true,
+                        },
+                        theme,
+                        cx.listener(|panel, enabled: &bool, _, cx| {
+                            panel.edit_settings(
+                                |settings| settings.vault.lock_with_screen = *enabled,
+                                cx,
+                            );
+                        }),
+                    ))
+                }),
+        )
+    }
+}
+
+fn lock_time_label(minutes: u32) -> gpui_kit::SharedString {
+    match minutes {
+        0 => crate::locale::text("Until Dustterm closes"),
+        60 => crate::locale::text("1 hour"),
+        _ if minutes % 60 == 0 => crate::locale::text(format!("{} hours", minutes / 60)),
+        _ => crate::locale::text(format!("{minutes} minutes")),
+    }
+}
+
+fn lock_time_id(minutes: u32) -> &'static str {
+    match minutes {
+        0 => "vault-lock-never",
+        15 => "vault-lock-15",
+        30 => "vault-lock-30",
+        60 => "vault-lock-60",
+        240 => "vault-lock-240",
+        480 => "vault-lock-480",
+        720 => "vault-lock-720",
+        _ => "vault-lock-other",
     }
 }

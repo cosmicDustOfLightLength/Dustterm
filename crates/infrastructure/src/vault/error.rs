@@ -95,18 +95,18 @@ pub(super) fn to_app_error(context: &'static str, error: VaultError) -> AppError
             )
         }
         error @ VaultError::Locked => {
-            AppError::conflict("The password vault is locked").with_source(error)
+            AppError::conflict("The key vault is locked").with_source(error)
         }
         VaultError::WrongUnlockSecret => AppError::invalid("The recovery code is not correct"),
         error @ VaultError::Protected => {
             AppError::conflict("Turn off the vault protection first").with_source(error)
         }
         VaultError::PasswordNotGiven => AppError::cancelled(
-            "The master password was not given, so the password vault stays locked",
+            "The master password was not given, so the key vault stays locked",
         ),
         VaultError::WeakPassword(problem) => AppError::invalid(problem),
         VaultError::SecurityKey(SecurityKeyError::Cancelled) => AppError::cancelled(
-            "The security key was not used, so the password vault stays locked",
+            "The security key was not used, so the key vault stays locked",
         ),
         VaultError::SecurityKey(SecurityKeyError::Unsupported) => {
             AppError::unsupported("This system or this security key cannot protect the vault")

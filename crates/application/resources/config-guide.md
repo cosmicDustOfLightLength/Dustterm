@@ -33,6 +33,8 @@ Plain TOML files use `schema_version = 1`; `hosts/*.toml` use `schema_version = 
 
 `[startup].restoreTabs` (on by default) opens the tabs of the last run at start; when it is off, open tabs are not saved. `closeToTray` (on by default) makes the X button hide the window in the tray; when it is off, the X button ends the program.
 
+`[vault].lockAfterMinutes` (60 by default) is the time without use after which a vault with a master password or a security key locks itself; 0 keeps it open until Dustterm closes. `lockWithScreen` (off by default, Windows only) also locks it with the screen and before sleep.
+
 `[updates].checkAutomatically` (on by default) lets an installed or portable Dustterm ask GitHub once a day for a newer release. The folder `updates` holds the last answer and a downloaded update; it can be deleted.
 
 `[appearance].interfaceScale` is the size of the whole interface in percent, 80–200, 100 by default. The terminal font is not affected; it has its own `fontSize`.

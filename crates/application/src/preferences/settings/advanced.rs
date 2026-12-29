@@ -164,6 +164,35 @@ impl Default for StartupSettings {
     }
 }
 
+/// When a vault protected by a master password or a security key locks itself.
+#[derive(Debug, Clone, Copy, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct VaultSettings {
+    /// Minutes without use; 0 keeps the vault open until the program ends.
+    pub lock_after_minutes: u32,
+    /// Also when Windows locks its screen or the computer goes to sleep.
+    pub lock_with_screen: bool,
+}
+
+/// Times offered in the settings, in minutes; 0 means until the program ends.
+pub const VAULT_LOCK_TIMES: [u32; 7] = [15, 30, 60, 4 * 60, 8 * 60, 12 * 60, 0];
+
+impl Default for VaultSettings {
+    fn default() -> Self {
+        Self {
+            lock_after_minutes: 60,
+            lock_with_screen: false,
+        }
+    }
+}
+
+impl VaultSettings {
+    pub(super) fn normalized(mut self) -> Self {
+        self.lock_after_minutes = self.lock_after_minutes.min(24 * 60);
+        self
+    }
+}
+
 /// New versions of the program.
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", default)]

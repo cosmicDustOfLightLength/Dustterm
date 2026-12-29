@@ -2,6 +2,17 @@
 
 The newest version is at the top. Dustterm also shows the notes of a new version in **Settings → About → Updates**.
 
+## 0.1.5
+
+### Added
+
+- **You choose when the key vault (saved passwords and private keys) locks again:** after 15 or 30 minutes, 1, 4, 8 or 12 hours without use, or when Dustterm closes. It is in **Settings → Data & key** when a master password or a security key is on.
+- On Windows the vault can also lock together with the screen and when the computer goes to sleep. Off by default.
+
+### Changed
+
+- The vault now locks after 1 hour without use instead of 15 minutes.
+
 ## 0.1.4
 
 ### Added

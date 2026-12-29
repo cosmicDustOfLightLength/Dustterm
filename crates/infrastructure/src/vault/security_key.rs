@@ -21,6 +21,7 @@ use dustterm_application::connections::{
     credentials::{NewProtection, ProtectionMethod},
     master_password::{MasterPasswordPrompt, master_password_problem},
 };
+use dustterm_application::preferences::settings::VaultSettings;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use zeroize::Zeroizing;
@@ -47,8 +48,8 @@ const PASSWORD_COST: (u32, u32) = if cfg!(test) { (19 * 1024, 1) } else { (256 *
 /// Limits for a file that somebody has changed.
 const PASSWORD_MEMORY: std::ops::RangeInclusive<u32> = 19 * 1024..=2 * 1024 * 1024;
 const PASSWORD_PASSES: std::ops::RangeInclusive<u32> = 1..=20;
-/// The vault locks itself after this time without use.
-const LOCK_AFTER: Duration = Duration::from_secs(15 * 60);
+/// How often an open vault looks whether it has to lock; the settings may change meanwhile.
+const LOCK_CHECK: Duration = Duration::from_secs(30);
 
 pub type KeySecret = Zeroizing<[u8; KEY_BYTES]>;
 
@@ -122,6 +123,7 @@ pub(crate) struct VaultLock {
     device: Option<Arc<dyn SecurityKey>>,
     prompt: Option<Arc<MasterPasswordPrompt>>,
     open: Mutex<Option<OpenKey>>,
+    settings: Mutex<VaultSettings>,
     /// Only one question at a time; holds the time of the last refusal.
     question: Mutex<Option<Instant>>,
 }
@@ -155,13 +157,27 @@ impl VaultLock {
         *self.open_key() = None;
     }
 
+    fn settings(&self) -> VaultSettings {
+        *self.settings.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// How long the key may still stay open; `None` when its time is over.
+    fn time_left(&self, open: &OpenKey) -> Option<Duration> {
+        let minutes = self.settings().lock_after_minutes;
+        if minutes == 0 {
+            return Some(Duration::MAX);
+        }
+        Duration::from_secs(u64::from(minutes) * 60)
+            .checked_sub(open.last_used.elapsed())
+            .filter(|left| !left.is_zero())
+    }
+
     /// Returns how long the key may stay open, or closes it.
     fn close_when_idle(&self) -> Option<Duration> {
         let mut open = self.open_key();
-        let left = LOCK_AFTER.checked_sub(open.as_ref()?.last_used.elapsed());
-        if left.is_none_or(|left| left.is_zero()) {
+        let left = self.time_left(open.as_ref()?);
+        if left.is_none() {
             *open = None;
-            return None;
         }
         left
     }
@@ -382,7 +398,7 @@ impl VaultStore {
         };
         let mut open = self.lock.open_key();
         match open.as_mut() {
-            Some(open) if open.file == *file.main_key() && open.last_used.elapsed() < LOCK_AFTER => {
+            Some(open) if open.file == *file.main_key() && self.lock.time_left(open).is_some() => {
                 open.last_used = Instant::now();
                 Ok(file.with_key(&open.key))
             }
@@ -418,7 +434,7 @@ impl VaultStore {
             return Ok(ProtectionState::Off);
         };
         let unlocked = self.lock.open_key().as_ref().is_some_and(|open| {
-            open.file == *file.main_key() && open.last_used.elapsed() < LOCK_AFTER
+            open.file == *file.main_key() && self.lock.time_left(open).is_some()
         });
         Ok(ProtectionState::On {
             method: file.method(),
@@ -428,6 +444,23 @@ impl VaultStore {
 
     pub(super) fn lock_sync(&self) {
         self.lock.lock();
+    }
+
+    pub(super) fn set_lock_settings_sync(&self, settings: VaultSettings) {
+        *self
+            .lock
+            .settings
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = settings;
+        // A shorter time may be over already.
+        self.lock.close_when_idle();
+    }
+
+    /// Windows locked its screen or goes to sleep.
+    pub fn screen_locked(&self) {
+        if self.lock.settings().lock_with_screen {
+            self.lock.lock();
+        }
     }
 
     /// Asks for the password or the security key if the vault is locked. The storage lock is not held meanwhile.
@@ -708,7 +741,8 @@ impl VaultStore {
         let lock: Weak<VaultLock> = Arc::downgrade(&self.lock);
         runtime.spawn(async move {
             while let Some(left) = lock.upgrade().and_then(|lock| lock.close_when_idle()) {
-                tokio::time::sleep(left + Duration::from_millis(100)).await;
+                let pause = left.min(LOCK_CHECK) + Duration::from_millis(100);
+                tokio::time::sleep(pause).await;
             }
         });
     }

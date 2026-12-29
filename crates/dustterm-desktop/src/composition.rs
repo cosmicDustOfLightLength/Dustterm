@@ -185,6 +185,10 @@ impl DesktopComposition {
             system_security_key(),
             Some(master_password.clone()),
         ));
+        let vault_of_screen = vault.clone();
+        dustterm_infrastructure::platform::screen_lock::watch(move || {
+            vault_of_screen.screen_locked();
+        });
         let vault_credential_resolver: Arc<dyn CredentialResolver> = vault.clone();
         let saved_host_repository =
             Arc::new(HostConfigurationRepository::new(configuration.clone()));
@@ -251,6 +255,7 @@ impl DesktopComposition {
         if let Ok(loaded) = preferences.load_settings().await {
             host_management.set_serial_port_settings(loaded.settings.serial_ports);
             android_devices.set_settings(loaded.settings.android);
+            vault_keys.set_lock_settings(loaded.settings.vault);
         }
         let sftp_transfer_policy = SftpTransferPolicyStore::new(sftp_settings)?;
         let notification_port: Arc<dyn NotificationPort> = Arc::new(NotifyRustAdapter);

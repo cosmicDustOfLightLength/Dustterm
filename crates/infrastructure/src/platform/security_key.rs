@@ -66,9 +66,9 @@ mod windows_key {
                 dwVersion: WEBAUTHN_USER_ENTITY_INFORMATION_CURRENT_VERSION,
                 cbId: user.len() as u32,
                 pbId: user.as_mut_ptr(),
-                pwszName: w!("Dustterm password vault"),
+                pwszName: w!("Dustterm key vault"),
                 pwszIcon: ptr::null(),
-                pwszDisplayName: w!("Dustterm password vault"),
+                pwszDisplayName: w!("Dustterm key vault"),
             };
             let mut algorithm = WEBAUTHN_COSE_CREDENTIAL_PARAMETER {
                 dwVersion: WEBAUTHN_COSE_CREDENTIAL_PARAMETER_CURRENT_VERSION,

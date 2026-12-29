@@ -4,7 +4,7 @@ use dustterm_application::preferences::{
     AppColorScheme, BackgroundFit, DesktopNotificationSettings,
     InterfaceDensity, InterfaceLanguage, KeybindingPreference,
     SettingsSnapshot, SftpPerformanceSettings, TerminalSettings, ThemeMode, ToolRailSettings, WindowBackdrop,
-    WorkbenchLayoutSettings, settings::{AndroidSettings, SerialPortSettings, StartupSettings, UpdateSettings},
+    WorkbenchLayoutSettings, settings::{AndroidSettings, SerialPortSettings, StartupSettings, UpdateSettings, VaultSettings},
 };
 use serde::{Deserialize, Serialize};
 use toml_edit::DocumentMut;
@@ -28,6 +28,7 @@ struct SettingsDocument {
     serial_ports: SerialPortSettings,
     android: AndroidSettings,
     startup: StartupSettings,
+    vault: VaultSettings,
     updates: UpdateSettings,
     tool_rail: ToolRailSettings,
     workbench_layout: WorkbenchLayoutSettings,
@@ -82,6 +83,7 @@ impl SettingsDocument {
             serial_ports: settings.serial_ports,
             android: settings.android,
             startup: settings.startup,
+            vault: settings.vault,
             updates: settings.updates,
             tool_rail: settings.tool_rail,
             workbench_layout: settings.workbench_layout,
@@ -108,6 +110,7 @@ impl SettingsDocument {
             serial_ports: self.serial_ports,
             android: self.android,
             startup: self.startup,
+            vault: self.vault,
             updates: self.updates,
             tool_rail: self.tool_rail,
             workbench_layout: self.workbench_layout,

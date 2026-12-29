@@ -73,14 +73,14 @@ fn open_question(question: MasterPasswordQuestion, window: &mut Window, cx: &mut
             .w(px(420.))
             .close_button(false)
             .overlay_closable(false)
-            .title(crate::locale::text("Unlock saved passwords"))
+            .title(crate::locale::text("Unlock the key vault"))
             .child(
                 div()
                     .flex()
                     .flex_col()
                     .gap_2()
                     .child(div().text_sm().child(crate::locale::text(
-                        "Type the master password to open the saved passwords and keys.",
+                        "Type the master password to open the saved passwords and private keys.",
                     )))
                     .child(Input::new(&input).mask_toggle())
                     .when(wrong, |body| {

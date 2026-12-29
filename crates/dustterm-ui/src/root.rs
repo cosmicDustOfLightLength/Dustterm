@@ -4225,6 +4225,9 @@ impl RootView {
                 navigation.set_android_settings(&settings.android, cx);
             });
         }
+        if let Some(keys) = self.services.vault_keys.as_ref() {
+            keys.set_lock_settings(settings.vault);
+        }
         if let Some(updates) = self.updates.as_ref() {
             let automatic = settings.updates.check_automatically;
             updates.update(cx, |updates, _| updates.set_automatic(automatic));
