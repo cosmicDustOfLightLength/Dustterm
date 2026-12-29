@@ -8,7 +8,7 @@ use std::{
 
 use dustterm_application::sessions::{SerialDebugRegistry, SerialTraffic};
 use dustterm_domain::connections::RemoteProtocol;
-use gpui_kit::{BoxShadow, Context, Hsla, IntoElement, div, point, prelude::*, px, rgb};
+use gpui_kit::{BoxShadow, Context, Hsla, IntoElement, Pixels, Window, div, point, prelude::*, px, rgb};
 
 use super::host_navigation::HostNavigation;
 use crate::theme::ThemeTokens;
@@ -173,11 +173,29 @@ impl HostNavigation {
     }
 }
 
+const TEXT_SIZE: Pixels = px(9.);
+
+/// How far the middle of capital letters is below the middle of the line. Fonts differ here:
+/// the letters of Segoe UI on Windows sit lower than those of most Linux fonts.
+fn letters_below_middle(window: &Window) -> Pixels {
+    let text = window.text_system();
+    let font = text.resolve_font(&window.text_style().font());
+    let ascent = text.ascent(font, TEXT_SIZE);
+    // Some systems give the descent as a negative number.
+    let descent = text.descent(font, TEXT_SIZE).abs();
+    // Not every system knows the height of the letters.
+    let letters = text.cap_height(font, TEXT_SIZE);
+    let letters = if letters > TEXT_SIZE * 0.5 { letters } else { TEXT_SIZE * 0.72 };
+    (ascent - descent - letters) / 2.
+}
+
 pub(super) fn render_lamps(
     lamps: Lamps,
     rate: Option<DataRate>,
     theme: ThemeTokens,
+    window: &Window,
 ) -> impl IntoElement {
+    let below = letters_below_middle(window);
     let lamp = |id: &'static str, label: &'static str, rate: Option<f64>, lit: bool, color: u32| {
         let color: Hsla = rgb(color).into();
         div()
@@ -200,6 +218,8 @@ pub(super) fn render_lamps(
             .child(
                 div()
                     .size(px(7.))
+                    .relative()
+                    .top(below)
                     .flex_shrink_0()
                     .rounded_full()
                     .border_1()
@@ -223,7 +243,7 @@ pub(super) fn render_lamps(
         .flex()
         .items_center()
         .gap(px(if rate.is_some() { 5. } else { 6. }))
-        .text_size(px(9.))
+        .text_size(TEXT_SIZE)
         .text_color(theme.subtle)
         .child(lamp("serial-lamp-rx", "RX", rate.map(|rate| rate.received), lamps.rx, AMBER))
         .child(lamp("serial-lamp-tx", "TX", rate.map(|rate| rate.sent), lamps.tx, GREEN))

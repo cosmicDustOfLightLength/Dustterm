@@ -3721,7 +3721,9 @@ fn host_row(
                             .font_weight(gpui_kit::FontWeight::MEDIUM)
                             .child(name.clone()),
                     )
-                    .children(lamps.map(|(lamps, rate)| render_lamps(lamps, rate, theme))),
+                    .children(
+                        lamps.map(|(lamps, rate)| render_lamps(lamps, rate, theme, window)),
+                    ),
             )
             .child(
                 div()
