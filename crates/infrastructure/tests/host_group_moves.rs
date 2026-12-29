@@ -72,6 +72,7 @@ fn remote_draft(id: HostId, group_id: &str) -> HostDraft {
         serial: None,
         tags: vec!["release".to_owned()],
         sort_order: 17,
+        alive_check: None,
         connect_timeout_ms: 45_000,
         keepalive_interval_ms: Some(60_000),
         terminal_options: Default::default(),

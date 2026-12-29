@@ -486,6 +486,7 @@ impl SshConfigImportService for ControlledImportService {
                     serial: None,
                     tags: Vec::new(),
                     sort_order: 0,
+                    alive_check: None,
                     connect_timeout_ms: 30_000,
                     keepalive_interval_ms: None,
                     terminal_options: HostTerminalOptions::default(),

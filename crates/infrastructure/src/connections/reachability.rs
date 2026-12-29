@@ -1,4 +1,4 @@
-//! Checks whether a host is alive: a ping first, and the port only if the ping gets no answer.
+//! Checks whether a host is alive with a ping, through its port, or both.
 
 use std::{
     io,
@@ -7,7 +7,7 @@ use std::{
 };
 
 use async_trait::async_trait;
-use dustterm_application::connections::reachability::{HostReachability, Reachability};
+use dustterm_application::connections::reachability::{AliveCheckMethod, HostReachability};
 use tokio::{net::TcpStream, sync::Semaphore, task, time::timeout};
 
 const PING_TIMEOUT: Duration = Duration::from_millis(1500);
@@ -29,36 +29,44 @@ impl Default for NetworkReachability {
 
 #[async_trait]
 impl HostReachability for NetworkReachability {
-    async fn check(&self, host: &str, port: u16) -> Reachability {
+    async fn is_alive(&self, host: &str, port: u16, method: AliveCheckMethod) -> bool {
         let _permit = self.running.acquire().await;
         let host = host.trim().trim_start_matches('[').trim_end_matches(']');
         let Ok(Ok(addresses)) = timeout(NAME_TIMEOUT, tokio::net::lookup_host((host, port))).await
         else {
-            return Reachability::None;
+            return false;
         };
         let addresses: Vec<SocketAddr> = addresses.collect();
-        // IPv6 hosts are checked through the port.
         for address in &addresses {
+            if method == AliveCheckMethod::Port {
+                break;
+            }
             if let IpAddr::V4(address) = address.ip()
                 && matches!(
                     task::spawn_blocking(move || ping(address)).await,
                     Ok(Ok(true))
                 )
             {
-                return Reachability::Ping;
+                return true;
             }
+        }
+        if method == AliveCheckMethod::Ping {
+            return false;
         }
         for address in addresses {
             match timeout(PORT_TIMEOUT, TcpStream::connect(address)).await {
-                Ok(Ok(_)) => return Reachability::Port,
+                Ok(Ok(_)) => return true,
                 // The host is alive and says that nothing listens on this port.
-                Ok(Err(error)) if error.kind() == io::ErrorKind::ConnectionRefused => {
-                    return Reachability::Port;
+                Ok(Err(error))
+                    if method == AliveCheckMethod::PingOrPort
+                        && error.kind() == io::ErrorKind::ConnectionRefused =>
+                {
+                    return true;
                 }
                 _ => {}
             }
         }
-        Reachability::None
+        false
     }
 }
 
@@ -127,18 +135,21 @@ mod tests {
     use super::*;
 
     #[tokio::test]
-    async fn this_computer_is_alive_also_on_a_closed_port() {
+    async fn a_closed_port_is_alive_only_when_the_host_itself_is_asked() {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let port = listener.local_addr().unwrap().port();
         let checker = NetworkReachability::default();
-        assert!(checker.check("127.0.0.1", port).await.is_alive());
+        let alive = |method| checker.is_alive("127.0.0.1", port, method);
+        assert!(alive(AliveCheckMethod::Port).await);
+        assert!(alive(AliveCheckMethod::PingOrPort).await);
         drop(listener);
-        assert!(checker.check("localhost", port).await.is_alive());
+        assert!(!alive(AliveCheckMethod::Port).await);
+        assert!(alive(AliveCheckMethod::PingOrPort).await);
     }
 
     #[tokio::test]
     async fn an_unknown_name_is_not_alive() {
         let checker = NetworkReachability::default();
-        assert_eq!(checker.check("missing.invalid", 22).await, Reachability::None);
+        assert!(!checker.is_alive("missing.invalid", 22, AliveCheckMethod::PingOrPort).await);
     }
 }

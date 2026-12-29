@@ -48,6 +48,7 @@ fn saved_sftp() -> ManagedHost {
         serial: None,
         tags: Vec::new(),
         sort_order: 0,
+        alive_check: None,
         connect_timeout_ms: 12_000,
         keepalive_interval_ms: None,
         terminal_options: HostTerminalOptions {

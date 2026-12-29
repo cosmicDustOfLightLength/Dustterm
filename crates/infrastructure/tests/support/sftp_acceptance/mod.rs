@@ -288,6 +288,7 @@ fn fixture_managed_host(profile: &HostConnectionProfile) -> ManagedHost {
         serial: None,
         tags: Vec::new(),
         sort_order: 0,
+        alive_check: None,
         connect_timeout_ms: profile.connect_timeout_ms,
         keepalive_interval_ms: profile.keepalive_interval_ms,
         terminal_options: HostTerminalOptions::default(),

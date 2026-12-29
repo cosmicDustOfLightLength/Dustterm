@@ -19,6 +19,7 @@ use dustterm_application::{
             HostCredentialSlot, HostDraft, HostGroup, HostSftpOptions, HostTerminalOptions,
             ManagedHost,
         },
+        reachability::AliveCheck,
         serial_port_hosts::serial_port_name,
     },
 };
@@ -51,6 +52,7 @@ pub(super) struct HostEditor {
     pub(super) selected_group: Option<String>,
     pub(super) icon: Option<String>,
     pub(super) icon_select: Entity<HostIconSelect>,
+    pub(super) alive_check: Option<AliveCheck>,
     pub(super) forward_agent: bool,
     pub(super) host_key_policy: SshHostKeyPolicy,
     pub(super) sftp_enabled: bool,
@@ -265,6 +267,7 @@ struct HostEditorCommonBaseline {
     tags: String,
     selected_group: Option<String>,
     icon: Option<String>,
+    alive_check: Option<AliveCheck>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -712,6 +715,7 @@ impl HostEditor {
             section: HostEditorSection::Properties,
             validation_issue: None,
             selected_group,
+            alive_check: host.as_ref().and_then(|value| value.alive_check),
             forward_agent: host
                 .as_ref()
                 .is_some_and(|value| value.terminal_options.forward_agent),
@@ -768,6 +772,7 @@ impl HostEditor {
                     tags: String::new(),
                     selected_group: None,
                     icon: None,
+                    alive_check: None,
                 },
                 protocol: HostProtocolBaseline {
                     protocol,
@@ -1274,6 +1279,7 @@ impl HostEditor {
             tags: read_input(&self.inputs.tags, cx),
             selected_group: self.selected_group.clone(),
             icon: self.icon.clone(),
+            alive_check: self.alive_check,
         }
     }
 
@@ -1410,6 +1416,9 @@ impl HostEditor {
             serial,
             tags,
             sort_order: self.original.as_ref().map_or(0, |value| value.sort_order),
+            alive_check: self
+                .alive_check
+                .filter(|_| self.protocol != RemoteProtocol::Serial),
             connect_timeout_ms: if matches!(
                 self.protocol,
                 RemoteProtocol::Ssh | RemoteProtocol::Sftp

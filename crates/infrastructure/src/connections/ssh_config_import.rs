@@ -302,6 +302,7 @@ fn entry_to_draft(
         serial: None,
         tags: Vec::new(),
         sort_order: 0,
+        alive_check: None,
         connect_timeout_ms: 30_000,
         keepalive_interval_ms,
         terminal_options: HostTerminalOptions {

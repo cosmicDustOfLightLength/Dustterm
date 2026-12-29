@@ -16,12 +16,18 @@
 (invalid relative path)	(nieprawidłowa ścieżka względna)
 , selected 	, zaznaczono 
 0 disables; maximum 3,600 seconds.	0 wyłącza; najwyżej 3600 sekund.
+1 h	1 godz.
 1 hour	1 godzinie
+1 min	1 min
 1.0 preserves original colors; maximum 21.0.	1.0 zachowuje oryginalne kolory; najwyżej 21.0.
+10 s	10 s
 10–1000 ms, 20 by default. A lower value means more blinks in steady traffic. Most screens cannot show less than 16 ms.	10–1000 ms, domyślnie 20. Im mniej, tym częstsze miganie przy ciągłym ruchu. Większość ekranów nie pokaże krótszych mignięć niż 16 ms.
+15 min	15 min
 1–8; leave empty to inherit the global setting	1–8; puste pole oznacza ustawienie globalne
 20 items	20 elementów
+30 s	30 s
 300–4,000,000 · device dependent	300–4 000 000 · zależnie od urządzenia
+5 min	5 min
 ; Ctrl+Enter also works	; działa też Ctrl+Enter
 ; clicking a row keeps selecting	; kliknięcie wiersza zaznacza kolejne
 ; close this tab again to retry.	; zamknij tę kartę jeszcze raz, aby ponowić.
@@ -345,6 +351,7 @@ Change permissions	Zmień uprawnienia
 Changes content	Zmienia zawartość
 Changes save automatically	Zmiany zapisują się automatycznie
 Check batch status	Sprawdź stan grupy
+Check every	Sprawdzaj co
 Check now	Sprawdź teraz
 Check save result	Sprawdź wynik zapisu
 Check save status	Sprawdź stan zapisu
@@ -353,6 +360,7 @@ Check the config path or choose another SSH Config file.	Sprawdź ścieżkę kon
 Check the directory permissions or restore the configuration directory from a backup.	Sprawdź uprawnienia katalogu lub przywróć katalog konfiguracji z kopii.
 Check the file permissions or restore this file from a backup.	Sprawdź uprawnienia pliku lub przywróć go z kopii.
 Check the host connection and file path, then retry.	Sprawdź połączenie z hostem i ścieżkę pliku, a potem ponów.
+Check whether the host is alive	Sprawdzaj, czy host żyje
 Checking containers	Sprawdzanie kontenerów
 Checking for transfer conflicts was cancelled	Sprawdzanie konfliktów przesyłania anulowano
 Checking resume checkpoint	Sprawdzanie punktu wznowienia
@@ -2125,6 +2133,8 @@ Pick screen color	Pobierz kolor z ekranu
 Pin	Przypnij
 Pin group	Przypnij grupę
 Ping	Ping
+Ping + port	Ping + port
+Ping first; the port is tried only when the ping gets no answer. Trying the port may leave a line in the log of the server.	Najpierw ping, a port tylko wtedy, gdy na ping nie ma odpowiedzi. Sprawdzenie portu może zostawić wpis w logu serwera.
 Pink	Różowy
 Pinned	Przypięte
 Pinning a container requires the current SSH host context.	Przypięcie kontenera wymaga kontekstu bieżącego hosta SSH.
@@ -3638,6 +3648,8 @@ The host group changed; refresh before deleting it	Grupa hostów się zmieniła;
 The host group does not exist	Tej grupy hostów nie ma
 The host group was changed by another action; refresh before saving	Grupę hostów zmieniło inne działanie; odśwież przed zapisem
 The host icon is invalid	Ikona hosta jest nieprawidłowa
+The host is alive when it answers a ping. Some hosts ignore pings.	Host żyje, gdy odpowiada na ping. Niektóre hosty nie odpowiadają na ping.
+The host is alive when its port accepts a connection. Dustterm does not sign in, but each check may leave a line in the log of the server.	Host żyje, gdy jego port przyjmuje połączenie. Dustterm się nie loguje, ale każde sprawdzenie może zostawić wpis w logu serwera.
 The host is unavailable, SFTP is disabled, or its start directory is invalid. Refresh and try again.	Host jest niedostępny, SFTP jest wyłączone albo jego katalog początkowy jest nieprawidłowy. Odśwież i spróbuj ponownie.
 The host key is unverified. The directory was not opened.	Klucz serwera nie jest potwierdzony. Katalogu nie otwarto.
 The host key was stored, but the connection target changed and was not resumed.	Klucz hosta zapisano, ale cel połączenia się zmienił i nie wznowiono go.

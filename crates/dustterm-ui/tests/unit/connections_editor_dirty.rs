@@ -632,6 +632,7 @@ fn existing_host() -> ManagedHost {
         serial: None,
         tags: vec!["fixture".into()],
         sort_order: 10,
+        alive_check: None,
         connect_timeout_ms: 12_000,
         keepalive_interval_ms: Some(30_000),
         terminal_options: HostTerminalOptions::default(),

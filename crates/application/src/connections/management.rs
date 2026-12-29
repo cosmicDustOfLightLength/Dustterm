@@ -29,6 +29,7 @@ use crate::{
         CredentialResolver, ResolvedCredential,
         credentials::{CredentialService, SaveCredentialRequest, SecretValue},
         android::AndroidDeviceService,
+        reachability::AliveCheck,
         serial_port_hosts::serial_port_host,
     },
     preferences::settings::SerialPortSettings,
@@ -106,6 +107,8 @@ pub struct ManagedHost {
     pub serial: Option<SerialSessionTarget>,
     pub tags: Vec<String>,
     pub sort_order: i64,
+    /// `None` means that the host is not checked.
+    pub alive_check: Option<AliveCheck>,
     pub connect_timeout_ms: u64,
     pub keepalive_interval_ms: Option<u64>,
     pub terminal_options: HostTerminalOptions,
@@ -265,6 +268,8 @@ pub struct HostDraft {
     pub serial: Option<SerialSessionTarget>,
     pub tags: Vec<String>,
     pub sort_order: i64,
+    /// `None` means that the host is not checked.
+    pub alive_check: Option<AliveCheck>,
     pub connect_timeout_ms: u64,
     pub keepalive_interval_ms: Option<u64>,
     pub terminal_options: HostTerminalOptions,
@@ -815,6 +820,7 @@ impl HostManagementService {
             serial: source.serial,
             tags: source.tags,
             sort_order: source.sort_order,
+            alive_check: source.alive_check,
             connect_timeout_ms: source.connect_timeout_ms,
             keepalive_interval_ms: source.keepalive_interval_ms,
             terminal_options: source.terminal_options,
@@ -1584,6 +1590,12 @@ fn validate_host_draft(draft: &HostDraft) -> AppResult<()> {
         return Err(AppError::invalid(
             "SSH timeout and keepalive must be between 1 and 600 seconds",
         ));
+    }
+    if draft.alive_check.is_some_and(|check| {
+        draft.protocol == RemoteProtocol::Serial
+            || !AliveCheck::INTERVAL_SECONDS.contains(&check.interval_seconds)
+    }) {
+        return Err(AppError::invalid("The alive check of the host is invalid"));
     }
     if draft.protocol == RemoteProtocol::Ssh && !terminal_options_are_valid(&draft.terminal_options)
     {

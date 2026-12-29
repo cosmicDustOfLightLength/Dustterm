@@ -440,6 +440,7 @@ fn serial_draft(id: HostId, tags: Vec<String>) -> HostDraft {
         }),
         tags,
         sort_order: 3,
+        alive_check: None,
         connect_timeout_ms: 30_000,
         keepalive_interval_ms: Some(60_000),
         terminal_options: Default::default(),
@@ -1019,4 +1020,55 @@ async fn the_chosen_icon_is_saved_copied_and_removed() {
     let saved = service.save_host(draft, Some(saved.revision)).await.unwrap();
     assert_eq!(saved.icon, None);
     assert!(!fs::read_to_string(&path).unwrap().contains("icon = "));
+}
+
+#[tokio::test]
+async fn the_alive_check_is_off_until_it_is_chosen_for_a_host() {
+    use dustterm_application::connections::reachability::{AliveCheck, AliveCheckMethod};
+
+    let root = tempdir().unwrap();
+    let store = ConfigurationStore::initialize(root.path()).unwrap();
+    let service = HostManagementService::new(Arc::new(HostConfigurationRepository::new(store)));
+    let id = HostId::parse("watched").unwrap();
+    let path = root.path().join("hosts/watched.toml");
+
+    let mut draft = serial_draft(id.clone(), Vec::new());
+    draft.alive_check = Some(AliveCheck::new(AliveCheckMethod::Ping));
+    assert!(service.save_host(draft.clone(), None).await.is_err());
+
+    draft.protocol = RemoteProtocol::Telnet;
+    draft.serial = None;
+    draft.endpoint = HostEndpoint {
+        host: "192.0.2.1".to_owned(),
+        port: 23,
+        username: String::new(),
+    };
+    draft.alive_check = None;
+    let mut revision = service.save_host(draft.clone(), None).await.unwrap().revision;
+    assert!(!fs::read_to_string(&path).unwrap().contains("alive_check"));
+    for method in [
+        AliveCheckMethod::Ping,
+        AliveCheckMethod::Port,
+        AliveCheckMethod::PingOrPort,
+    ] {
+        draft.alive_check = Some(AliveCheck {
+            method,
+            interval_seconds: 300,
+        });
+        revision = service
+            .save_host(draft.clone(), Some(revision))
+            .await
+            .unwrap()
+            .revision;
+        let loaded = service.load_host(&id).await.unwrap().unwrap();
+        assert_eq!(loaded.alive_check, draft.alive_check);
+    }
+    draft.alive_check = Some(AliveCheck {
+        method: AliveCheckMethod::Ping,
+        interval_seconds: 1,
+    });
+    assert!(service.save_host(draft.clone(), Some(revision.clone())).await.is_err());
+    draft.alive_check = None;
+    service.save_host(draft, Some(revision)).await.unwrap();
+    assert!(!fs::read_to_string(&path).unwrap().contains("alive_check"));
 }

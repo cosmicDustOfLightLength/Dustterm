@@ -21,6 +21,7 @@ use dustterm_application::{
             collect_managed_host_credential_references,
             host_note_is_valid, is_reserved_serial_host_tag, normalize_host_note,
         },
+        reachability::{AliveCheck, AliveCheckMethod},
     },
     preferences::ConfigurationRepository,
 };
@@ -79,9 +80,16 @@ struct HostFile {
     tags: Vec<String>,
     #[serde(default)]
     ssh_options: SshOptionsFile,
+    alive_check: Option<AliveCheckFile>,
     sort_order: i64,
     created_at: String,
     updated_at: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct AliveCheckFile {
+    method: String,
+    interval_seconds: u32,
 }
 
 #[derive(Debug, Deserialize)]
@@ -220,6 +228,7 @@ impl HostConfigurationRepository {
             serial,
             tags: file.tags,
             sort_order: file.sort_order,
+            alive_check: file.alive_check.as_ref().and_then(decode_alive_check),
             connect_timeout_ms: u64::from(file.ssh_options.terminal.connect_timeout_seconds) * 1000,
             keepalive_interval_ms: (file.ssh_options.terminal.keepalive_seconds != 0)
                 .then_some(u64::from(file.ssh_options.terminal.keepalive_seconds) * 1000),
@@ -1046,6 +1055,41 @@ fn decode_serial(file: &SerialOptionsFile) -> AppResult<SerialSessionTarget> {
     })
 }
 
+/// A check that cannot be read is left out: the host itself still works.
+fn decode_alive_check(file: &AliveCheckFile) -> Option<AliveCheck> {
+    let method = match file.method.as_str() {
+        "ping" => AliveCheckMethod::Ping,
+        "port" => AliveCheckMethod::Port,
+        "ping-or-port" => AliveCheckMethod::PingOrPort,
+        _ => return None,
+    };
+    AliveCheck::INTERVAL_SECONDS
+        .contains(&file.interval_seconds)
+        .then_some(AliveCheck {
+            method,
+            interval_seconds: file.interval_seconds,
+        })
+}
+
+fn write_alive_check(root: &mut Table, check: Option<AliveCheck>) -> AppResult<()> {
+    let Some(check) = check else {
+        root.remove("alive_check");
+        return Ok(());
+    };
+    let table = ensure_table(root, "alive_check")?;
+    set_string(
+        table,
+        "method",
+        match check.method {
+            AliveCheckMethod::Ping => "ping",
+            AliveCheckMethod::Port => "port",
+            AliveCheckMethod::PingOrPort => "ping-or-port",
+        },
+    );
+    set_integer(table, "interval_seconds", i64::from(check.interval_seconds));
+    Ok(())
+}
+
 fn apply_host_draft(
     document: &mut DocumentMut,
     host_id: &HostId,
@@ -1097,6 +1141,7 @@ fn apply_host_draft(
         set_string(root, "created_at", now);
     }
     write_host_options(root, &draft)?;
+    write_alive_check(root, draft.alive_check)?;
     if draft
         .tags
         .iter()

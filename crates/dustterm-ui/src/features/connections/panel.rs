@@ -585,6 +585,7 @@ fn host_draft_from_managed_host(host: &ManagedHost) -> HostDraft {
         serial: host.serial.clone(),
         tags: host.tags.clone(),
         sort_order: host.sort_order,
+        alive_check: host.alive_check,
         connect_timeout_ms: host.connect_timeout_ms,
         keepalive_interval_ms: host.keepalive_interval_ms,
         terminal_options: host.terminal_options.clone(),

@@ -20,7 +20,10 @@ use gpui_kit::{
     prelude::*,
     px, rems,
 };
-use dustterm_application::connections::management::HostAuthenticationMode;
+use dustterm_application::connections::{
+    management::HostAuthenticationMode,
+    reachability::{AliveCheck, AliveCheckMethod},
+};
 use dustterm_domain::connections::{RemoteProtocol, SshHostKeyPolicy};
 
 use crate::theme::ThemeTokens;
@@ -1676,6 +1679,8 @@ fn render_properties(
     }
     if editor.protocol == RemoteProtocol::Serial {
         fields = fields.child(render_serial_connection(panel, editor, disabled, theme, cx));
+    } else {
+        fields = fields.child(render_alive_check(editor, disabled, theme, cx));
     }
     fields = fields.child(with_validation_issue(
         input_field(
@@ -2539,6 +2544,102 @@ fn render_ssh_terminal(
         .child(input_field("TERM", Input::new(&editor.inputs.term).disabled(disabled).w_full(), theme, &field_scope))
         .child(input_field(crate::locale::text("Initial directory (optional)"), Input::new(&editor.inputs.working_directory).disabled(disabled).w_full(), theme, &field_scope))
         .child(note_card(crate::locale::text("Applies to new terminals only; restored or explicitly selected directories take precedence."), theme))
+}
+
+const ALIVE_CHECK_METHODS: [(Option<AliveCheckMethod>, &str); 4] = [
+    (None, "Off"),
+    (Some(AliveCheckMethod::Ping), "Ping"),
+    (Some(AliveCheckMethod::Port), "Port"),
+    (Some(AliveCheckMethod::PingOrPort), "Ping + port"),
+];
+
+const ALIVE_CHECK_INTERVALS: [(u32, &str); 6] = [
+    (10, "10 s"),
+    (30, "30 s"),
+    (60, "1 min"),
+    (300, "5 min"),
+    (900, "15 min"),
+    (3600, "1 h"),
+];
+
+fn render_alive_check(
+    editor: &HostEditor,
+    disabled: bool,
+    theme: ThemeTokens,
+    cx: &mut Context<ConnectionsPanel>,
+) -> impl IntoElement {
+    let field_scope = host_editor_scope(editor, "alive-check");
+    let check = editor.alive_check;
+    let method = check.map(|check| check.method);
+    let methods = RadioGroup::horizontal("host-alive-check")
+        .disabled(disabled)
+        .selected_index(ALIVE_CHECK_METHODS.iter().position(|item| item.0 == method))
+        .children(
+            ALIVE_CHECK_METHODS
+                .map(|(_, label)| Radio::new(label).label(crate::locale::text(label))),
+        )
+        .on_change(cx.listener(|panel, index: &usize, _, cx| {
+            if let Some(editor) = panel.editor.as_mut() {
+                let before = editor.alive_check;
+                editor.alive_check = ALIVE_CHECK_METHODS[*index].0.map(|method| AliveCheck {
+                    method,
+                    ..before.unwrap_or(AliveCheck::new(method))
+                });
+            }
+            cx.notify();
+        }));
+    let mut section = div().w_full().flex().flex_col().gap_3().child(field(
+        crate::locale::text("Check whether the host is alive"),
+        methods,
+        theme,
+        &field_scope,
+    ));
+    let Some(check) = check else {
+        return section;
+    };
+    let intervals = RadioGroup::horizontal("host-alive-check-interval")
+        .disabled(disabled)
+        .selected_index(
+            ALIVE_CHECK_INTERVALS
+                .iter()
+                .position(|item| item.0 == check.interval_seconds),
+        )
+        .children(
+            ALIVE_CHECK_INTERVALS
+                .map(|(_, label)| Radio::new(label).label(crate::locale::text(label))),
+        )
+        .on_change(cx.listener(|panel, index: &usize, _, cx| {
+            if let Some(check) = panel
+                .editor
+                .as_mut()
+                .and_then(|editor| editor.alive_check.as_mut())
+            {
+                check.interval_seconds = ALIVE_CHECK_INTERVALS[*index].0;
+            }
+            cx.notify();
+        }));
+    section = section
+        .child(field(
+            crate::locale::text("Check every"),
+            intervals,
+            theme,
+            &field_scope,
+        ))
+        .child(note_card(
+            crate::locale::text(match check.method {
+                AliveCheckMethod::Ping => {
+                    "The host is alive when it answers a ping. Some hosts ignore pings."
+                }
+                AliveCheckMethod::Port => {
+                    "The host is alive when its port accepts a connection. Dustterm does not sign in, but each check may leave a line in the log of the server."
+                }
+                AliveCheckMethod::PingOrPort => {
+                    "Ping first; the port is tried only when the ping gets no answer. Trying the port may leave a line in the log of the server."
+                }
+            }),
+            theme,
+        ));
+    section
 }
 
 fn render_network_options(

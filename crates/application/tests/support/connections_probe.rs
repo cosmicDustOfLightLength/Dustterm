@@ -30,6 +30,7 @@ fn ssh_draft(mode: HostAuthenticationMode) -> HostDraft {
         serial: None,
         tags: Vec::new(),
         sort_order: 0,
+        alive_check: None,
         connect_timeout_ms: 30_000,
         keepalive_interval_ms: Some(60_000),
         terminal_options: Default::default(),

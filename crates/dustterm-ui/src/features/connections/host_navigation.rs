@@ -43,7 +43,7 @@ use tokio_util::sync::CancellationToken;
 use crate::features::workspace_controller::WorkspaceSplitTargetOption;
 use crate::theme::{ThemeTokens, UiMetrics};
 
-use super::host_reachability::HostReachabilityState;
+use super::host_reachability::{HostAlive, HostReachabilityState};
 use super::serial_lamps::{DataRates, SerialLamps, render_lamps};
 use super::android_group::{
     ANDROID_GROUP_COLLAPSED, ANDROID_GROUP_ID, AndroidGroup, android_row,
@@ -3698,18 +3698,9 @@ fn host_row(
         .as_ref()
         .is_some_and(|pending| pending.host_id == host_id);
     let session_status = navigation.session_projection.get(&host_id).copied();
-    let (dot_color, dot_label) = if protocol == RemoteProtocol::Serial {
-        (
-            session_color(session_status, theme),
-            session_status_label(session_status),
-        )
-    } else {
-        let alive = navigation.reachability.is_alive(&host.endpoint);
-        (
-            reachability_color(alive, theme),
-            reachability_label(alive, session_status),
-        )
-    };
+    let alive = navigation.reachability.of(&host);
+    let dot_color = alive_color(alive, session_status, theme);
+    let dot_label = alive_label(alive, session_status);
     let readonly = navigation.recovery.mode == ConfigurationMode::ReadOnlyRecovery;
     let groups = navigation.groups.clone();
     let current_group = effective_navigation_group(host.group_id.as_deref(), &groups);
@@ -4179,22 +4170,29 @@ fn session_color(status: Option<HostSessionStatus>, theme: ThemeTokens) -> gpui_
     }
 }
 
-fn reachability_color(alive: Option<bool>, theme: ThemeTokens) -> gpui_kit::Hsla {
+/// The dot of a host that is not checked tells about its session.
+fn alive_color(
+    alive: HostAlive,
+    session: Option<HostSessionStatus>,
+    theme: ThemeTokens,
+) -> gpui_kit::Hsla {
     match alive {
-        Some(true) => theme.success,
-        Some(false) => theme.error,
-        None => theme.subtle,
+        HostAlive::NotChecked => session_color(session, theme),
+        HostAlive::Checking => theme.subtle,
+        HostAlive::Yes => theme.success,
+        HostAlive::No => theme.error,
     }
 }
 
-fn reachability_label(
-    alive: Option<bool>,
+fn alive_label(
+    alive: HostAlive,
     session: Option<HostSessionStatus>,
 ) -> gpui_kit::SharedString {
     let label = crate::locale::text(match alive {
-        Some(true) => "The host answers",
-        Some(false) => "The host does not answer",
-        None => "Checking whether the host answers",
+        HostAlive::NotChecked => return session_status_label(session),
+        HostAlive::Checking => "Checking whether the host answers",
+        HostAlive::Yes => "The host answers",
+        HostAlive::No => "The host does not answer",
     });
     if session.is_none() {
         return label;
