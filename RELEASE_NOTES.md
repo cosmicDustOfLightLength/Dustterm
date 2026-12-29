@@ -6,6 +6,7 @@ The newest version is at the top. Dustterm also shows the notes of a new version
 
 ### Changed
 
+- The buttons of the key vault and the one that retries a tab have icons.
 - The check whether a host is alive is now **off by default** and set for each host: by ping, by port or both, every 10 seconds to every hour. Turn it on in the host editor for the hosts you want to watch.
 - Clearer names in the host editor: **Local host** and **Serial port** are translated, and the second page of a serial port is now **Transmission**.
 

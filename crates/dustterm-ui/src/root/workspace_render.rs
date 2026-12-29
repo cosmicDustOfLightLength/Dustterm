@@ -1126,6 +1126,7 @@ fn render_placeholder(
         body = body.child(
             Button::new(format!("workspace-pane-retry-{}", retry_pane.as_str()))
                 .compact()
+                .icon(gpui_kit::assets::IconName::RefreshCw)
                 .label(crate::locale::text("Retry restore"))
                 .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
                     retry_action(retry_tab.clone(), retry_pane.clone(), cx);

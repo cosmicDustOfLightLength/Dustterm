@@ -291,7 +291,7 @@ impl PreferencesPanel {
                         IconName::KeyRound,
                         "Master password",
                         "Off. When it is on, the key vault with saved passwords and private keys opens only after you type it. A copied data folder is then not enough to read it.",
-                        buttons().child(password_button("vault-password-on", "Turn on", cx)),
+                        buttons().child(password_button("vault-password-on", "Turn on", cx).icon(IconName::Lock)),
                         false,
                     ))
                     // The form of the password takes this place.
@@ -310,7 +310,8 @@ impl PreferencesPanel {
                                 "Turn on",
                                 Action::UseSecurityKey,
                                 cx,
-                            ))
+                            )
+                            .icon(IconName::Lock))
                         }),
                         true,
                     ))
@@ -329,9 +330,11 @@ impl PreferencesPanel {
                         }
                     };
                     let actions = if unlocked {
-                        buttons().child(button("vault-key-lock", "Lock now", Action::Lock, cx))
+                        buttons().child(button("vault-key-lock", "Lock now", Action::Lock, cx)
+                            .icon(IconName::Lock))
                     } else {
-                        buttons().child(button("vault-key-unlock", "Unlock", Action::Unlock, cx))
+                        buttons().child(button("vault-key-unlock", "Unlock", Action::Unlock, cx)
+                            .icon(IconName::LockOpen))
                     };
                     card.child(row(
                         if password { IconName::KeyRound } else { IconName::ShieldAlert },
@@ -339,9 +342,9 @@ impl PreferencesPanel {
                         description,
                         actions
                             .when(password, |actions| {
-                                actions.child(password_button("vault-password-change", "Change", cx))
+                                actions.child(password_button("vault-password-change", "Change", cx).icon(IconName::Pencil))
                             })
-                            .child(button("vault-key-off", "Turn off", Action::TurnOff, cx)),
+                            .child(button("vault-key-off", "Turn off", Action::TurnOff, cx).icon(IconName::X)),
                         false,
                     ))
                 }
@@ -373,6 +376,7 @@ impl PreferencesPanel {
                                     Button::new("vault-password-save")
                                         .compact()
                                         .outline()
+                                        .icon(IconName::Lock)
                                         .label(crate::locale::text("Protect with this password"))
                                         .disabled(state.running || password_problem.is_some())
                                         .on_click(cx.listener(|panel, _: &ClickEvent, window, cx| {
@@ -383,6 +387,7 @@ impl PreferencesPanel {
                                     Button::new("vault-password-cancel")
                                         .compact()
                                         .outline()
+                                        .icon(IconName::X)
                                         .label(crate::locale::text("Cancel"))
                                         .on_click(cx.listener(|panel, _: &ClickEvent, window, cx| {
                                             panel.show_password_form(false, window, cx);
@@ -409,6 +414,7 @@ impl PreferencesPanel {
                                 Button::new("vault-key-code")
                                     .compact()
                                     .outline()
+                                    .icon(IconName::LockOpen)
                                     .label(crate::locale::text("Unlock with the code"))
                                     .disabled(state.running)
                                     .on_click(cx.listener(|panel, _: &ClickEvent, window, cx| {
@@ -452,6 +458,7 @@ impl PreferencesPanel {
                                     Button::new("vault-key-code-copy")
                                         .compact()
                                         .outline()
+                                        .icon(IconName::Copy)
                                         .label(crate::locale::text("Copy"))
                                         .on_click(move |_: &ClickEvent, _, cx| {
                                             cx.write_to_clipboard(ClipboardItem::new_string(
@@ -463,6 +470,7 @@ impl PreferencesPanel {
                                     Button::new("vault-key-code-done")
                                         .compact()
                                         .outline()
+                                        .icon(IconName::Check)
                                         .label(crate::locale::text("I have written it down"))
                                         .on_click(cx.listener(|panel, _: &ClickEvent, _, cx| {
                                             panel.vault_protection.recovery_code = None;

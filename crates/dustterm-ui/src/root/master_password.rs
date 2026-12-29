@@ -5,6 +5,7 @@ use std::{cell::RefCell, rc::Rc};
 use dustterm_application::connections::master_password::MasterPasswordQuestion;
 use gpui_kit::{
     App, AppContext as _, Context, Entity, Window,
+    assets::IconName,
     component::{
         WindowExt as _,
         button::{Button, ButtonVariants as _},
@@ -99,12 +100,14 @@ fn open_question(question: MasterPasswordQuestion, window: &mut Window, cx: &mut
                     .gap_2()
                     .child(
                         Button::new("master-password-cancel")
+                            .icon(IconName::X)
                             .label(crate::locale::text("Cancel"))
                             .on_click(|_, window, app| window.close_dialog(app)),
                     )
                     .child(
                         Button::new("master-password-unlock")
                             .primary()
+                            .icon(IconName::LockOpen)
                             .label(crate::locale::text("Unlock"))
                             .on_click(move |_, window, app| {
                                 submit(&confirmed, &confirmed_input, window, app);

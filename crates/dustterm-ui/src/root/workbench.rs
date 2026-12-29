@@ -1805,6 +1805,7 @@ pub(super) fn render_workbench(
         let retry = Button::new("workbench-retry-file-tab-restore")
             .compact()
             .secondary()
+            .icon(IconName::RefreshCw)
             .label(retry_label.clone())
             .accessibility_label(retry_label.clone())
             .tooltip(retry_label)
