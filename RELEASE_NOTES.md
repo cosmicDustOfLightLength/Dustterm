@@ -2,6 +2,12 @@
 
 The newest version is at the top. Dustterm also shows the notes of a new version in **Settings → About → Updates**.
 
+## 0.1.8
+
+### Changed
+
+- Clearer names in the host editor: **Local host** and **Serial port** are translated, and the second page of a serial port is now **Transmission**.
+
 ## 0.1.7
 
 ### Fixed

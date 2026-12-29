@@ -780,7 +780,7 @@ impl HostNavigation {
                         WorkspaceTargetRef::Serial {
                             host_id: host.id.clone(),
                         },
-                        "Serial",
+                        "Serial port",
                     ),
                     RemoteProtocol::Sftp => return None,
                 };
@@ -2415,7 +2415,7 @@ pub(super) fn host_protocol_label(protocol: RemoteProtocol) -> &'static str {
         RemoteProtocol::Ssh => "SSH",
         RemoteProtocol::Sftp => "SFTP",
         RemoteProtocol::Telnet => "Telnet",
-        RemoteProtocol::Serial => "Serial",
+        RemoteProtocol::Serial => "Serial port",
     }
 }
 

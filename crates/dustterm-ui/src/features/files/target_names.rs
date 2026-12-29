@@ -156,7 +156,7 @@ impl SftpHostChoice {
             RemoteProtocol::Ssh => "SSH".to_owned(),
             RemoteProtocol::Sftp => "SFTP".to_owned(),
             RemoteProtocol::Telnet => "Telnet".to_owned(),
-            RemoteProtocol::Serial => "Serial".to_owned(),
+            RemoteProtocol::Serial => "Serial port".to_owned(),
         }
     }
 }

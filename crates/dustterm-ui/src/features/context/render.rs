@@ -427,7 +427,7 @@ fn connection_kind_label_en(kind: ContextConnectionKind) -> &'static str {
         ContextConnectionKind::Local => "Local",
         ContextConnectionKind::Ssh => "SSH",
         ContextConnectionKind::Telnet => "Telnet",
-        ContextConnectionKind::Serial => "Serial",
+        ContextConnectionKind::Serial => "Serial port",
         ContextConnectionKind::Container => "Container",
         ContextConnectionKind::FileWorkspace => "File workspace",
         ContextConnectionKind::Unsupported => "Unsupported",

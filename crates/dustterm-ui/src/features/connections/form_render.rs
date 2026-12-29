@@ -1559,7 +1559,13 @@ fn render_editor_navigation(
         .bg(theme.sidebar)
         .children(sections.into_iter().map(|section| {
             let label = protocol_section_label(protocol, section);
-            let (_, detail) = editor_section_label(section);
+            let detail = if protocol == RemoteProtocol::Serial
+                && section == HostEditorSection::Terminal
+            {
+                crate::locale::text("Data bits, stop bits, parity and flow control")
+            } else {
+                editor_section_label(section).1
+            };
             let button = Button::new(format!("connections-editor-section-{section:?}"))
                 .debug_selector(move || format!("connections-editor-section-{section:?}"))
                 .w_full()
@@ -1596,7 +1602,7 @@ fn protocol_section_label(
     if section == HostEditorSection::Properties {
         crate::locale::text("General")
     } else if protocol == RemoteProtocol::Serial && section == HostEditorSection::Terminal {
-        crate::locale::text("Serial line")
+        crate::locale::text("Transmission")
     } else {
         editor_section_label(section).0
     }
@@ -1936,9 +1942,10 @@ fn render_host_save_readback_summary(
             Some(RemoteProtocol::Ssh) => "SSH",
             Some(RemoteProtocol::Sftp) => "SFTP",
             Some(RemoteProtocol::Telnet) => "Telnet",
-            Some(RemoteProtocol::Serial) => "Serial",
+            Some(RemoteProtocol::Serial) => "Serial port",
             None => "",
         };
+        let protocol = crate::locale::text(protocol);
         card = card
             .child(format!(
                 "{} · {protocol}",
@@ -2127,9 +2134,9 @@ pub(super) fn protocol_options() -> [(Option<RemoteProtocol>, &'static str); 5] 
     [
         (Some(RemoteProtocol::Ssh), "SSH"),
         (Some(RemoteProtocol::Sftp), "SFTP"),
-        (None, "Local"),
+        (None, "Local host"),
         (Some(RemoteProtocol::Telnet), "Telnet"),
-        (Some(RemoteProtocol::Serial), "Serial"),
+        (Some(RemoteProtocol::Serial), "Serial port"),
     ]
 }
 
@@ -2149,8 +2156,8 @@ fn protocol_picker(
             Some(RemoteProtocol::Ssh) => "SSH".into(),
             Some(RemoteProtocol::Sftp) => "SFTP".into(),
             Some(RemoteProtocol::Telnet) => "Telnet".into(),
-            Some(RemoteProtocol::Serial) => "Serial".into(),
-            None => "Local".into(),
+            Some(RemoteProtocol::Serial) => crate::locale::text("Serial port"),
+            None => crate::locale::text("Local host"),
         };
         return Button::new("connections-compact-protocol")
             .debug_selector(|| "connections-compact-protocol".to_owned())
@@ -2165,7 +2172,7 @@ fn protocol_picker(
                 let mut menu = crate::ui_popup::dropdown_menu(menu);
                 for (protocol, title) in &options {
                     let protocol = *protocol;
-                    let title = *title;
+                    let title = crate::locale::text(*title);
                     let owner = owner.clone();
                     menu = menu.item(
                         PopupMenuItem::new(title)
@@ -2202,7 +2209,7 @@ fn protocol_picker(
             };
             choice_button(
                 format!("connections-protocol-{protocol:?}"),
-                title,
+                crate::locale::text(title),
                 selected_item,
                 disabled || panel.editor_protocol_locked(),
                 theme,

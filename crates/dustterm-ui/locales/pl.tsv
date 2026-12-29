@@ -859,6 +859,7 @@ DNS lookup	Zapytanie DNS
 Dark	Ciemny
 Dark theme	Motyw ciemny
 Data bits	Bity danych
+Data bits, stop bits, parity and flow control	Bity danych, bity stopu, parzystość i kontrola przepływu
 Data folder	Folder danych
 Data folder needs confirmation	Folder danych wymaga potwierdzenia
 Data format {data_format} isn't supported by this version; original files are untouched.	Ta wersja nie obsługuje formatu danych {}; oryginalne pliki są nienaruszone.
@@ -2833,9 +2834,9 @@ Serial device	Urządzenie szeregowe
 Serial device path is invalid.	Nieprawidłowa ścieżka urządzenia szeregowego.
 Serial device path is required	Ścieżka urządzenia szeregowego jest wymagana
 Serial device path must be valid UTF-8	Ścieżka urządzenia szeregowego musi być poprawnym UTF-8
-Serial line	Linia szeregowa
 Serial line settings belong in serial options, not host tags	Ustawienia linii szeregowej wpisz w opcjach portu, nie w tagach hosta
 Serial parameters belong in the serial settings, not in the host tags	Parametry portu szeregowego wpisz w jego ustawieniach, nie w tagach hosta
+Serial port	Port szeregowy
 Serial ports	Porty szeregowe
 Serial settings are missing. Edit the host configuration.	Brakuje ustawień portu szeregowego. Zmień konfigurację hosta.
 Serial target	Cel szeregowy
@@ -4518,6 +4519,7 @@ Transfers	Przesyłanie
 Transfers do not follow symbolic links	Przesyłanie nie podąża za dowiązaniami symbolicznymi
 Transfers still need attention. The tab remains open; review the transfer queue first.	Przesyłania wymagają jeszcze uwagi. Karta pozostaje otwarta; najpierw przejrzyj kolejkę przesyłania.
 Transient tabs cannot be a batch-close anchor or group member.	Karty tymczasowe nie mogą być punktem odniesienia ani częścią grupowego zamykania.
+Transmission	Transmisja
 Transmit	Wysyłanie
 Transparent	Przezroczyste
 Tree mode	Widok drzewa

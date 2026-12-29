@@ -32,9 +32,9 @@ fn protocol_options_keep_their_order() {
         vec![
             (Some(RemoteProtocol::Ssh), "SSH"),
             (Some(RemoteProtocol::Sftp), "SFTP"),
-            (None, "Local"),
+            (None, "Local host"),
             (Some(RemoteProtocol::Telnet), "Telnet"),
-            (Some(RemoteProtocol::Serial), "Serial"),
+            (Some(RemoteProtocol::Serial), "Serial port"),
         ]
     );
 }
