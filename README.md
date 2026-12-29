@@ -86,6 +86,8 @@ The key vault holds the saved passwords and private keys, encrypted with XChaCha
 **Settings → Key vault** offers two ways to remove that file:
 
 - **Master password.** The key is computed from your password with Argon2id (256 MiB of memory, three passes), which makes guessing slow. Works on every system.
+
+  This follows [RFC 9106, section 4](https://www.rfc-editor.org/rfc/rfc9106.html#section-4): Argon2id version 1.3 with a random 256-bit salt and a 256-bit result. It uses three passes like the second recommended option of the RFC, but four times its memory (256 MiB instead of 64 MiB), and one lane instead of four. It is also well above the minimum of the [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) (19 MiB, two passes, one lane).
 - **Security key**, on Windows. A FIDO2 key such as a YubiKey then computes a secret after its PIN and a touch, and only that secret opens the vault.
 
 Nothing on the disk is then enough to open it. Dustterm keeps the opened key in memory only and drops it after an hour without use; you can choose from 15 minutes to 12 hours, or until the program closes. On Windows it can also lock together with the screen. That memory is kept out of the page file and out of crash reports; hibernation still writes it to the disk. A recovery code, shown once, opens the vault if you forget the password or lose the security key. Copies of the data folder made earlier still hold the old key, so delete them.
