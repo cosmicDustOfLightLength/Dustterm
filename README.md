@@ -134,25 +134,7 @@ Tests: `cargo test --workspace`.
 
 ### Windows installer and portable version
 
-GitHub builds both, see [release.yml](.github/workflows/release.yml):
-
-- **Actions > Release > Run workflow** makes a trial build; the files are attached to the run.
-- **Pushing a tag** such as `v0.1.0`, equal to the version in `Cargo.toml`, publishes a release with the `.msi`, the portable `.zip` and their SHA-256 sums.
-
-Before a release, describe it in [RELEASE_NOTES.md](RELEASE_NOTES.md) under a heading such as `## 0.1.2`; GitHub and the update page of the program show that part. Without it they show the list of commits.
-
-Raise the version in `Cargo.toml` for every release: running programs compare version numbers and do not notice a release published again under the same number.
-
-**Update key.** Dustterm installs an update by itself only when the release is signed. Make the key once, in Git Bash in the project folder:
-
-```bash
-# The secret key; keep a copy in a safe place.
-openssl genpkey -algorithm ed25519 -out ~/dustterm-update-key.pem
-# Its public part, built into the program.
-openssl pkey -in ~/dustterm-update-key.pem -pubout -out installer/update-key.pem
-```
-
-Commit `installer/update-key.pem`. Paste the whole text of `~/dustterm-update-key.pem` into GitHub under **Settings → Secrets and variables → Actions → New repository secret** with the name `UPDATE_KEY`. Never commit the secret key. If you lose it, make a new one; programs with the old key then have to be updated by hand once.
+GitHub builds both ([release.yml](.github/workflows/release.yml)), and [Releases](https://github.com/cosmicDustOfLightLength/Dustterm/releases) has the finished files.
 
 The installer needs administrator rights and keeps the data in `%USERPROFILE%\.dustterm`. The portable version needs no installation: it keeps its data in the folder `dustterm-data` next to `dustterm.exe`. Anyone who copies that folder also has the key to the saved passwords, so look after it.
 

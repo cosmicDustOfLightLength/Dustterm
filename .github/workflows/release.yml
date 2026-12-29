@@ -1,6 +1,21 @@
 # Windows installer and portable version.
 # Push a tag such as v0.1.0: builds and publishes a release.
 # Actions > Release > Run workflow: only builds; the files are attached to the run.
+#
+# Before a release:
+# - Raise the version in Cargo.toml. Running programs compare version numbers and do not notice a
+#   release published again under the same number.
+# - Describe it in RELEASE_NOTES.md under a heading such as "## 0.1.2". GitHub and the update page
+#   of the program show that part; without it they show the list of commits.
+#
+# Update key: Dustterm installs an update by itself only when the release is signed. Make the key
+# once, in Git Bash in the project folder:
+#   openssl genpkey -algorithm ed25519 -out ~/dustterm-update-key.pem
+#   openssl pkey -in ~/dustterm-update-key.pem -pubout -out installer/update-key.pem
+# The first file is secret: keep a copy in a safe place and never commit it. Paste its whole text
+# into Settings > Secrets and variables > Actions > New repository secret, named UPDATE_KEY. Commit
+# the second file. After losing the secret key make a new one; programs with the old key then have
+# to be updated by hand once.
 name: Release
 
 on:
@@ -68,7 +83,7 @@ jobs:
           UPDATE_KEY: ${{ secrets.UPDATE_KEY }}
         run: |
           if [ -z "$UPDATE_KEY" ]; then
-            echo "::warning::There is no UPDATE_KEY secret, so this release is not signed. See the README."
+            echo "::warning::There is no UPDATE_KEY secret, so this release is not signed. See the top of release.yml."
             exit 0
           fi
           umask 077

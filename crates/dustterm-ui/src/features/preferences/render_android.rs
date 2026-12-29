@@ -138,6 +138,11 @@ impl PreferencesPanel {
         };
         let locked = self.settings_controls_locked();
         let (note, fine) = adb_note(self.adb.as_ref(), !settings.adb_path.trim().is_empty());
+        let program = self
+            .adb
+            .as_ref()
+            .and_then(Option::as_ref)
+            .map(|adb| adb.path.clone());
         let path = div()
             .w_full()
             .min_w(px(0.))
@@ -178,6 +183,17 @@ impl PreferencesPanel {
                     .text_color(if fine { theme.muted } else { theme.warning })
                     .child(note),
             )
+            .when_some(program, |row, program| {
+                row.child(
+                    Button::new("preferences-open-adb-folder")
+                        .small()
+                        .outline()
+                        .flex_shrink_0()
+                        .label(crate::locale::text("Open folder"))
+                        .icon(IconName::FolderOpen)
+                        .on_click(move |_: &ClickEvent, _, cx| cx.reveal_path(&program)),
+                )
+            })
             .when(!fine, |row| {
                 row.child(
                     Button::new("preferences-download-adb")
