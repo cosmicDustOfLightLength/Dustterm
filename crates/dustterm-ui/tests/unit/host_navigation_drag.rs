@@ -1641,6 +1641,12 @@ fn connected_serial_ports_make_their_own_group(app: &mut TestAppContext) {
             navigation.set_serial_port_settings(&settings, cx);
             assert_eq!(labels(navigation), [label("COM3", 115_200), label("COM16", 9_600)]);
             assert_eq!(navigation.visible_group_ids(), [SERIAL_GROUP_ID, "a"]);
+
+            settings.group_pinned = false;
+            navigation.set_serial_port_settings(&settings, cx);
+            assert_eq!(navigation.visible_group_ids(), ["a", SERIAL_GROUP_ID]);
+            settings.group_pinned = true;
+            navigation.set_serial_port_settings(&settings, cx);
         });
     });
     draw(visual);

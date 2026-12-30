@@ -74,6 +74,8 @@ pub struct SerialPortSettings {
     pub group_name: String,
     /// A Lucide icon before the name; empty means none.
     pub group_icon: String,
+    /// Pinned: above the other groups. Otherwise below them.
+    pub group_pinned: bool,
     /// An open tab connects again when its device comes back.
     pub auto_reconnect: bool,
     pub default_speed: u32,
@@ -99,6 +101,7 @@ impl Default for SerialPortSettings {
             show_group: false,
             group_name: String::new(),
             group_icon: "cable".to_owned(),
+            group_pinned: true,
             auto_reconnect: true,
             default_speed: 115_200,
             lamp_blink: 20,
@@ -152,6 +155,8 @@ pub struct AndroidSettings {
     pub group_name: String,
     /// A Lucide icon before the name; empty means none.
     pub group_icon: String,
+    /// Pinned: above the other groups. Otherwise below them.
+    pub group_pinned: bool,
     /// The `adb` file or its folder; when empty, the program looks for it.
     pub adb_path: String,
 }
@@ -162,6 +167,7 @@ impl Default for AndroidSettings {
             show_devices: false,
             group_name: String::new(),
             group_icon: "smartphone".to_owned(),
+            group_pinned: true,
             adb_path: String::new(),
         }
     }

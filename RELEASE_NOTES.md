@@ -2,6 +2,14 @@
 
 The newest version is at the top. Dustterm also shows the notes of a new version in **Settings → About → Updates**.
 
+## 0.1.13
+
+If you still have 0.1.9 or older, download and start the `setup.exe` file by hand once; see 0.1.10 below.
+
+### Changed
+
+- The groups of connected serial ports and of Android phones can be unpinned, like any other group: right-click the group. An unpinned one stands below the other groups.
+
 ## 0.1.12
 
 If you still have 0.1.9 or older, download and start the `setup.exe` file by hand once; see 0.1.10 below.

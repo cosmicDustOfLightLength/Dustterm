@@ -233,6 +233,11 @@ pub enum HostNavigationEvent {
         port: String,
         speed: u32,
     },
+    /// The group of serial ports or of phones; it is kept in the settings.
+    DeviceGroupPinRequested {
+        serial_ports: bool,
+        pinned: bool,
+    },
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -810,7 +815,37 @@ impl HostNavigation {
 
     pub(crate) fn split_target_groups(&self) -> Vec<HostGroup> {
         let serial = (!self.serial_ports.hosts().is_empty()).then(|| self.serial_ports.as_group());
-        serial.into_iter().chain(self.android.as_group()).chain(self.groups.iter().cloned()).collect()
+        self.with_device_groups(
+            serial,
+            self.android.as_group(),
+            self.groups.clone(),
+        )
+    }
+
+    /// Pinned groups of devices stand above the saved groups, the others below them.
+    fn with_device_groups<T>(
+        &self,
+        serial_ports: Option<T>,
+        phones: Option<T>,
+        saved: Vec<T>,
+    ) -> Vec<T> {
+        let (serial_above, serial_below) = if self.serial_ports.pinned() {
+            (serial_ports, None)
+        } else {
+            (None, serial_ports)
+        };
+        let (phones_above, phones_below) = if self.android.pinned() {
+            (phones, None)
+        } else {
+            (None, phones)
+        };
+        serial_above
+            .into_iter()
+            .chain(phones_above)
+            .chain(saved)
+            .chain(serial_below)
+            .chain(phones_below)
+            .collect()
     }
 
     pub(crate) fn split_target_loading(&self) -> bool {
@@ -1758,14 +1793,11 @@ impl HostNavigation {
     }
 
     fn visible_group_ids(&self) -> Vec<String> {
-        let mut ids = self.visible_saved_group_ids();
-        if self.android_group_items().is_some() {
-            ids.insert(0, ANDROID_GROUP_ID.to_owned());
-        }
-        if self.serial_group_items().is_some() {
-            ids.insert(0, SERIAL_GROUP_ID.to_owned());
-        }
-        ids
+        self.with_device_groups(
+            self.serial_group_items().map(|_| SERIAL_GROUP_ID.to_owned()),
+            self.android_group_items().map(|_| ANDROID_GROUP_ID.to_owned()),
+            self.visible_saved_group_ids(),
+        )
     }
 
     /// Ports to show, or `None` when the whole group is hidden.
@@ -2660,36 +2692,7 @@ fn render_tree_groups(
     mut tree: gpui_kit::Stateful<gpui_kit::Div>,
 ) -> gpui_kit::Stateful<gpui_kit::Div> {
     let (filtered, filtered_profiles) = filtered_items;
-    if let Some(items) = navigation.serial_group_items() {
-        tree = render_host_group(
-            navigation,
-            HostGroupRenderItems {
-                group_id: SERIAL_GROUP_ID.to_owned(),
-                label: navigation.serial_ports.group_name(),
-                items,
-            },
-            theme,
-            metrics,
-            window,
-            cx,
-            tree,
-        );
-    }
-    if let Some(items) = navigation.android_group_items() {
-        tree = render_host_group(
-            navigation,
-            HostGroupRenderItems {
-                group_id: ANDROID_GROUP_ID.to_owned(),
-                label: navigation.android.group_name(),
-                items,
-            },
-            theme,
-            metrics,
-            window,
-            cx,
-            tree,
-        );
-    }
+    let mut saved = Vec::new();
     for group in navigation.groups.clone() {
         let hosts = filtered
             .iter()
@@ -2715,19 +2718,28 @@ fn render_tree_groups(
         ) {
             continue;
         }
-        tree = render_host_group(
-            navigation,
-            HostGroupRenderItems {
-                group_id: group.id.clone(),
-                label: crate::locale::text(group.name.clone()),
-                items,
-            },
-            theme,
-            metrics,
-            window,
-            cx,
-            tree,
-        );
+        saved.push(HostGroupRenderItems {
+            group_id: group.id.clone(),
+            label: crate::locale::text(group.name.clone()),
+            items,
+        });
+    }
+    let serial_ports = navigation
+        .serial_group_items()
+        .map(|items| HostGroupRenderItems {
+            group_id: SERIAL_GROUP_ID.to_owned(),
+            label: navigation.serial_ports.group_name(),
+            items,
+        });
+    let phones = navigation
+        .android_group_items()
+        .map(|items| HostGroupRenderItems {
+            group_id: ANDROID_GROUP_ID.to_owned(),
+            label: navigation.android.group_name(),
+            items,
+        });
+    for group in navigation.with_device_groups(serial_ports, phones, saved) {
+        tree = render_host_group(navigation, group, theme, metrics, window, cx, tree);
     }
 
     let ungrouped = filtered
@@ -2886,7 +2898,11 @@ fn render_host_group(
     let count = items.len();
     let collapsed = navigation.active_collapsed_groups().contains(&group_id);
     let saved_group = navigation.groups.iter().find(|group| group.id == group_id);
-    let pinned = saved_group.is_some_and(|group| is_group_pinned(group.sort_order));
+    let pinned = match group_id.as_str() {
+        SERIAL_GROUP_ID => navigation.serial_ports.pinned(),
+        ANDROID_GROUP_ID => navigation.android.pinned(),
+        _ => saved_group.is_some_and(|group| is_group_pinned(group.sort_order)),
+    };
     let icon = match group_id.as_str() {
         SERIAL_GROUP_ID => navigation.serial_ports.group_icon(),
         ANDROID_GROUP_ID => navigation.android.group_icon(),
@@ -2989,7 +3005,7 @@ fn render_host_group(
             navigation.toggle_group(group_for_toggle.clone(), cx)
         }));
     let header = if navigation.recovery.mode != ConfigurationMode::ReadOnlyRecovery
-        && saved_group.is_some()
+        && (saved_group.is_some() || is_device_group(&group_id))
     {
         let entity = cx.entity().clone();
         let menu_group_id = group_id.clone();
@@ -3431,6 +3447,15 @@ fn append_host_move_menu(
     )
 }
 
+fn group_pin_item(pinned: bool) -> PopupMenuItem {
+    if pinned {
+        PopupMenuItem::new(crate::locale::text("Unpin group"))
+            .icon(gpui_kit::assets::IconName::PinOff)
+    } else {
+        PopupMenuItem::new(crate::locale::text("Pin group")).icon(gpui_kit::assets::IconName::Pin)
+    }
+}
+
 fn group_context_menu(
     menu: PopupMenu,
     entity: gpui_kit::Entity<HostNavigation>,
@@ -3438,6 +3463,17 @@ fn group_context_menu(
     pinned: bool,
     pin_pending: bool,
 ) -> PopupMenu {
+    if is_device_group(&group_id) {
+        // Its hosts come by themselves; the name and the icon are in the settings.
+        return menu.item(group_pin_item(pinned).on_click(move |_, _, app| {
+            entity.update(app, |_, cx| {
+                cx.emit(HostNavigationEvent::DeviceGroupPinRequested {
+                    serial_ports: group_id == SERIAL_GROUP_ID,
+                    pinned: !pinned,
+                });
+            });
+        }));
+    }
     let create_entity = entity.clone();
     let create_id = group_id.clone();
     let menu = menu.item(
@@ -3473,16 +3509,7 @@ fn group_context_menu(
     );
     let pin_entity = entity.clone();
     let pin_id = group_id.clone();
-    let pin_item = PopupMenuItem::new(if pinned {
-        crate::locale::text("Unpin group")
-    } else {
-        crate::locale::text("Pin group")
-    })
-    .icon(if pinned {
-        gpui_kit::assets::IconName::PinOff
-    } else {
-        gpui_kit::assets::IconName::Pin
-    })
+    let pin_item = group_pin_item(pinned)
     .disabled(pin_pending)
     .on_click(move |_, _, app| {
         pin_entity.update(app, |navigation, cx| {

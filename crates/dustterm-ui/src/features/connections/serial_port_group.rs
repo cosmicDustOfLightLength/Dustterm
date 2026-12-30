@@ -52,6 +52,10 @@ impl SerialPortGroup {
         Some(self.settings.group_icon.clone()).filter(|icon| !icon.is_empty())
     }
 
+    pub(super) fn pinned(&self) -> bool {
+        self.settings.group_pinned
+    }
+
     pub(super) fn visible(&self) -> bool {
         self.settings.show_group
     }

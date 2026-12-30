@@ -1544,6 +1544,15 @@ pub(super) fn handle_host_navigation_event(
             root.choose_serial_port_speed(port, *speed, cx);
             return;
         }
+        HostNavigationEvent::DeviceGroupPinRequested {
+            serial_ports,
+            pinned,
+        } => {
+            root.preferences_panel.update(cx, |panel, cx| {
+                panel.set_device_group_pinned(*serial_ports, *pinned, cx);
+            });
+            return;
+        }
         HostNavigationEvent::ConnectRequested { host_id, new_tab } => {
             // A connected port can be opened only once, so its terminal is always shown.
             let reuse = serial_port_name(host_id).is_some() || (!new_tab && reuses_host_tab(root));
@@ -1630,6 +1639,7 @@ pub(super) fn handle_host_navigation_event(
     panel.update(cx, |panel, cx| match event {
         HostNavigationEvent::OpenSftpWorkbenchRequested
         | HostNavigationEvent::SerialPortSpeedChosen { .. }
+        | HostNavigationEvent::DeviceGroupPinRequested { .. }
         | HostNavigationEvent::HostSelected { .. }
         | HostNavigationEvent::LocalProfileSelected { .. }
         | HostNavigationEvent::LocalProfileConnectRequested { .. }

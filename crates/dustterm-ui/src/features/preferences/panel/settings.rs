@@ -293,6 +293,24 @@ impl PreferencesPanel {
         );
     }
 
+    pub(crate) fn set_device_group_pinned(
+        &mut self,
+        serial_ports: bool,
+        pinned: bool,
+        cx: &mut Context<Self>,
+    ) {
+        self.edit_settings(
+            |settings| {
+                if serial_ports {
+                    settings.serial_ports.group_pinned = pinned;
+                } else {
+                    settings.android.group_pinned = pinned;
+                }
+            },
+            cx,
+        );
+    }
+
     pub(crate) fn set_confirm_close_tab(&mut self, enabled: bool, cx: &mut Context<Self>) -> bool {
         if self.settings_controls_locked() {
             return false;

@@ -50,6 +50,10 @@ impl AndroidGroup {
         Some(self.settings.group_icon.clone()).filter(|icon| !icon.is_empty())
     }
 
+    pub(super) fn pinned(&self) -> bool {
+        self.settings.group_pinned
+    }
+
     pub(super) fn visible(&self) -> bool {
         self.settings.show_devices
     }
@@ -124,6 +128,16 @@ impl HostNavigation {
         cx: &mut Context<Self>,
     ) {
         if self.android.settings == *settings {
+            return;
+        }
+        let pin_only = AndroidSettings {
+            group_pinned: self.android.settings.group_pinned,
+            ..settings.clone()
+        } == self.android.settings;
+        if pin_only {
+            // The phones on the list are still right.
+            self.android.settings.group_pinned = settings.group_pinned;
+            cx.notify();
             return;
         }
         self.android = AndroidGroup {
