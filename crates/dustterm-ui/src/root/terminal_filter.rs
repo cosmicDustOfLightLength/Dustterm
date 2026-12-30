@@ -110,6 +110,39 @@ impl RootView {
         cx.notify();
     }
 
+    /// Opens the filter of a pane with the text selected in its terminal.
+    pub(super) fn filter_selected_text(
+        &mut self,
+        binding: UiSessionBinding,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) {
+        let SessionOwner::Ui { pane_id, .. } = binding.owner.clone() else {
+            return;
+        };
+        let sessions = self.services.sessions.clone();
+        let executor = self.services.executor.clone();
+        cx.spawn_in(window, async move |this, cx| {
+            let text = executor
+                .run(move |_| async move { sessions.selected_text_ui(binding).await })
+                .await;
+            let Ok(Some(text)) = text else {
+                return;
+            };
+            let _ = this.update_in(cx, |root, window, cx| {
+                if !root.terminal_filters.contains_key(&pane_id) {
+                    root.toggle_terminal_filter(pane_id.clone(), window, cx);
+                }
+                if let Some(filter) = root.terminal_filters.get(&pane_id) {
+                    filter.view.clone().update(cx, |filter, cx| {
+                        filter.look_for_selected(&text, window, cx);
+                    });
+                }
+            });
+        })
+        .detach();
+    }
+
     /// The filtered lines cover the terminal, so copying takes the text selected in them.
     pub(super) fn handle_filter_copy_key(
         &mut self,

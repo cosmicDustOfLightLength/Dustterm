@@ -27,6 +27,8 @@ use self::selection::{Selection, TextPoint, Unit};
 use crate::root::terminal_wheel::TerminalWheelAccumulator;
 use crate::{terminal_metrics::TerminalMetrics, theme::ThemeTokens};
 
+pub(crate) const FILTER_SELECTED: &str = "Filter the selected text";
+
 pub(crate) enum TerminalFilterEvent {
     Close,
     /// A click on the lines: typing goes to the terminal again.
@@ -64,17 +66,7 @@ impl TerminalFilter {
         let subscription = cx.subscribe(&input, |filter, input, event: &InputEvent, cx| {
             if matches!(event, InputEvent::Change) {
                 let query = input.read(cx).value().to_string();
-                if filter.query != query {
-                    filter.query = query;
-                    filter.selection = None;
-                    filter.drag = None;
-                    filter.waiting_at_end = false;
-                    filter.scroll.scroll_to_bottom();
-                    if filter.query.is_empty() {
-                        filter.lines = None;
-                    }
-                    cx.notify();
-                }
+                filter.look_for(query, cx);
             }
         });
         Self {
@@ -89,6 +81,34 @@ impl TerminalFilter {
             wheel: TerminalWheelAccumulator::default(),
             waiting_at_end: false,
             _input_subscription: subscription,
+        }
+    }
+
+    fn look_for(&mut self, query: String, cx: &mut Context<Self>) {
+        if self.query != query {
+            self.query = query;
+            self.selection = None;
+            self.drag = None;
+            self.waiting_at_end = false;
+            self.scroll.scroll_to_bottom();
+            if self.query.is_empty() {
+                self.lines = None;
+            }
+            cx.notify();
+        }
+    }
+
+    /// Looks for the selected text; of several lines the first one that is not empty.
+    pub(crate) fn look_for_selected(
+        &mut self,
+        selected: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(phrase) = selected.lines().map(str::trim).find(|line| !line.is_empty()) {
+            self.input
+                .update(cx, |input, cx| input.set_value(phrase.to_owned(), window, cx));
+            self.look_for(phrase.to_owned(), cx);
         }
     }
 
@@ -461,27 +481,36 @@ impl TerminalFilter {
                 .context_menu(move |menu, _, _| {
                     let item = |icon: IconName,
                                 label: &'static str,
-                                action: fn(&mut Self, &mut Context<Self>)| {
+                                action: fn(&mut Self, &mut Window, &mut Context<Self>)| {
                         let entity = menu_entity.clone();
                         PopupMenuItem::new(crate::locale::text(label))
                             .icon(icon)
-                            .on_click(move |_, _, cx| entity.update(cx, action))
+                            .on_click(move |_, window, cx| {
+                                entity.update(cx, |filter, cx| action(filter, window, cx))
+                            })
                     };
                     let menu = if selected {
-                        menu.item(item(IconName::Copy, "Copy", |filter, cx| {
+                        menu.item(item(IconName::Copy, "Copy", |filter, _, cx| {
                             if let Some(text) = filter.selected_text() {
                                 cx.write_to_clipboard(ClipboardItem::new_string(text));
                             }
                         }))
-                        .item(item(IconName::SquareX, "Clear selection", |filter, cx| {
+                        .item(item(IconName::ListFilter, FILTER_SELECTED, |filter, window, cx| {
+                            if let Some(text) = filter.selected_text() {
+                                filter.look_for_selected(&text, window, cx);
+                            }
+                        }))
+                        .item(item(IconName::SquareX, "Clear selection", |filter, _, cx| {
                             filter.clear_selection(cx);
                         }))
                         .separator()
                     } else {
                         menu
                     };
-                    menu.item(item(IconName::SquareDashed, "Select all", Self::select_all))
-                        .item(item(IconName::ClipboardList, "Copy the shown lines", |filter, cx| {
+                    menu.item(item(IconName::SquareDashed, "Select all", |filter, _, cx| {
+                        filter.select_all(cx)
+                    }))
+                        .item(item(IconName::ClipboardList, "Copy the shown lines", |filter, _, cx| {
                             filter.copy(cx)
                         }))
                 }),

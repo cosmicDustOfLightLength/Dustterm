@@ -19,6 +19,7 @@ use dustterm_terminal::input::{
 };
 
 use crate::{
+    features::terminal_filter::FILTER_SELECTED,
     features::terminal_tools::{TerminalToolsEvent, TerminalToolsView},
     features::workspace_panes::WorkspacePaneEvent,
     root::{
@@ -36,6 +37,7 @@ pub(crate) enum TerminalContextMenuAction {
     Paste,
     Search,
     Filter,
+    FilterSelection,
     ClearScrollback,
     ClearScreen,
     Split {
@@ -72,16 +74,30 @@ pub(crate) fn build_terminal_context_menu(
     has_selection: bool,
     cx: &mut Context<PopupMenu>,
 ) -> PopupMenu {
+    let serial_port = match &binding.owner {
+        SessionOwner::Ui { pane_id, .. } => root.read(cx).pane_is_serial_port(pane_id),
+        SessionOwner::Service { .. } => false,
+    };
     if has_selection {
-        menu = menu
-            .item(context_menu_item(
-                crate::locale::text("Copy"),
+        menu = menu.item(context_menu_item(
+            crate::locale::text("Copy"),
+            root.clone(),
+            input_handler.clone(),
+            tools.clone(),
+            binding.clone(),
+            TerminalContextMenuAction::CopySelection,
+        ));
+        if serial_port {
+            menu = menu.item(context_menu_item(
+                crate::locale::text(FILTER_SELECTED),
                 root.clone(),
                 input_handler.clone(),
                 tools.clone(),
                 binding.clone(),
-                TerminalContextMenuAction::CopySelection,
-            ))
+                TerminalContextMenuAction::FilterSelection,
+            ));
+        }
+        menu = menu
             .item(context_menu_item(
                 crate::locale::text("Clear selection"),
                 root.clone(),
@@ -121,7 +137,7 @@ pub(crate) fn build_terminal_context_menu(
         TerminalContextMenuAction::Search,
     ));
     if let SessionOwner::Ui { pane_id, .. } = &binding.owner
-        && root.read(cx).pane_is_serial_port(pane_id)
+        && serial_port
     {
         let label = if root.read(cx).terminal_filters.contains_key(pane_id) {
             "Close the filter"
@@ -158,10 +174,9 @@ pub(crate) fn build_terminal_context_menu(
     let SessionOwner::Ui { tab_id, pane_id } = &binding.owner else {
         return menu;
     };
-    let (serial_port, connected, split) = {
+    let (connected, split) = {
         let root = root.read(cx);
         (
-            root.pane_is_serial_port(pane_id),
             root.pane_connected(pane_id),
             root.tab_pane_ids(tab_id).len() > 1,
         )
@@ -234,7 +249,7 @@ fn icon(action: TerminalContextMenuAction) -> IconName {
         Action::SelectAll => IconName::SquareDashed,
         Action::Paste => IconName::ClipboardPaste,
         Action::Search => IconName::Search,
-        Action::Filter => IconName::ListFilter,
+        Action::Filter | Action::FilterSelection => IconName::ListFilter,
         Action::ClearScrollback => IconName::Eraser,
         Action::ClearScreen => IconName::Keyboard,
         Action::Split {
@@ -406,6 +421,7 @@ impl RootView {
                 | TerminalContextMenuAction::SelectAll
                 | TerminalContextMenuAction::Search
                 | TerminalContextMenuAction::Filter
+                | TerminalContextMenuAction::FilterSelection
                 | TerminalContextMenuAction::ClearScrollback
                 | TerminalContextMenuAction::Split { .. }
                 | TerminalContextMenuAction::Disconnect
@@ -472,6 +488,10 @@ impl RootView {
                 } else {
                     TerminalContextMenuOutcome::TargetChanged
                 }
+            }
+            TerminalContextMenuAction::FilterSelection => {
+                self.filter_selected_text(binding, window, cx);
+                TerminalContextMenuOutcome::Completed
             }
             TerminalContextMenuAction::Filter => {
                 if let SessionOwner::Ui { pane_id, .. } = binding.owner {
@@ -545,6 +565,7 @@ impl RootView {
                     TerminalContextMenuAction::Paste
                     | TerminalContextMenuAction::Search
                     | TerminalContextMenuAction::Filter
+                    | TerminalContextMenuAction::FilterSelection
                     | TerminalContextMenuAction::ClearScrollback
                     | TerminalContextMenuAction::ClearScreen
                     | TerminalContextMenuAction::SelectAll
