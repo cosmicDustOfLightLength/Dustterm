@@ -3284,21 +3284,24 @@ fn local_profile_row(
                 let edit_entity = entity.clone();
                 let edit_id = id.clone();
                 menu = menu.separator().item(
-                    PopupMenuItem::new(crate::locale::text("Edit…")).on_click(move |_, _, app| {
-                        edit_entity.update(app, |navigation, cx| {
-                            navigation.request_local_profile_action(
-                                edit_id.clone(),
-                                LocalProfileAction::Edit,
-                                cx,
-                            )
-                        });
-                    }),
+                    PopupMenuItem::new(crate::locale::text("Edit…"))
+                        .icon(gpui_kit::assets::IconName::Pencil)
+                        .on_click(move |_, _, app| {
+                            edit_entity.update(app, |navigation, cx| {
+                                navigation.request_local_profile_action(
+                                    edit_id.clone(),
+                                    LocalProfileAction::Edit,
+                                    cx,
+                                )
+                            });
+                        }),
                 );
                 let copy_entity = entity.clone();
                 let copy_id = id.clone();
                 menu = menu.item(
-                    PopupMenuItem::new(crate::locale::text("Duplicate local host…")).on_click(
-                        move |_, _, app| {
+                    PopupMenuItem::new(crate::locale::text("Duplicate local host…"))
+                        .icon(gpui_kit::assets::IconName::Copy)
+                        .on_click(move |_, _, app| {
                             copy_entity.update(app, |navigation, cx| {
                                 navigation.request_local_profile_action(
                                     copy_id.clone(),
@@ -3306,8 +3309,7 @@ fn local_profile_row(
                                     cx,
                                 )
                             });
-                        },
-                    ),
+                        }),
                 );
                 if let Some(host_id) = move_host_id.clone() {
                     menu = append_host_move_menu(
@@ -3323,6 +3325,7 @@ fn local_profile_row(
                 let delete_id = id.clone();
                 menu = menu.item(
                     PopupMenuItem::new(crate::locale::text("Delete local host…"))
+                        .icon(gpui_kit::assets::IconName::Trash)
                         .danger()
                         .on_click(move |_, _, app| {
                             delete_entity.update(app, |navigation, cx| {
@@ -3376,7 +3379,8 @@ fn append_host_move_menu(
     }
     let groups = navigation.groups.clone();
     let blocked = navigation.pending_host_move.is_some();
-    menu.separator().submenu(
+    menu.separator().submenu_with_icon(
+        Some(gpui_kit::assets::IconName::FolderInput.into()),
         crate::locale::text("Move to group"),
         window,
         cx,
@@ -3387,6 +3391,7 @@ fn append_host_move_menu(
                 let revision = revision.clone();
                 submenu = submenu.item(
                     PopupMenuItem::new(crate::locale::text("Ungrouped"))
+                        .icon(gpui_kit::assets::IconName::FolderOutput)
                         .disabled(blocked)
                         .on_click(move |_, _, app| {
                             entity.update(app, |navigation, cx| {
@@ -3403,8 +3408,11 @@ fn append_host_move_menu(
                 let id = host_id.clone();
                 let destination = group.id.clone();
                 let revision = revision.clone();
+                let icon = super::host_icon_select::chosen_icon(group.icon.as_deref())
+                    .unwrap_or(gpui_kit::assets::IconName::Folder);
                 submenu = submenu.item(
                     PopupMenuItem::new(group.name.clone())
+                        .icon(icon)
                         .disabled(blocked)
                         .on_click(move |_, _, app| {
                             entity.update(app, |navigation, cx| {
