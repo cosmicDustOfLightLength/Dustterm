@@ -75,6 +75,7 @@ fn mixed_snapshot() -> (WorkspaceSessionSnapshot, TabId, TabId, PaneId, PaneId) 
         layout: TerminalLayoutNode::pane(external_tab_pane_id.clone()),
     };
     let snapshot = WorkspaceSessionSnapshot {
+        text_zoom: Default::default(),
         pinned_containers: Vec::new(),
         active_tab_id: Some(external_tab_id.clone()),
         focused_pane_id: Some(external_tab_pane_id.clone()),
@@ -202,6 +203,7 @@ fn removing_last_transient_tab_clears_all_active_ids() {
     let tab_id = TabId::new();
     let pane_id = PaneId::new();
     let mut snapshot = WorkspaceSessionSnapshot {
+        text_zoom: Default::default(),
         pinned_containers: Vec::new(),
         active_tab_id: Some(tab_id.clone()),
         focused_pane_id: Some(pane_id.clone()),
@@ -237,6 +239,7 @@ fn removing_last_transient_tab_clears_all_active_ids() {
 fn sftp_tab_with_uuid_external_launch_id_is_transient() {
     let id = TabId::new();
     let snapshot = WorkspaceSessionSnapshot {
+        text_zoom: Default::default(),
         pinned_containers: Vec::new(),
         active_tab_id: Some(id.clone()),
         focused_pane_id: None,
@@ -280,6 +283,7 @@ fn file_workspace_persistence_honors_explicit_target_and_runtime_marker() {
         let owner_id = TabId::new();
         let item_id = TabId::new();
         let snapshot = WorkspaceSessionSnapshot {
+            text_zoom: Default::default(),
             pinned_containers: Vec::new(),
             active_tab_id: Some(owner_id.clone()),
             focused_pane_id: None,
@@ -324,6 +328,7 @@ fn unsupported_tab_with_external_host_reference_is_removed() {
     let external_host = HostId::parse("external:unknown-target").expect("valid host ID");
     let tab_id = TabId::new();
     let snapshot = WorkspaceSessionSnapshot {
+        text_zoom: Default::default(),
         pinned_containers: Vec::new(),
         active_tab_id: Some(tab_id.clone()),
         focused_pane_id: None,
@@ -358,6 +363,7 @@ fn unsupported_tab_with_unrelated_external_looking_text_is_retained() {
     let id = TabId::new();
     let note = "external:ordinary-description";
     let snapshot = WorkspaceSessionSnapshot {
+        text_zoom: Default::default(),
         pinned_containers: Vec::new(),
         active_tab_id: Some(id.clone()),
         focused_pane_id: None,

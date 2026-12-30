@@ -685,7 +685,10 @@ pub struct RootView {
     command_block_runtime: command_blocks::CommandBlockRuntime,
     center_panel: CenterPanel,
     theme_mode: ThemeMode,
+    /// The text size of the settings; a tab can have its own, see `tab_metrics`.
     terminal_metrics: TerminalMetrics,
+    zoomed_metrics: std::cell::RefCell<std::collections::HashMap<i8, TerminalMetrics>>,
+    text_zoom_save: Option<gpui_kit::Task<()>>,
     terminal_scrollback: usize,
     files_pane: Option<Entity<crate::features::files::FilesPane>>,
     sftp_panel: Option<Entity<crate::features::files::FilesPane>>,
@@ -2171,6 +2174,7 @@ impl RootView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        let terminal_metrics = self.tab_metrics(&tab_id);
         if let Some(probe_context) = probe_context {
             return self.workspace_split_candidate_probe_element(probe_context, cx);
         }
@@ -2240,7 +2244,7 @@ impl RootView {
                     &snapshot.session_id,
                     Some(snapshot.cursor),
                     snapshot.scrollback_offset,
-                    self.terminal_metrics.clone(),
+                    terminal_metrics.clone(),
                 )
             });
             let input = input.read(cx);
@@ -2293,7 +2297,7 @@ impl RootView {
                 )),
                 ime_preview,
                 mac_option_is_meta,
-                metrics: self.terminal_metrics.clone(),
+                metrics: terminal_metrics.clone(),
                 overlays,
                 cursor_blink_phase_visible: blink_visible,
                 visual_bell_active: self.visual_bells.contains_key(&session_id),
@@ -2379,7 +2383,7 @@ impl RootView {
             canvas_host = canvas_host.child(terminal_search_overlay_element(
                 search,
                 placement,
-                &self.terminal_metrics,
+                &terminal_metrics,
             ));
         }
         let mut container = div()
@@ -2417,7 +2421,7 @@ impl RootView {
             canvas_host = canvas_host.child(suggestion_overlay::anchored_menu(
                 menu.clone(),
                 snapshot.cursor,
-                self.terminal_metrics.clone(),
+                terminal_metrics.clone(),
             ));
         } else if show_suggestion_overlays
             && !suggestion_overlay::has_native_prediction(&snapshot)
@@ -2433,7 +2437,7 @@ impl RootView {
                 format!("suggestion-ghost-{}", pane_id.as_str()).into(),
                 ghost.text.into(),
                 snapshot.cursor,
-                self.terminal_metrics.clone(),
+                terminal_metrics.clone(),
                 color.into(),
             ));
         }
@@ -2454,7 +2458,7 @@ impl RootView {
                 let lines = filter.view.read(cx).render_lines(
                     &filter.view,
                     snapshot.palette,
-                    &self.terminal_metrics,
+                    &terminal_metrics,
                     terminal_background_color(snapshot.palette),
                     window,
                 );
@@ -3881,6 +3885,8 @@ impl RootView {
             _floating_drag_focus_lost_subscription: floating_drag_focus_lost_subscription,
             center_panel: CenterPanel::Terminal,
             theme_mode: initial_theme_mode,
+            zoomed_metrics: Default::default(),
+            text_zoom_save: None,
             terminal_metrics: TerminalMetrics::from_settings(
                 &TerminalSettings::default(),
                 &window.text_system().all_font_names(),

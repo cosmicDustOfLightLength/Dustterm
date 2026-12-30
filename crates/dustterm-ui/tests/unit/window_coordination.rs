@@ -90,6 +90,7 @@ fn split_workspace() -> (WorkspaceSessionSnapshot, TabId, Vec<PaneId>) {
         )
         .expect("split fixture");
     let snapshot = WorkspaceSessionSnapshot {
+        text_zoom: Default::default(),
         pinned_containers: Vec::new(),
         active_tab_id: Some(tab_id.clone()),
         focused_pane_id: Some(panes[1].clone()),

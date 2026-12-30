@@ -913,6 +913,7 @@ fn last_directory_rejection_preserves_upload_preparation(app: &mut TestAppContex
     visual.update(|window, app| {
         root.update(app, |root, cx| {
             let snapshot = WorkspaceSessionSnapshot {
+                text_zoom: Default::default(),
                 pinned_containers: Vec::new(),
                 active_tab_id: Some(owner.clone()),
                 focused_pane_id: None,
@@ -1396,6 +1397,7 @@ fn late_results_after_owner_removal_cannot_recreate_navigation(app: &mut TestApp
                 .read(cx)
                 .workspace_projection();
             let snapshot = WorkspaceSessionSnapshot {
+                text_zoom: Default::default(),
                 pinned_containers: Vec::new(),
                 active_tab_id: None,
                 focused_pane_id: None,

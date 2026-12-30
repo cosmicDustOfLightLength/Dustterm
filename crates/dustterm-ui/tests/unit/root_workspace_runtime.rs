@@ -56,6 +56,7 @@ fn pane(id: PaneId) -> WorkspaceSessionPane {
 
 fn snapshot(pane: WorkspaceSessionPane, tab_id: TabId) -> WorkspaceSessionSnapshot {
     WorkspaceSessionSnapshot {
+        text_zoom: Default::default(),
         pinned_containers: Vec::new(),
         active_tab_id: Some(tab_id.clone()),
         focused_pane_id: Some(pane.id.clone()),

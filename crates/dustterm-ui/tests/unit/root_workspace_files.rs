@@ -299,6 +299,7 @@ fn localized_local_tab_title_keeps_shell_pane_title() {
 
 fn snapshot_with_tabs(tabs: Vec<WorkspaceSessionTab>) -> WorkspaceSessionSnapshot {
     WorkspaceSessionSnapshot {
+        text_zoom: Default::default(),
         pinned_containers: Vec::new(),
         active_tab_id: tabs.first().map(|tab| tab.id().clone()),
         focused_pane_id: None,

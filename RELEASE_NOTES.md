@@ -19,6 +19,7 @@ The newest version is at the top. Dustterm also shows the notes of a new version
 - **Settings → Appearance → Interface size** is a slider with marked sizes; the values between them can be chosen too.
 - **Settings → Serial ports** shows how the RX and TX lamps blink with the chosen time.
 - The menus of the terminal, of the filtered lines and of the tab, the list of groups in **Move to group**, and the buttons of the question about pasting several lines, have icons.
+- Ctrl with the mouse wheel changes the size of the text only in the tab in front. The size of every tab is remembered when **Open the last tabs at start** is on.
 
 ### Removed
 

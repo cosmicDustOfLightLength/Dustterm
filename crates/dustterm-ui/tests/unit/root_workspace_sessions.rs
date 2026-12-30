@@ -935,6 +935,7 @@ fn mixed_ssh_split_ready_sync_matches_pane_identity_and_preserves_tab_metadata()
         layout: layout.clone(),
     };
     let snapshot = WorkspaceSessionSnapshot {
+        text_zoom: Default::default(),
         pinned_containers: Vec::new(),
         active_tab_id: Some(tab_id.clone()),
         focused_pane_id: Some(pane_b_id.clone()),
@@ -1019,6 +1020,7 @@ fn workspace_snapshot_from_pane(pane: WorkspaceSessionPane) -> (TabId, Workspace
     let tab_id = TabId::new();
     let layout = TerminalLayoutNode::pane(pane.id.clone());
     let snapshot = WorkspaceSessionSnapshot {
+        text_zoom: Default::default(),
         pinned_containers: Vec::new(),
         active_tab_id: Some(tab_id.clone()),
         focused_pane_id: Some(pane.id.clone()),
@@ -1395,6 +1397,7 @@ fn transient_terminal_ack_stays_visible_but_is_filtered_from_saved_snapshot() {
     };
     let layout = TerminalLayoutNode::pane(pane_id.clone());
     let snapshot = WorkspaceSessionSnapshot {
+        text_zoom: Default::default(),
         pinned_containers: Vec::new(),
         active_tab_id: Some(tab_id.clone()),
         focused_pane_id: Some(pane_id.clone()),
@@ -1482,6 +1485,7 @@ fn local_transient_container_snapshot() -> (TabId, PaneId, WorkspaceSessionSnaps
         output_history: None,
     };
     let snapshot = WorkspaceSessionSnapshot {
+        text_zoom: Default::default(),
         pinned_containers: Vec::new(),
         active_tab_id: Some(tab_id.clone()),
         focused_pane_id: Some(pane_id.clone()),

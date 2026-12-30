@@ -56,6 +56,7 @@ fn history_insertability_rejects_controls_and_unbounded_text() {
 fn workspace_search_returns_the_exact_open_tab_identity() {
     let tab_id = TabId::new();
     let snapshot = WorkspaceSessionSnapshot {
+        text_zoom: Default::default(),
         pinned_containers: Vec::new(),
         active_tab_id: Some(tab_id.clone()),
         focused_pane_id: None,
@@ -97,6 +98,7 @@ fn workspace_subtitles_hide_machine_ids_and_omit_blank_cwd() {
     let tab_id = TabId::new();
     let pane_id = PaneId::new();
     let snapshot = WorkspaceSessionSnapshot {
+        text_zoom: Default::default(),
         pinned_containers: Vec::new(),
         active_tab_id: Some(tab_id.clone()),
         focused_pane_id: Some(pane_id.clone()),
@@ -178,6 +180,7 @@ fn file_workspace_search_resolves_internal_paths_to_the_owner() {
     let directory_id = TabId::new();
     let document_id = TabId::new();
     let mut snapshot = WorkspaceSessionSnapshot {
+        text_zoom: Default::default(),
         pinned_containers: Vec::new(),
         active_tab_id: Some(owner_id.clone()),
         focused_pane_id: None,

@@ -44,6 +44,7 @@ fn transfer_tab() -> WorkspaceSessionTab {
 
 fn controller() -> WorkspaceController {
     let snapshot = WorkspaceSessionSnapshot {
+        text_zoom: Default::default(),
         pinned_containers: Vec::new(),
         active_tab_id: Some(tab_id("file-a")),
         focused_pane_id: None,

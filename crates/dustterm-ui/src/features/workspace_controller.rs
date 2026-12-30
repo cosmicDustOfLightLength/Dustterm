@@ -203,6 +203,7 @@ pub(crate) struct DetachedWorkspaceTab {
     focused_pane_id: Option<PaneId>,
     selected_machine_id: Option<String>,
     restore_status: BTreeMap<WorkspaceRestoreItemId, WorkspaceRestoreStatus>,
+    text_zoom: Option<i8>,
 }
 
 struct PendingResourceChange {
@@ -313,6 +314,7 @@ impl WorkspaceController {
             })
             .collect();
         let detached = DetachedWorkspaceTab {
+            text_zoom: self.snapshot.text_zoom.get(tab.id()).copied(),
             tab,
             panes,
             group,
@@ -390,6 +392,9 @@ impl WorkspaceController {
             candidate.terminal_tabs.len()
         };
         candidate.terminal_tabs.insert(index, detached.tab.clone());
+        if let Some(zoom) = detached.text_zoom {
+            candidate.text_zoom.insert(tab_id.clone(), zoom);
+        }
         candidate
             .terminal_panes
             .extend(detached.panes.iter().cloned());
@@ -611,6 +616,29 @@ impl WorkspaceController {
                     | WorkspacePersistenceState::OutcomeUnknown { .. }
                     | WorkspacePersistenceState::ReadbackConfirmedUncommitted { .. }
             )
+    }
+
+    /// How much larger the text of a tab is than in the settings.
+    pub(crate) fn text_zoom(&self, tab_id: &TabId) -> i8 {
+        self.snapshot.text_zoom.get(tab_id).copied().unwrap_or(0)
+    }
+
+    pub(crate) fn set_text_zoom(&mut self, tab_id: &TabId, zoom: i8) {
+        if self.text_zoom(tab_id) == zoom {
+            return;
+        }
+        // A split that is being opened replaces the snapshot when it is ready.
+        let candidate = self.pending_resource.as_mut().map(|change| &mut change.candidate);
+        for snapshot in candidate.into_iter().chain([&mut self.snapshot]) {
+            let tabs = &snapshot.terminal_tabs;
+            snapshot
+                .text_zoom
+                .retain(|id, _| id != tab_id && tabs.iter().any(|tab| tab.id() == id));
+            if zoom != 0 {
+                snapshot.text_zoom.insert(tab_id.clone(), zoom);
+            }
+        }
+        self.mark_changed();
     }
 
     pub fn synchronize_snapshot(

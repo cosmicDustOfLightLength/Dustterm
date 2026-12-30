@@ -298,6 +298,7 @@ fn fixture() -> PumpFixture {
     let pane_id = PaneId::new();
     let session_id = SessionId::new();
     let snapshot = WorkspaceSessionSnapshot {
+        text_zoom: Default::default(),
         pinned_containers: Vec::new(),
         active_tab_id: Some(tab_id.clone()),
         focused_pane_id: Some(pane_id.clone()),

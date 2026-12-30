@@ -503,3 +503,26 @@ fn removed_extension_host_target_is_unavailable_and_kept_as_is() {
     assert!(encoded_pane.get("remoteCommand").is_none());
 }
 
+#[test]
+fn the_text_size_of_a_tab_is_saved_with_it() {
+    let mut document = WorkspaceSessionDocument::try_from_value(workspace_fixture()).unwrap();
+    let mut snapshot = document.workspace_snapshot().unwrap();
+    assert!(snapshot.text_zoom.is_empty());
+    let id = snapshot.terminal_tabs[0].id().clone();
+    snapshot.text_zoom.insert(id.clone(), -3);
+    document.update_known_fields(&snapshot).unwrap();
+    assert_eq!(document.workspace_snapshot().unwrap(), snapshot);
+    let row = row_by_id(&document.as_value()["terminalTabs"], id.as_str());
+    assert_eq!(row["textZoom"], -3);
+
+    snapshot.text_zoom.clear();
+    document.update_known_fields(&snapshot).unwrap();
+    let row = row_by_id(&document.as_value()["terminalTabs"], id.as_str());
+    assert!(row.get("textZoom").is_none());
+
+    // A damaged number does not cost the tabs.
+    let mut value = document.into_value();
+    value["terminalTabs"][0]["textZoom"] = json!("large");
+    let document = WorkspaceSessionDocument::try_from_value(value).unwrap();
+    assert!(document.workspace_snapshot().unwrap().text_zoom.is_empty());
+}

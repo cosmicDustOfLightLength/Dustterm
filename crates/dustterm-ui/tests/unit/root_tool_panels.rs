@@ -1212,6 +1212,7 @@ fn standard_paste_gestures_dispatch_once_to_the_focused_terminal(app: &mut TestA
             let mut controller = WorkspaceController::from_missing().unwrap();
             controller
                 .synchronize_snapshot(WorkspaceSessionSnapshot {
+                    text_zoom: Default::default(),
                     active_tab_id: Some(tab.clone()),
                     focused_pane_id: Some(pane.clone()),
                     selected_machine_id: Some("local".to_owned()),
@@ -1620,6 +1621,7 @@ fn terminal_search_opens_via_ctrl_f_and_toggle_event_and_works_after_history_ret
             let mut controller = WorkspaceController::from_missing().unwrap();
             controller
                 .synchronize_snapshot(WorkspaceSessionSnapshot {
+                    text_zoom: Default::default(),
                     active_tab_id: Some(tab.clone()),
                     focused_pane_id: Some(pane.clone()),
                     selected_machine_id: Some("local".to_owned()),
@@ -1861,6 +1863,7 @@ fn closing_unfocused_split_pane_search_does_not_steal_active_pane_focus(app: &mu
             let mut controller = WorkspaceController::from_missing().unwrap();
             controller
                 .synchronize_snapshot(WorkspaceSessionSnapshot {
+                    text_zoom: Default::default(),
                     active_tab_id: Some(tab.clone()),
                     focused_pane_id: Some(pane_a.clone()),
                     selected_machine_id: Some("local".to_owned()),

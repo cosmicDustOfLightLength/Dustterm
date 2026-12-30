@@ -72,7 +72,8 @@ impl RootView {
         if !preview_is_current || !owner_is_unstarted || !pane_is_pending || pane_has_orphan {
             return div().size_0().into_any_element();
         }
-        workspace_split_candidate_size_probe(cx.weak_entity(), probe, self.terminal_metrics.clone())
+        let metrics = self.tab_metrics(&probe.preview.tab_id);
+        workspace_split_candidate_size_probe(cx.weak_entity(), probe, metrics)
             .into_any_element()
     }
 
@@ -253,12 +254,13 @@ impl RootView {
         {
             return div().size_0().into_any_element();
         }
+        let metrics = self.tab_metrics(&tab_id);
         workspace_restore_size_probe(
             cx.weak_entity(),
             tab_id,
             pane_id.clone(),
             self.workspace_restore_generations.get(&pane_id).copied(),
-            self.terminal_metrics.clone(),
+            metrics,
         )
         .into_any_element()
     }

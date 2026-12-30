@@ -79,6 +79,7 @@ fn fixture_workspace(
         source,
     };
     let snapshot = WorkspaceSessionSnapshot {
+        text_zoom: Default::default(),
         pinned_containers: Vec::new(),
         active_tab_id: Some(tab_id.clone()),
         focused_pane_id: None,

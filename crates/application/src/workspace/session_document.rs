@@ -319,6 +319,9 @@ pub struct WorkspaceSessionSnapshot {
     pub terminal_tabs: Vec<WorkspaceSessionTab>,
     pub terminal_panes: Vec<WorkspaceSessionPane>,
     pub tab_groups: BTreeMap<WorkspaceTabGroupId, WorkspaceTabGroup>,
+    /// How much larger the text of a terminal tab is than in the settings; tabs with the usual
+    /// size are left out.
+    pub text_zoom: BTreeMap<TabId, i8>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -351,6 +354,7 @@ impl WorkspaceSessionSnapshot {
         self.terminal_tabs.clear();
         self.terminal_panes.clear();
         self.tab_groups.clear();
+        self.text_zoom.clear();
         self
     }
 
@@ -549,8 +553,17 @@ impl WorkspaceSessionDocument {
         let tabs = snapshot
             .terminal_tabs
             .iter()
-            .map(|tab| merge_tab(old_tabs.get(tab.id().as_str()), tab))
-            .collect::<Result<Vec<_>, _>>()?;
+            .map(|tab| {
+                let mut row = merge_tab(old_tabs.get(tab.id().as_str()), tab)?;
+                if let Some(object) = row.as_object_mut() {
+                    match snapshot.text_zoom.get(tab.id()) {
+                        Some(zoom) => object.insert("textZoom".to_owned(), Value::from(*zoom)),
+                        None => object.remove("textZoom"),
+                    };
+                }
+                Ok(row)
+            })
+            .collect::<Result<Vec<_>, WorkspaceSessionInvalidReason>>()?;
         let panes = snapshot
             .terminal_panes
             .iter()
@@ -631,6 +644,17 @@ fn decode_workspace_snapshot(
         .iter()
         .map(decode_tab)
         .collect::<Result<Vec<_>, _>>()?;
+    // A damaged number is not worth losing the tabs.
+    let text_zoom = root
+        .get("terminalTabs")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|row| {
+            let zoom = i8::try_from(row.get("textZoom")?.as_i64()?).ok()?;
+            Some((parse_tab_id(row.get("id")).ok()?, zoom))
+        })
+        .collect();
     let snapshot = WorkspaceSessionSnapshot {
         pinned_containers: root
             .get("sidebarMachines")
@@ -651,6 +675,7 @@ fn decode_workspace_snapshot(
         terminal_tabs: tabs,
         terminal_panes: panes,
         tab_groups: groups,
+        text_zoom,
     };
     snapshot.validate()?;
     snapshot.validate_persistent_file_sources()?;

@@ -34,6 +34,7 @@ impl ExternalTargetLeaseOwner for LeaseOwner {
 
 fn empty_snapshot() -> WorkspaceSessionSnapshot {
     WorkspaceSessionSnapshot {
+        text_zoom: Default::default(),
         pinned_containers: Vec::new(),
         active_tab_id: None,
         focused_pane_id: None,

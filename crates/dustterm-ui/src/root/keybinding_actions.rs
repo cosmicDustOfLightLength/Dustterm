@@ -20,12 +20,15 @@ use crate::{
         },
     },
     keybindings::KeybindingAction,
+    terminal_metrics::TerminalMetrics,
 };
 
 use super::{
     CenterPanel, QuitIntent, RootView, TerminalTargetRequest, terminal_input_modal_blocked,
     terminal_keyboard, workspace_render::WorkspaceRenderEvent,
 };
+
+const TEXT_ZOOM_SAVE_DELAY: std::time::Duration = std::time::Duration::from_millis(500);
 
 impl RootView {
     pub(super) fn refresh_transient_terminal(&mut self, cx: &mut Context<Self>) {
@@ -38,8 +41,44 @@ impl RootView {
     }
 
     pub(super) fn adjust_terminal_zoom(&mut self, delta: i8, cx: &mut Context<Self>) {
-        self.terminal_metrics = self.terminal_metrics.with_zoom_delta(delta);
+        let Some((tab_id, _)) = self.active_terminal_pane() else {
+            return;
+        };
+        let size = self.tab_metrics(&tab_id).with_zoom_delta(delta).font_size;
+        let zoom = (size - self.terminal_metrics.font_size).round() as i8;
+        self.set_text_zoom(&tab_id, zoom, cx);
+    }
+
+    /// Every tab keeps its own text size, also after the program is started again.
+    fn set_text_zoom(&mut self, tab_id: &TabId, zoom: i8, cx: &mut Context<Self>) {
+        let Some(controller) = self.workspace_controller.as_mut() else {
+            return;
+        };
+        if controller.text_zoom(tab_id) == zoom {
+            return;
+        }
+        controller.set_text_zoom(tab_id, zoom);
         self.refresh_transient_terminal(cx);
+        // The wheel turns many times in a row; one save after the last turn is enough.
+        self.text_zoom_save = Some(cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(TEXT_ZOOM_SAVE_DELAY).await;
+            let _ = this.update(cx, |root, cx| root.persist_workspace_snapshot(cx));
+        }));
+    }
+
+    pub(super) fn tab_metrics(&self, tab_id: &TabId) -> TerminalMetrics {
+        let zoom = self
+            .workspace_controller
+            .as_ref()
+            .map_or(0, |controller| controller.text_zoom(tab_id));
+        if zoom == 0 {
+            return self.terminal_metrics.clone();
+        }
+        self.zoomed_metrics
+            .borrow_mut()
+            .entry(zoom)
+            .or_insert_with(|| self.terminal_metrics.with_zoom_delta(zoom))
+            .clone()
     }
 
     pub(super) fn clear_scrollback_for_binding(
@@ -336,24 +375,9 @@ impl RootView {
                 self.adjust_terminal_zoom(delta, cx);
             }
             KeybindingAction::TerminalZoomReset => {
-                let settings = self
-                    .settings_snapshot
-                    .as_ref()
-                    .map(|snapshot| &snapshot.terminal)
-                    .cloned()
-                    .unwrap_or_default();
-                let installed_fonts = window.text_system().all_font_names();
-                self.terminal_metrics = crate::terminal_metrics::TerminalMetrics::from_settings(
-                    &settings,
-                    &installed_fonts,
-                )
-                .for_interface_scale(
-                    self.settings_snapshot
-                        .as_ref()
-                        .map_or(100, |snapshot| snapshot.interface_scale),
-                );
-                self.resize_active_terminal(window, cx);
-                self.refresh_transient_terminal(cx);
+                if let Some((tab_id, _)) = self.active_terminal_pane() {
+                    self.set_text_zoom(&tab_id, 0, cx);
+                }
             }
             KeybindingAction::TerminalFocusPaneUp
             | KeybindingAction::TerminalFocusPaneDown

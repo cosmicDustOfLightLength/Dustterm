@@ -72,6 +72,7 @@ fn terminal_tab(id: &str, title: &str, pane: &PaneId) -> WorkspaceSessionTab {
 fn one_terminal_snapshot() -> WorkspaceSessionSnapshot {
     let pane = local_pane("pane-a");
     WorkspaceSessionSnapshot {
+        text_zoom: Default::default(),
         pinned_containers: Vec::new(),
         active_tab_id: Some(tab_id("tab-a")),
         focused_pane_id: Some(pane.id.clone()),
@@ -113,6 +114,7 @@ fn mixed_split_snapshots() -> (WorkspaceSessionSnapshot, WorkspaceSessionSnapsho
         )
         .expect("valid split layout");
     let full = WorkspaceSessionSnapshot {
+        text_zoom: Default::default(),
         pinned_containers: Vec::new(),
         active_tab_id: Some(tab_id("tab-a")),
         focused_pane_id: Some(external_pane.id.clone()),
@@ -1306,6 +1308,7 @@ fn restore_plan_and_projection_preserve_all_supported_tab_kinds() {
         source: WorkspaceFileSource::Local,
     };
     let snapshot = WorkspaceSessionSnapshot {
+        text_zoom: Default::default(),
         pinned_containers: Vec::new(),
         active_tab_id: Some(tab_id("tab-terminal")),
         focused_pane_id: Some(pane_a.id.clone()),

@@ -117,6 +117,7 @@ fn snapshot(
     terminal_tabs: Vec<WorkspaceSessionTab>,
 ) -> WorkspaceSessionSnapshot {
     WorkspaceSessionSnapshot {
+        text_zoom: Default::default(),
         pinned_containers: Vec::new(),
         active_tab_id,
         focused_pane_id,

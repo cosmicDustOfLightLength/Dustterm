@@ -202,6 +202,7 @@ pub(super) fn apply_snapshot(
         root.theme_mode = runtime.theme_mode;
         root.terminal_color_scheme = runtime.terminal_color_scheme;
         root.terminal_metrics = runtime.terminal_metrics.clone();
+        root.zoomed_metrics.borrow_mut().clear();
         root.terminal_scrollback = runtime.terminal_scrollback;
         root.cursor_blink_enabled = runtime.cursor_blink_enabled;
         if let Some(notifications) = &root.services.notifications

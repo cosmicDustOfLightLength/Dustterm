@@ -412,6 +412,7 @@ fn pinned_container_open_reuses_existing_session(app: &mut TestAppContext) {
     };
     let stable_id = pin.stable_id();
     let snapshot = WorkspaceSessionSnapshot {
+        text_zoom: Default::default(),
         pinned_containers: vec![pin],
         active_tab_id: Some(tab_id.clone()),
         focused_pane_id: Some(pane_id.clone()),
