@@ -459,26 +459,31 @@ impl TerminalFilter {
                     .size_full(),
                 )
                 .context_menu(move |menu, _, _| {
-                    let item = |label: &'static str, action: fn(&mut Self, &mut Context<Self>)| {
+                    let item = |icon: IconName,
+                                label: &'static str,
+                                action: fn(&mut Self, &mut Context<Self>)| {
                         let entity = menu_entity.clone();
                         PopupMenuItem::new(crate::locale::text(label))
+                            .icon(icon)
                             .on_click(move |_, _, cx| entity.update(cx, action))
                     };
                     let menu = if selected {
-                        menu.item(item("Copy", |filter, cx| {
+                        menu.item(item(IconName::Copy, "Copy", |filter, cx| {
                             if let Some(text) = filter.selected_text() {
                                 cx.write_to_clipboard(ClipboardItem::new_string(text));
                             }
                         }))
-                        .item(item("Clear selection", |filter, cx| {
+                        .item(item(IconName::SquareX, "Clear selection", |filter, cx| {
                             filter.clear_selection(cx);
                         }))
                         .separator()
                     } else {
                         menu
                     };
-                    menu.item(item("Select all", Self::select_all))
-                        .item(item("Copy the shown lines", |filter, cx| filter.copy(cx)))
+                    menu.item(item(IconName::SquareDashed, "Select all", Self::select_all))
+                        .item(item(IconName::ClipboardList, "Copy the shown lines", |filter, cx| {
+                            filter.copy(cx)
+                        }))
                 }),
         )
     }

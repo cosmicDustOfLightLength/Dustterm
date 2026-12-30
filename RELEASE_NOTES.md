@@ -16,7 +16,7 @@ The newest version is at the top. Dustterm also shows the notes of a new version
 
 - The installer needs no administrator any more. Dustterm is installed for your account only, in `%LOCALAPPDATA%\Programs\Dustterm`.
 - **Settings → Appearance → Interface size** is a slider with marked sizes; the values between them can be chosen too.
-- The menus of the terminal and its tab, and the buttons of the question about pasting several lines, have icons.
+- The menus of the terminal, of the filtered lines and of the tab, and the buttons of the question about pasting several lines, have icons.
 
 ### Fixed
 
