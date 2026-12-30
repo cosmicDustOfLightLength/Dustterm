@@ -18,6 +18,7 @@ use dustterm_application::{
     configuration_directory::ConfigurationDirectoryService,
     connections::credentials::{VaultKeyAvailability, VaultKeyManagementService},
     connections::management::HostManagementService,
+    preferences::settings::{MAX_INTERFACE_SCALE, MIN_INTERFACE_SCALE},
     preferences::{
         InterfaceLanguage, PreferencesService, ProfileDraft, ProfileService, SettingsSnapshot,
         TerminalColorScheme, ThemeImportFileLoader, VersionedProfile,
@@ -413,6 +414,7 @@ pub struct PreferencesPanel {
     pub(super) interface_language_select: Entity<SelectState<Vec<InterfaceLanguageOption>>>,
     pub(super) background_opacity_slider: Entity<SliderState>,
     pub(super) window_opacity_slider: Entity<SliderState>,
+    pub(super) interface_scale_slider: Entity<SliderState>,
     pub(super) _appearance_control_subscriptions: Vec<Subscription>,
     pub(super) content_scroll: gpui_kit::ScrollHandle,
     settings_window: AnyWindowHandle,
@@ -509,7 +511,26 @@ impl PreferencesPanel {
                 .step(1.)
                 .default_value(100.)
         });
+        let interface_scale_slider = cx.new(|_| {
+            SliderState::new()
+                .min(f32::from(MIN_INTERFACE_SCALE))
+                .max(f32::from(MAX_INTERFACE_SCALE))
+                .step(1.)
+                .default_value(100.)
+        });
         let appearance_control_subscriptions = vec![
+            // Applied when the button is released: a slider that changes its own size while it is
+            // dragged would run away from the pointer.
+            cx.subscribe(
+                &interface_scale_slider,
+                |panel, _, event: &SliderEvent, cx| match event {
+                    SliderEvent::Release(SliderValue::Single(value)) => {
+                        let value = value.round() as u16;
+                        panel.edit_settings(|settings| settings.interface_scale = value, cx);
+                    }
+                    _ => cx.notify(),
+                },
+            ),
             cx.subscribe(
                 &interface_language_select,
                 |panel, _, event: &SelectEvent<Vec<InterfaceLanguageOption>>, cx| {
@@ -601,6 +622,7 @@ impl PreferencesPanel {
             interface_language_select,
             background_opacity_slider,
             window_opacity_slider,
+            interface_scale_slider,
             _appearance_control_subscriptions: appearance_control_subscriptions,
             content_scroll: gpui_kit::ScrollHandle::new(),
             settings_window: window.window_handle(),
@@ -1269,6 +1291,11 @@ impl PreferencesPanel {
             if slider.read(cx).value().end().round() != next {
                 slider.update(cx, |state, cx| state.set_value(next, window, cx));
             }
+        }
+        let scale = f32::from(settings.interface_scale);
+        if self.interface_scale_slider.read(cx).value().end() != scale {
+            self.interface_scale_slider
+                .update(cx, |state, cx| state.set_value(scale, window, cx));
         }
         self.suggestion_selects
             .sync_from_settings(settings, window, cx);

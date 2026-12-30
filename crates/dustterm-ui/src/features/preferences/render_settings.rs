@@ -16,8 +16,8 @@ use gpui_kit::{
     ClickEvent, Context, Entity, IntoElement, SharedString, Window,
     assets::IconName,
     component::{
-        Disableable,
-        button::{Button, ButtonCustomVariant},
+        Disableable, Sizable as _,
+        button::{Button, ButtonCustomVariant, ButtonVariants as _},
         input::Input,
         select::Select,
         slider::{Slider, SliderState},
@@ -25,8 +25,9 @@ use gpui_kit::{
     },
     div,
     prelude::*,
-    px,
+    px, relative, rems,
 };
+use dustterm_application::preferences::settings::{MAX_INTERFACE_SCALE, MIN_INTERFACE_SCALE};
 
 pub(super) fn settings_input(
     input: &Entity<gpui_kit::component::input::InputState>,
@@ -78,17 +79,8 @@ const DENSITY_CHOICES: [DensityChoiceSpec; 3] = [
     },
 ];
 
-/// Interface sizes offered in the settings, in percent.
-const INTERFACE_SCALE_CHOICES: [(&str, u16); 8] = [
-    ("interface-scale-90", 90),
-    ("interface-scale-100", 100),
-    ("interface-scale-110", 110),
-    ("interface-scale-125", 125),
-    ("interface-scale-140", 140),
-    ("interface-scale-150", 150),
-    ("interface-scale-175", 175),
-    ("interface-scale-200", 200),
-];
+/// Marked places of the interface size slider, in percent; the values between them can be chosen too.
+const INTERFACE_SCALE_MARKS: [u16; 6] = [80, 100, 125, 150, 175, 200];
 
 #[derive(Clone, Copy)]
 struct WindowBackdropChoiceSpec {
@@ -251,32 +243,7 @@ impl PreferencesPanel {
             })
             .collect::<Vec<_>>();
 
-        let interface_scale = settings.interface_scale;
-        let interface_scale_choices = INTERFACE_SCALE_CHOICES
-            .into_iter()
-            .map(|(choice_id, percent)| {
-                let label = SharedString::from(format!("{percent}%"));
-                settings_choice_tile(
-                    SettingsChoiceTileSpec {
-                        id: choice_id,
-                        icon: None,
-                        accessibility_label: crate::locale::text(format!(
-                            "Interface size: {percent}%"
-                        )),
-                        label,
-                        description: None,
-                        selected: interface_scale == percent,
-                        disabled: controls_locked,
-                    },
-                    theme,
-                    cx.listener(move |panel, _: &ClickEvent, _, cx| {
-                        panel.edit_settings(|settings| settings.interface_scale = percent, cx)
-                    }),
-                    cx,
-                )
-                .into_any_element()
-            })
-            .collect::<Vec<_>>();
+        let interface_scale_control = self.interface_scale_control(controls_locked, theme, cx);
 
         let window_backdrop = settings.window_backdrop;
         let window_opaque = settings.window_opacity >= 100;
@@ -425,12 +392,7 @@ impl PreferencesPanel {
                                 ))
                                 .child(settings_field(
                                     crate::locale::text("Interface size"),
-                                    settings_grid_rows(
-                                        interface_scale_choices,
-                                        &[1.0; 4],
-                                        SettingsGridGap::Compact,
-                                        false,
-                                    ),
+                                    interface_scale_control,
                                     Some(crate::locale::text(
                                         "Icons, menus and texts. The terminal font has its own size in the Terminal settings.",
                                     )),
@@ -700,6 +662,85 @@ pub(super) fn settings_grid_rows(
 /// Hover and active colors remain untouched so pointer feedback keeps the component's native state transitions.
 pub(super) fn settings_choice_variant_fill(fill: gpui_kit::Hsla) -> gpui_kit::Hsla {
     fill.alpha((fill.a / 0.2).min(1.0))
+}
+
+impl PreferencesPanel {
+    fn interface_scale_control(
+        &self,
+        disabled: bool,
+        theme: ThemeTokens,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
+        let value = self.interface_scale_slider.read(cx).value().end().round() as u16;
+        let smallest = f32::from(MIN_INTERFACE_SCALE);
+        let range = f32::from(MAX_INTERFACE_SCALE) - smallest;
+        let marks = INTERFACE_SCALE_MARKS.map(|percent| {
+            let selected = value == percent;
+            let label = SharedString::from(format!("{percent}%"));
+            div()
+                .absolute()
+                .left(relative((f32::from(percent) - smallest) / range))
+                .ml(rems(-1.75))
+                .w(rems(3.5))
+                .flex()
+                .flex_col()
+                .items_center()
+                .child(div().w(px(1.)).h(px(5.)).bg(theme.strong_border()))
+                .child(
+                    Button::new(("interface-scale", usize::from(percent)))
+                        .ghost()
+                        .xsmall()
+                        .disabled(disabled)
+                        .toggled(selected)
+                        .accessibility_label(crate::locale::text(format!(
+                            "Interface size: {percent}%"
+                        )))
+                        .child(
+                            div()
+                                .text_size(theme.text_xs)
+                                .text_color(if selected { theme.accent } else { theme.muted })
+                                .child(label),
+                        )
+                        .on_click(cx.listener(move |panel, _: &ClickEvent, window, cx| {
+                            panel.interface_scale_slider.update(cx, |slider, cx| {
+                                slider.set_value(f32::from(percent), window, cx)
+                            });
+                            panel.edit_settings(|settings| settings.interface_scale = percent, cx)
+                        })),
+                )
+        });
+        div()
+            .w_full()
+            .min_w(px(0.))
+            .flex()
+            .items_start()
+            .gap_3()
+            .child(
+                div()
+                    .flex_1()
+                    .min_w(px(0.))
+                    .px(rems(1.25))
+                    .child(
+                        Slider::new(&self.interface_scale_slider)
+                            .w_full()
+                            .min_w(px(0.))
+                            .h(px(16.))
+                            .disabled(disabled)
+                            .accessibility_label(crate::locale::text("Interface size")),
+                    )
+                    .child(div().relative().w_full().h(rems(2.)).mt_1().children(marks)),
+            )
+            .child(
+                div()
+                    .flex_none()
+                    .w(rems(3.))
+                    .text_right()
+                    .line_height(px(16.))
+                    .text_size(theme.text_sm)
+                    .text_color(theme.foreground)
+                    .child(format!("{value}%")),
+            )
+    }
 }
 
 fn percentage_control(
