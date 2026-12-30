@@ -89,7 +89,7 @@ The check is repeated every 10 seconds to every hour, as you choose. Without it,
 
 The key vault holds the saved passwords and private keys, encrypted with XChaCha20-Poly1305. By default its own key lies next to it in `secrets/vault-key.toml`, so whoever can read your data folder can open it.
 
-**Settings → Key vault** offers two ways to remove that file:
+**Settings → Key vault** offers two ways to lock that key. The file then stays, but the key in it is encrypted; without the file the vault cannot be opened, so back up both files together:
 
 - **Master password.** The key is computed from your password with Argon2id (256 MiB of memory, three passes), which makes guessing slow. Works on every system.
 

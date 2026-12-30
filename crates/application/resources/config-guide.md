@@ -17,7 +17,7 @@ Settings and the lists you maintain live in the Dustterm configuration folder, `
 | `data/port-forwards/definitions.json` | Port forward definitions, schema 1. Managed by the application; no PIDs, listeners or autostart state. |
 | `data/transfer-recovery.json` | Transfer recovery records, `schemaVersion` 1. Managed by the application; not a list of jobs to replay, do not edit states or ownership. |
 | `secrets/vault.toml` | Encrypted credentials, maintained by the credential screens. |
-| `secrets/vault-key.toml` | The local decryption key. Never copy it into chats or logs. A backup needs it together with `secrets/vault.toml`. |
+| `secrets/vault-key.toml` | The key of the vault; encrypted once a master password or a security key is turned on. Never copy it into chats or logs. A backup needs it together with `secrets/vault.toml`. |
 
 Plain TOML files use `schema_version = 1`; `hosts/*.toml` use `schema_version = 3` and an explicit `protocol`. If the schema does not match or a field is damaged, the application keeps the original and enters read-only recovery; the validator does not migrate or repair files. Host formats older than 0.4 are converted once by the migration; ordinary reads do not guess old fields or fill in defaults.
 
