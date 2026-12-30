@@ -85,7 +85,13 @@ fn render_underlay(
                 .child(
                     gpui_kit::img(path.clone())
                         .id("dustterm-terminal-background-image")
+                        // Without this the picture gives the element its own proportions, and a
+                        // tall one then sticks out of the window instead of fitting in it.
+                        .absolute()
+                        .inset_0()
                         .size_full()
+                        .max_w_full()
+                        .max_h_full()
                         .object_fit(object_fit),
                 )
                 .into_any_element()
