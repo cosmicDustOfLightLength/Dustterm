@@ -11,7 +11,7 @@ mod terminal;
 
 use self::keybindings::default_keybindings;
 pub use advanced::{
-    AndroidSettings, DesktopNotificationSettings, SERIAL_LAMP_BLINK, SERIAL_SPEEDS, SerialPortSettings, StartupSettings, UpdateSettings, VAULT_LOCK_TIMES,
+    AndroidSettings, HostListSettings, DesktopNotificationSettings, SERIAL_LAMP_BLINK, SERIAL_SPEEDS, SerialPortSettings, StartupSettings, UpdateSettings, VAULT_LOCK_TIMES,
     VaultSettings,
     SftpPerformanceSettings, ToolRailPanelPlacement, ToolRailSettings, ToolRailToolId,
     ToolbarItemId, ToolbarZone, WorkbenchActionItemId, WorkbenchLayoutSettings,
@@ -53,6 +53,8 @@ pub struct SettingsSnapshot {
     #[serde(default)]
     pub android: AndroidSettings,
     #[serde(default)]
+    pub host_list: HostListSettings,
+    #[serde(default)]
     pub startup: StartupSettings,
     #[serde(default)]
     pub vault: VaultSettings,
@@ -90,6 +92,7 @@ impl Default for SettingsSnapshot {
             sftp: SftpPerformanceSettings::default(),
             serial_ports: SerialPortSettings::default(),
             android: AndroidSettings::default(),
+            host_list: HostListSettings::default(),
             startup: StartupSettings::default(),
             vault: VaultSettings::default(),
             updates: UpdateSettings::default(),
@@ -128,6 +131,7 @@ impl SettingsSnapshot {
         self.sftp = self.sftp.normalized();
         self.serial_ports = self.serial_ports.normalized();
         self.android = self.android.normalized();
+        self.host_list = self.host_list.normalized();
         self.vault = self.vault.normalized();
         self.tool_rail = self.tool_rail.normalized();
         self.workbench_layout = self.workbench_layout.normalized();

@@ -8,6 +8,7 @@ If you still have 0.1.9 or older, download and start the `setup.exe` file by han
 
 ### Added
 
+- Set the order of the host list with the mouse: drag a host or a local terminal above or below another one, also in another group, and drag a group by its name. A line shows where it will land. Pinned groups stay above the others.
 - A small window icon in the upper right corner of the icon of a host, a serial port, a phone, a local terminal or a pinned container tells that it has an open tab. Choose another icon, or none, in the settings, under **Terminal**.
 
 ### Changed

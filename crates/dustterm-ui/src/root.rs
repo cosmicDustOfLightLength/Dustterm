@@ -4243,6 +4243,7 @@ impl RootView {
                 navigation.set_serial_port_settings(&settings.serial_ports, cx);
                 navigation.set_android_settings(&settings.android, cx);
                 navigation.set_open_tab_icon(&settings.terminal.open_tab_icon, cx);
+                navigation.set_host_list_order(&settings.host_list.order, cx);
             });
         }
         if let Some(keys) = self.services.vault_keys.as_ref() {

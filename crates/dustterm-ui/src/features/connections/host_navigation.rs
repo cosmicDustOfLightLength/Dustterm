@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
 use gpui_kit::{
-    AppContext as _, Bounds, ClickEvent, Context, Entity, EventEmitter, Focusable as _,
+    AppContext as _, Bounds, ClickEvent, Context, DragMoveEvent, Entity, EventEmitter, Focusable as _,
     IntoElement, KeyDownEvent, MouseButton, MouseUpEvent, Pixels, Point, Render, ScrollHandle,
     StatefulInteractiveElement, Subscription, Task, Window,
     base::TestSupportExt as _,
@@ -234,6 +234,10 @@ pub enum HostNavigationEvent {
         port: String,
         speed: u32,
     },
+    /// Neighbours in the order set with the mouse; it is kept in the settings.
+    OrderChanged {
+        ids: Vec<String>,
+    },
     /// The group of serial ports or of phones; it is kept in the settings.
     DeviceGroupPinRequested {
         serial_ports: bool,
@@ -313,6 +317,20 @@ struct HostNavigationDrag {
     revision: ConfigRevision,
 }
 
+#[derive(Clone, Debug, Eq, PartialEq)]
+struct HostGroupDrag {
+    source_navigation: gpui_kit::EntityId,
+    group_id: String,
+    pinned: bool,
+}
+
+/// Where the dragged row or group would land.
+#[derive(Clone, Debug, Eq, PartialEq)]
+struct DropPlace {
+    target: String,
+    after: bool,
+}
+
 #[derive(Clone, Copy)]
 struct HostMoveSnapshot<'a> {
     group_id: Option<&'a str>,
@@ -381,6 +399,10 @@ pub struct HostNavigation {
     host_tree_scroll_handle: ScrollHandle,
     search_tree_scroll_handle: ScrollHandle,
     active_host_drag: Option<HostNavigationDrag>,
+    active_group_drag: Option<HostGroupDrag>,
+    drop_place: Option<DropPlace>,
+    /// Places set with the mouse, by id.
+    order: HashMap<String, usize>,
     host_drag_task: Option<Task<()>>,
     host_drag_generation: u64,
 }
@@ -468,6 +490,9 @@ impl HostNavigation {
             host_tree_scroll_handle: ScrollHandle::new(),
             search_tree_scroll_handle: ScrollHandle::new(),
             active_host_drag: None,
+            active_group_drag: None,
+            drop_place: None,
+            order: HashMap::new(),
             host_drag_task: None,
             host_drag_generation: 0,
         };
@@ -825,15 +850,18 @@ impl HostNavigation {
             serial,
             self.android.as_group(),
             self.groups.clone(),
+            |group| &group.id,
         )
     }
 
-    /// Pinned groups of devices stand above the saved groups, the others below them.
+    /// Pinned groups come first. The order set with the mouse holds among the pinned ones and
+    /// among the others; without it, groups of devices stand above or below the saved ones.
     fn with_device_groups<T>(
         &self,
         serial_ports: Option<T>,
         phones: Option<T>,
         saved: Vec<T>,
+        id_of: impl Fn(&T) -> &str,
     ) -> Vec<T> {
         let (serial_above, serial_below) = if self.serial_ports.pinned() {
             (serial_ports, None)
@@ -845,13 +873,18 @@ impl HostNavigation {
         } else {
             (None, phones)
         };
-        serial_above
+        let mut groups = serial_above
             .into_iter()
             .chain(phones_above)
             .chain(saved)
             .chain(serial_below)
             .chain(phones_below)
-            .collect()
+            .collect::<Vec<_>>();
+        groups.sort_by_key(|group| {
+            let id = id_of(group);
+            (!self.is_pinned(id), place_of(&self.order, id))
+        });
+        groups
     }
 
     pub(crate) fn split_target_loading(&self) -> bool {
@@ -1485,9 +1518,37 @@ impl HostNavigation {
         cx: &mut Context<Self>,
     ) {
         self.stop_host_drag();
+        self.active_host_drag = Some(drag);
+        self.watch_drag(window, cx);
+    }
+
+    fn begin_group_drag(
+        &mut self,
+        drag: HostGroupDrag,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.stop_host_drag();
+        self.active_group_drag = Some(drag);
+        self.watch_drag(window, cx);
+    }
+
+    fn drag_is_current(&self) -> bool {
+        self.recovery.mode != ConfigurationMode::ReadOnlyRecovery
+            && match (&self.active_host_drag, &self.active_group_drag) {
+                (Some(drag), _) => self
+                    .host_move_snapshot(&drag.host_id)
+                    .is_some_and(|snapshot| snapshot.revision == &drag.revision),
+                (None, Some(drag)) => self.is_pinned(&drag.group_id) == drag.pinned,
+                (None, None) => false,
+            }
+    }
+
+    /// Scrolls the list at its edges, and ends the drag when its source has changed.
+    fn watch_drag(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.drop_place = None;
         self.host_drag_generation = self.host_drag_generation.wrapping_add(1).max(1);
         let generation = self.host_drag_generation;
-        self.active_host_drag = Some(drag.clone());
         let scroll_handle = if self.search.trim().is_empty() {
             self.host_tree_scroll_handle.clone()
         } else {
@@ -1506,11 +1567,7 @@ impl HostNavigation {
                 let source_is_current = this
                     .update(cx, |navigation, _| {
                         navigation.host_drag_generation == generation
-                            && navigation.active_host_drag.as_ref() == Some(&drag)
-                            && navigation.recovery.mode != ConfigurationMode::ReadOnlyRecovery
-                            && navigation
-                                .host_move_snapshot(&drag.host_id)
-                                .is_some_and(|snapshot| snapshot.revision == &drag.revision)
+                            && navigation.drag_is_current()
                     })
                     .unwrap_or(false);
                 if !source_is_current {
@@ -1538,10 +1595,10 @@ impl HostNavigation {
                     });
                 }
             }
-            let _ = this.update(cx, |navigation, _| {
+            let _ = this.update(cx, |navigation, cx| {
                 if navigation.host_drag_generation == generation {
-                    navigation.host_drag_task = None;
-                    navigation.active_host_drag = None;
+                    navigation.stop_host_drag();
+                    cx.notify();
                 }
             });
         });
@@ -1552,10 +1609,140 @@ impl HostNavigation {
         self.host_drag_generation = self.host_drag_generation.wrapping_add(1).max(1);
         self.host_drag_task = None;
         self.active_host_drag = None;
+        self.active_group_drag = None;
+        // The place stays: a release of the button ends the drag before the row gets the drop.
+    }
+
+    pub(crate) fn set_host_list_order(&mut self, order: &[String], cx: &mut Context<Self>) {
+        let order = order.iter().cloned().zip(0..).collect();
+        if self.order != order {
+            self.order = order;
+            cx.notify();
+        }
+    }
+
+    fn is_pinned(&self, group_id: &str) -> bool {
+        match group_id {
+            SERIAL_GROUP_ID => self.serial_ports.pinned(),
+            ANDROID_GROUP_ID => self.android.pinned(),
+            _ => self
+                .groups
+                .iter()
+                .any(|group| group.id == group_id && is_group_pinned(group.sort_order)),
+        }
+    }
+
+    /// A filtered list shows only some neighbours, so their order cannot be changed there.
+    fn can_reorder(&self) -> bool {
+        self.search.trim().is_empty()
+            && self.recovery.mode != ConfigurationMode::ReadOnlyRecovery
+            && !self.loading
+            && self.status.is_none()
+            && self.pending_host_move.is_none()
+    }
+
+    fn show_drop_place(
+        &mut self,
+        target: &str,
+        pointer: Point<Pixels>,
+        bounds: Bounds<Pixels>,
+        allowed: bool,
+        cx: &mut Context<Self>,
+    ) {
+        let place = (allowed && self.can_reorder() && bounds.contains(&pointer)).then(|| DropPlace {
+            target: target.to_owned(),
+            after: pointer.y > bounds.center().y,
+        });
+        let shown_here = self.drop_place.as_ref().is_some_and(|place| place.target == target);
+        if (place.is_some() || shown_here) && self.drop_place != place {
+            self.drop_place = place;
+            cx.notify();
+        }
+    }
+
+    fn drop_line(&self, target: &str, theme: ThemeTokens) -> Option<gpui_kit::Div> {
+        if self.active_host_drag.is_none() && self.active_group_drag.is_none() {
+            return None;
+        }
+        let place = self.drop_place.as_ref().filter(|place| place.target == target)?;
+        let line = div()
+            .absolute()
+            .left_0()
+            .right_0()
+            .h(px(2.))
+            .rounded_full()
+            .bg(theme.accent);
+        Some(if place.after { line.bottom_0() } else { line.top_0() })
+    }
+
+    /// Hosts and local terminals of a group in the order of the list.
+    fn row_ids(&self, group: Option<&str>) -> Vec<String> {
+        let inside = |id: Option<&str>| {
+            effective_navigation_group(id, &self.groups).as_deref() == group
+        };
+        let hosts = self
+            .rows
+            .iter()
+            .filter(|host| inside(host.group_id.as_deref()))
+            .cloned()
+            .collect::<Vec<_>>();
+        let profiles = self
+            .profile_rows
+            .iter()
+            .filter(|row| inside(row.profile.sidebar_group_id.as_deref()))
+            .cloned()
+            .collect::<Vec<_>>();
+        group_navigation_items(&hosts, &profiles, &[], "", &self.order)
+            .iter()
+            .filter_map(|item| orderable_id(item).map(str::to_owned))
+            .collect()
+    }
+
+    fn drop_host(
+        &mut self,
+        drag: &HostNavigationDrag,
+        group: Option<String>,
+        cx: &mut Context<Self>,
+    ) {
+        let place = self.drop_place.take();
+        self.stop_host_drag();
+        cx.notify();
+        if let Some(place) = place.filter(|_| self.can_reorder()) {
+            let ids = self.row_ids(group.as_deref());
+            self.place_beside(ids, drag.host_id.as_str(), &place, cx);
+        }
+        self.request_move_host(drag.host_id.clone(), group, drag.revision.clone(), cx);
+    }
+
+    fn drop_group(&mut self, drag: &HostGroupDrag, cx: &mut Context<Self>) {
+        let place = self.drop_place.take();
+        self.stop_host_drag();
+        cx.notify();
+        if let Some(place) = place.filter(|_| self.can_reorder()) {
+            let ids = self.with_device_groups(
+                Some(SERIAL_GROUP_ID.to_owned()),
+                Some(ANDROID_GROUP_ID.to_owned()),
+                navigation_group_ids(&self.groups),
+                String::as_str,
+            );
+            self.place_beside(ids, &drag.group_id, &place, cx);
+        }
+    }
+
+    fn place_beside(
+        &mut self,
+        ids: Vec<String>,
+        moved: &str,
+        place: &DropPlace,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(ids) = placed_beside(ids, moved, place) {
+            cx.emit(HostNavigationEvent::OrderChanged { ids });
+        }
     }
 
     pub(crate) fn cancel_host_drag(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
-        if self.active_host_drag.is_none() {
+        if self.active_host_drag.is_none() && self.active_group_drag.is_none() {
             return false;
         }
         if !cx.has_active_drag() {
@@ -1823,6 +2010,7 @@ impl HostNavigation {
             self.serial_group_items().map(|_| SERIAL_GROUP_ID.to_owned()),
             self.android_group_items().map(|_| ANDROID_GROUP_ID.to_owned()),
             self.visible_saved_group_ids(),
+            String::as_str,
         )
     }
 
@@ -2103,6 +2291,7 @@ impl Render for HostNavigation {
             |feedback| Some((feedback.message.clone(), feedback.is_error)),
         );
         if self.active_host_drag.is_none()
+            && self.active_group_drag.is_none()
             && let Some((message, is_error)) = floating_feedback
         {
             content = content.child(
@@ -2342,6 +2531,7 @@ fn group_navigation_items(
     profiles: &[VersionedProfile],
     pinned_containers: &[WorkspacePinnedContainer],
     query: &str,
+    order: &HashMap<String, usize>,
 ) -> Vec<GroupNavigationItem> {
     let mut items = hosts
         .iter()
@@ -2395,8 +2585,9 @@ fn group_navigation_items(
                 (0, device.name(), 3_u8, device.serial.as_str())
             }
         };
-        left_order
-            .cmp(&right_order)
+        place_of(order, left_id)
+            .cmp(&place_of(order, right_id))
+            .then_with(|| left_order.cmp(&right_order))
             .then_with(|| left_name.cmp(right_name))
             .then_with(|| left_kind.cmp(&right_kind))
             .then_with(|| left_id.cmp(right_id))
@@ -2508,6 +2699,31 @@ fn should_render_saved_group_header(
     }
     let query = query.trim().to_lowercase();
     query.is_empty() || group_name.to_lowercase().contains(&query)
+}
+
+/// What was never placed with the mouse comes last.
+fn place_of(order: &HashMap<String, usize>, id: &str) -> usize {
+    order.get(id).copied().unwrap_or(usize::MAX)
+}
+
+/// The new order, or `None` when nothing changes.
+fn placed_beside(ids: Vec<String>, moved: &str, place: &DropPlace) -> Option<Vec<String>> {
+    let mut placed = ids.clone();
+    placed.retain(|id| id != moved);
+    let target = placed.iter().position(|id| *id == place.target)?;
+    placed.insert(target + usize::from(place.after), moved.to_owned());
+    (placed != ids).then_some(placed)
+}
+
+/// Connected ports, phones and containers have places of their own.
+fn orderable_id(item: &GroupNavigationItem) -> Option<&str> {
+    match item {
+        GroupNavigationItem::RemoteHost(host) => {
+            serial_port_name(&host.id).is_none().then(|| host.id.as_str())
+        }
+        GroupNavigationItem::LocalHost(row) => Some(&row.profile.id),
+        GroupNavigationItem::PinnedContainer(_) | GroupNavigationItem::Android(_) => None,
+    }
 }
 
 fn is_group_pinned(sort_order: i64) -> bool {
@@ -2735,6 +2951,7 @@ fn render_tree_groups(
             &profiles,
             &navigation.pinned_containers,
             navigation.search.as_str(),
+            &navigation.order,
         );
         let has_filtered_items = !items.is_empty();
         if !should_render_saved_group_header(
@@ -2764,7 +2981,7 @@ fn render_tree_groups(
             label: navigation.android.group_name(),
             items,
         });
-    for group in navigation.with_device_groups(serial_ports, phones, saved) {
+    for group in navigation.with_device_groups(serial_ports, phones, saved, |group| &group.group_id) {
         tree = render_host_group(navigation, group, theme, metrics, window, cx, tree);
     }
 
@@ -2791,6 +3008,7 @@ fn render_tree_groups(
         &ungrouped_profiles,
         &navigation.pinned_containers,
         navigation.search.as_str(),
+        &navigation.order,
     );
     if !ungrouped_items.is_empty() {
         let mut section = div()
@@ -2801,8 +3019,8 @@ fn render_tree_groups(
             .flex_col()
             .gap(px(metrics.section_gap));
         for item in ungrouped_items {
-            section = section.child(navigation_item_row(
-                navigation, item, theme, metrics, window, cx,
+            section = section.child(ordered_item_row(
+                navigation, item, None, theme, metrics, window, cx,
             ));
         }
         let section = host_drop_target(section, cx.entity().clone(), None, theme);
@@ -2924,11 +3142,7 @@ fn render_host_group(
     let count = items.len();
     let collapsed = navigation.active_collapsed_groups().contains(&group_id);
     let saved_group = navigation.groups.iter().find(|group| group.id == group_id);
-    let pinned = match group_id.as_str() {
-        SERIAL_GROUP_ID => navigation.serial_ports.pinned(),
-        ANDROID_GROUP_ID => navigation.android.pinned(),
-        _ => saved_group.is_some_and(|group| is_group_pinned(group.sort_order)),
-    };
+    let pinned = navigation.is_pinned(&group_id);
     let icon = match group_id.as_str() {
         SERIAL_GROUP_ID => navigation.serial_ports.group_icon(),
         ANDROID_GROUP_ID => navigation.android.group_icon(),
@@ -3049,6 +3263,31 @@ fn render_host_group(
     } else {
         header.into_any_element()
     };
+    let header = if navigation.can_reorder() {
+        let drag = HostGroupDrag {
+            source_navigation: cx.entity_id(),
+            group_id: group_id.clone(),
+            pinned,
+        };
+        let entity = cx.entity().clone();
+        div()
+            .id(format!("host-navigation-group-drag-{group_id}"))
+            .w_full()
+            .on_drag(drag, move |drag, cursor_offset, window, app| {
+                entity.update(app, |navigation, cx| {
+                    navigation.begin_group_drag(drag.clone(), window, cx);
+                });
+                app.new(|_| HostDragPreview {
+                    title: label.clone(),
+                    icon: Icon::new(icon.unwrap_or(gpui_kit::assets::IconName::Folder)),
+                    cursor_offset,
+                })
+            })
+            .child(header)
+            .into_any_element()
+    } else {
+        header
+    };
     let mut section = div()
         .id(format!("host-navigation-section-{group_id}"))
         .w_full()
@@ -3079,16 +3318,86 @@ fn render_host_group(
     if !collapsed {
         for item in items {
             section = section.child(div().w_full().pl(px(metrics.child_indent)).child(
-                navigation_item_row(navigation, item, theme, metrics, window, cx),
+                ordered_item_row(
+                    navigation,
+                    item,
+                    Some(group_id.clone()),
+                    theme,
+                    metrics,
+                    window,
+                    cx,
+                ),
             ));
         }
     }
-    if devices {
+    let line = navigation.drop_line(&group_id, theme);
+    let place = div()
+        .id(format!("host-navigation-group-place-{group_id}"))
+        .relative()
+        .w_full()
+        .flex_shrink_0()
+        .on_drop(cx.listener(|navigation, drag: &HostGroupDrag, _, cx| {
+            if drag.source_navigation == cx.entity_id() {
+                navigation.drop_group(drag, cx);
+            }
+        }));
+    let target = group_id.clone();
+    let place = place.on_drag_move::<HostGroupDrag>(cx.listener(
+        move |navigation, event: &DragMoveEvent<HostGroupDrag>, _, cx| {
+            let drag = event.drag(cx);
+            let allowed = drag.source_navigation == cx.entity_id()
+                && drag.group_id != target
+                && drag.pinned == pinned;
+            let pointer = event.event.position;
+            navigation.show_drop_place(&target, pointer, event.bounds, allowed, cx);
+        },
+    ));
+    let place = if devices {
         // Saved hosts cannot be moved here.
-        return tree.child(section.test_support());
-    }
-    let section = host_drop_target(section, cx.entity().clone(), Some(group_id), theme);
-    tree.child(section)
+        place.child(section.test_support())
+    } else {
+        place.child(host_drop_target(section, cx.entity().clone(), Some(group_id), theme))
+    };
+    tree.child(place.children(line))
+}
+
+/// A row that takes hosts dropped above or below it.
+fn ordered_item_row(
+    navigation: &mut HostNavigation,
+    item: GroupNavigationItem,
+    group: Option<String>,
+    theme: ThemeTokens,
+    metrics: HostNavigationLayoutMetrics,
+    window: &mut Window,
+    cx: &mut Context<HostNavigation>,
+) -> gpui_kit::AnyElement {
+    let id = orderable_id(&item).map(str::to_owned);
+    let row = navigation_item_row(navigation, item, theme, metrics, window, cx);
+    let Some(id) = id else {
+        return row;
+    };
+    let line = navigation.drop_line(&id, theme);
+    div()
+        .id(format!("host-navigation-place-{id}"))
+        .relative()
+        .w_full()
+        .child(row)
+        .children(line)
+        .on_drag_move::<HostNavigationDrag>(cx.listener(
+            move |navigation, event: &DragMoveEvent<HostNavigationDrag>, _, cx| {
+                let drag = event.drag(cx);
+                let allowed =
+                    drag.source_navigation == cx.entity_id() && drag.host_id.as_str() != id;
+                let pointer = event.event.position;
+                navigation.show_drop_place(&id, pointer, event.bounds, allowed, cx);
+            },
+        ))
+        .on_drop(cx.listener(move |navigation, drag: &HostNavigationDrag, _, cx| {
+            if drag.source_navigation == cx.entity_id() {
+                navigation.drop_host(drag, group.clone(), cx);
+            }
+        }))
+        .into_any_element()
 }
 
 fn navigation_item_row(

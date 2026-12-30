@@ -31,6 +31,8 @@ Plain TOML files use `schema_version = 1`; `hosts/*.toml` use `schema_version = 
 
 `[android].showDevices` adds a group with the phones that `adb` sees; it is off by default. `groupName`, `groupIcon` and `groupPinned` work as for serial ports. `adbPath` is the `adb` file or its folder. When it is empty, Dustterm looks in its own folder, in `PATH`, in `ANDROID_HOME` and in the Android Studio folder.
 
+`[hostList].order` keeps the order of the host list that you set by dragging: ids of groups, hosts and local terminals. Entries that are not listed come after them, by name.
+
 `[startup].restoreTabs` (on by default) opens the tabs of the last run at start; when it is off, open tabs are not saved. `closeToTray` (on by default) makes the X button hide the window in the tray; when it is off, the X button ends the program.
 
 `[vault].lockAfterMinutes` (60 by default) is the time without use after which a vault with a master password or a security key locks itself; 0 keeps it open until Dustterm closes. `lockWithScreen` (off by default, Windows only) also locks it with the screen and before sleep.

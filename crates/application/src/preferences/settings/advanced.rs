@@ -150,6 +150,37 @@ pub(super) fn normalize_icon(icon: &mut String) {
     }
 }
 
+/// The order of the host list set with the mouse.
+#[derive(Debug, Clone, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct HostListSettings {
+    /// Ids of groups, hosts and local terminals. Those not listed come after them.
+    pub order: Vec<String>,
+}
+
+const MAX_HOST_LIST_ORDER: usize = 8_192;
+
+impl HostListSettings {
+    /// Puts neighbours of one group, or the groups themselves, in this order.
+    pub fn place(&mut self, ids: Vec<String>) {
+        self.order.retain(|id| !ids.contains(id));
+        self.order.extend(ids);
+    }
+
+    pub(super) fn normalized(mut self) -> Self {
+        let mut seen = std::collections::HashSet::new();
+        self.order.retain(|id| {
+            !id.is_empty()
+                && id.len() <= 256
+                && !id.chars().any(char::is_control)
+                && seen.insert(id.clone())
+        });
+        let surplus = self.order.len().saturating_sub(MAX_HOST_LIST_ORDER);
+        self.order.drain(..surplus);
+        self
+    }
+}
+
 /// Phones with Android in the host list, reached with the `adb` program of the user.
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", default)]
@@ -768,4 +799,20 @@ fn default_tool_rail_order() -> Vec<ToolRailToolId> {
         ToolRailToolId::Logs,
         ToolRailToolId::Containers,
     ]
+}
+
+#[cfg(test)]
+mod host_list_tests {
+    use super::HostListSettings;
+
+    #[test]
+    fn placed_entries_keep_the_others_and_never_repeat() {
+        let ids = |ids: &[&str]| ids.iter().map(|id| (*id).to_owned()).collect::<Vec<_>>();
+        let mut list = HostListSettings { order: ids(&["a", "b", "x"]) };
+        list.place(ids(&["b", "a", "new"]));
+        assert_eq!(list.order, ["x", "b", "a", "new"]);
+
+        let list = HostListSettings { order: ids(&["a", "", "a", "bad\n"]) };
+        assert_eq!(list.normalized().order, ["a"]);
+    }
 }

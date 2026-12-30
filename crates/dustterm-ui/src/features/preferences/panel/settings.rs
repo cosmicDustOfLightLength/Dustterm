@@ -311,6 +311,10 @@ impl PreferencesPanel {
         );
     }
 
+    pub(crate) fn place_in_host_list(&mut self, ids: Vec<String>, cx: &mut Context<Self>) {
+        self.edit_settings(|settings| settings.host_list.place(ids), cx);
+    }
+
     pub(crate) fn set_confirm_close_tab(&mut self, enabled: bool, cx: &mut Context<Self>) -> bool {
         if self.settings_controls_locked() {
             return false;

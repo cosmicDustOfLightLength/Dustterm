@@ -432,6 +432,7 @@ fn local_and_remote_hosts_interleave_by_order_and_name() {
         &[local_alpha, local_bravo, local_equal],
         &[],
         "",
+        &std::collections::HashMap::new(),
     );
     let displayed = items
         .iter()
@@ -471,6 +472,7 @@ fn pinned_container_is_nested_after_its_parent_and_searchable() {
         &[],
         std::slice::from_ref(&pin),
         "",
+        &std::collections::HashMap::new(),
     );
     assert!(matches!(
         items.as_slice(),

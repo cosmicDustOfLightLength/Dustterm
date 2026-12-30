@@ -1549,6 +1549,12 @@ pub(super) fn handle_host_navigation_event(
             root.choose_serial_port_speed(port, *speed, cx);
             return;
         }
+        HostNavigationEvent::OrderChanged { ids } => {
+            root.preferences_panel.update(cx, |panel, cx| {
+                panel.place_in_host_list(ids.clone(), cx);
+            });
+            return;
+        }
         HostNavigationEvent::DeviceGroupPinRequested {
             serial_ports,
             pinned,
@@ -1645,6 +1651,7 @@ pub(super) fn handle_host_navigation_event(
         HostNavigationEvent::OpenSftpWorkbenchRequested
         | HostNavigationEvent::SerialPortSpeedChosen { .. }
         | HostNavigationEvent::DeviceGroupPinRequested { .. }
+        | HostNavigationEvent::OrderChanged { .. }
         | HostNavigationEvent::HostSelected { .. }
         | HostNavigationEvent::LocalProfileSelected { .. }
         | HostNavigationEvent::LocalProfileConnectRequested { .. }

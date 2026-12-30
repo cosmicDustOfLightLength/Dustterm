@@ -1706,3 +1706,76 @@ fn connected_serial_ports_make_their_own_group(app: &mut TestAppContext) {
         HostNavigationEvent::ConnectRequested { host_id, new_tab: false } if host_id == &com16
     )));
 }
+
+/// Drags to the upper or the lower part of the target.
+fn drag_beside(visual: &mut VisualTestContext, source: &str, target: &str, after: bool) {
+    begin_host_drag(visual, source, true);
+    let target = bounds(visual, target);
+    let y = if after { target.bottom() - px(3.) } else { target.top() + px(3.) };
+    let end = point(target.center().x, y);
+    visual.simulate_mouse_move(end, Some(MouseButton::Left), Modifiers::default());
+    draw(visual);
+    visual.simulate_mouse_up(end, MouseButton::Left, Modifiers::default());
+    draw(visual);
+}
+
+fn last_order(events: &[HostNavigationEvent]) -> Option<Vec<String>> {
+    events.iter().rev().find_map(|event| match event {
+        HostNavigationEvent::OrderChanged { ids } => Some(ids.clone()),
+        _ => None,
+    })
+}
+
+#[gpui_kit::test]
+fn hosts_and_groups_are_placed_with_the_mouse(app: &mut TestAppContext) {
+    let (_runtime, _directory, navigation, events, _subscription, visual) = fixture(
+        app,
+        vec![
+            remote("remote-a", None),
+            remote("remote-b", None),
+            remote("remote-c", None),
+        ],
+        Vec::new(),
+        vec![group("a"), group("b")],
+        ConfigurationMode::ReadWrite,
+    );
+    draw(visual);
+
+    drag_beside(visual, "host-navigation-host-remote-c", "host-navigation-host-remote-a", false);
+    let order = last_order(&events.borrow()).unwrap();
+    assert_eq!(order, ["remote-c", "remote-a", "remote-b"]);
+    visual.update(|_, app| {
+        navigation.update(app, |navigation, cx| {
+            navigation.set_host_list_order(&order, cx);
+            assert_eq!(navigation.row_ids(None), order);
+        });
+    });
+    draw(visual);
+
+    drag_beside(visual, "host-navigation-host-remote-c", "host-navigation-host-remote-a", true);
+    let order = last_order(&events.borrow()).unwrap();
+    assert_eq!(order, ["remote-a", "remote-c", "remote-b"]);
+
+    drag_beside(visual, "host-navigation-group-b", "host-navigation-group-a", false);
+    let order = last_order(&events.borrow()).unwrap();
+    assert_eq!(order.iter().filter(|id| id.len() == 1).collect::<Vec<_>>(), ["b", "a"]);
+    visual.update(|_, app| {
+        navigation.update(app, |navigation, cx| {
+            navigation.set_host_list_order(&order, cx);
+            assert_eq!(navigation.visible_group_ids(), ["b", "a"]);
+        });
+    });
+}
+
+#[test]
+fn a_row_goes_beside_its_target_or_stays() {
+    let ids = || ["a", "b", "c"].map(str::to_owned).to_vec();
+    let place = |target: &str, after| super::DropPlace {
+        target: target.to_owned(),
+        after,
+    };
+    assert_eq!(super::placed_beside(ids(), "c", &place("a", true)).unwrap(), ["a", "c", "b"]);
+    assert_eq!(super::placed_beside(ids(), "new", &place("b", false)).unwrap(), ["a", "new", "b", "c"]);
+    assert_eq!(super::placed_beside(ids(), "b", &place("a", true)), None);
+    assert_eq!(super::placed_beside(ids(), "b", &place("missing", true)), None);
+}
