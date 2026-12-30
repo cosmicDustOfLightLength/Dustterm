@@ -1488,7 +1488,14 @@ impl RootView {
             );
         }
         let group_projections = controller.tab_group_projections();
+        let mut connections = std::collections::HashMap::new();
+        for (pane_id, pane) in self.workspace_runtime.panes() {
+            if let Some(connected) = self.pane_connected(pane_id) {
+                *connections.entry(pane.tab_id.clone()).or_insert(false) |= connected;
+            }
+        }
         self.workspace_tabs_view.update(cx, |tabs, cx| {
+            tabs.set_connections(connections);
             tabs.set_groups(group_projections, cx);
             tabs.set_projection(tab_projections, cx);
         });

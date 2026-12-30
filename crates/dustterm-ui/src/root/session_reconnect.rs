@@ -626,6 +626,63 @@ impl RootView {
             })
     }
 
+    /// Whether the pane is connected; `None` for a local shell, which has no connection.
+    pub(super) fn pane_connected(&self, pane_id: &PaneId) -> Option<bool> {
+        let pane = self.workspace_runtime.pane(pane_id)?;
+        if matches!(pane.target.as_ref()?, SessionTarget::Local(_)) {
+            return None;
+        }
+        Some(
+            pane.phase == RuntimePanePhase::Ready
+                && pane.session_id.is_some()
+                && !self.pane_session_disconnected(pane_id),
+        )
+    }
+
+    /// Ends the connection; the pane stays with its text and can be connected again. With `focus`
+    /// the pane gets the keyboard afterwards, so that Enter does that.
+    pub(super) fn disconnect_workspace_pane(
+        &mut self,
+        tab_id: TabId,
+        pane_id: PaneId,
+        focus: bool,
+        cx: &mut Context<Self>,
+    ) {
+        if self.pane_connected(&pane_id) != Some(true) {
+            return;
+        }
+        let Some(session_id) = self
+            .workspace_runtime
+            .pane(&pane_id)
+            .and_then(|pane| pane.session_id.clone())
+        else {
+            return;
+        };
+        self.serial_reconnects.released.insert(pane_id.clone());
+        let sessions = Arc::clone(&self.services.sessions);
+        let executor = self.services.executor.clone();
+        let window_handle = self.window_handle;
+        cx.spawn(async move |this, cx| {
+            let result = executor
+                .run(move |_| async move { sessions.disconnect(session_id).await })
+                .await;
+            let _ = cx.update_window(window_handle, move |_, window, app| {
+                let _ = this.update(app, |root, cx| {
+                    if let Err(error) = result {
+                        root.status =
+                            Some(crate::locale::static_text(error.public_message()).into());
+                    }
+                    root.refresh_session_reconnect_state(tab_id.clone(), pane_id.clone(), cx);
+                    if focus {
+                        root.focus_workspace_pane(tab_id, pane_id, window, cx);
+                    }
+                    cx.notify();
+                });
+            });
+        })
+        .detach();
+    }
+
     pub(super) fn reconnect_workspace_pane(
         &mut self,
         tab_id: TabId,
@@ -656,6 +713,7 @@ impl RootView {
             return;
         }
         let host_key_lease = pane.external_lease.clone();
+        self.serial_reconnects.released.remove(&pane_id);
         let Some((attempt_id, cancellation, operation)) = self.session_reconnect.begin_attempt(
             &pane_id,
             &tab_id,

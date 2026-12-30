@@ -708,6 +708,9 @@ impl WorkspaceController {
             WorkspaceTabEvent::Duplicate(_) => {
                 Err(AppError::unsupported("Duplicating a tab must be handled by the workspace root"))
             }
+            WorkspaceTabEvent::Disconnect(_) => {
+                Err(AppError::unsupported("Disconnecting a tab must be handled by the workspace root"))
+            }
             WorkspaceTabEvent::Activate(tab_id) => self.activate_tab(&tab_id),
             WorkspaceTabEvent::Close(tab_id) => self.begin_close_tab(&tab_id),
             WorkspaceTabEvent::CloseBatch(intent) => self.begin_close_batch(intent),

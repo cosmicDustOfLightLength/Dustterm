@@ -25,6 +25,8 @@ pub(super) struct SerialReconnects {
     tries: HashMap<PaneId, u8>,
     /// Their failures are expected and not shown as messages.
     quiet: HashSet<PaneId>,
+    /// Disconnected by the user, for example to flash the device with another program.
+    pub(super) released: HashSet<PaneId>,
 }
 
 impl SerialReconnects {
@@ -102,6 +104,7 @@ impl RootView {
         }
         self.workspace_runtime
             .panes()
+            .filter(|(pane_id, _)| !self.serial_reconnects.released.contains(*pane_id))
             .filter_map(|(pane_id, pane)| {
                 let device = match (pane.target.as_ref(), pane.persisted.target.as_ref()) {
                     (Some(SessionTarget::Serial(target)), _) => target.device.clone(),

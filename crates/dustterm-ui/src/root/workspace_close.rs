@@ -1889,6 +1889,19 @@ impl RootView {
             self.duplicate_terminal_tab(tab_id, window, cx);
             return false;
         }
+        if let WorkspaceTabEvent::Disconnect(tab_id) = event {
+            let focused = self.workspace_controller.as_ref().and_then(|controller| {
+                let workspace = controller.snapshot();
+                (workspace.active_tab_id.as_ref() == Some(tab_id))
+                    .then(|| workspace.focused_pane_id.clone())
+                    .flatten()
+            });
+            for pane_id in self.tab_pane_ids(tab_id) {
+                let focus = focused.as_ref() == Some(&pane_id);
+                self.disconnect_workspace_pane(tab_id.clone(), pane_id, focus, cx);
+            }
+            return false;
+        }
         if self.defer_transfer_close_until_clear(event, window, cx) {
             return false;
         }
@@ -1896,6 +1909,14 @@ impl RootView {
             self.discard_unresourced_failed_split_candidate(cx);
         }
         self.apply_workspace_tab_event(event, window, cx)
+    }
+
+    pub(super) fn tab_pane_ids(&self, tab_id: &TabId) -> Vec<PaneId> {
+        self.workspace_runtime
+            .panes()
+            .filter(|(_, pane)| &pane.tab_id == tab_id)
+            .map(|(pane_id, _)| pane_id.clone())
+            .collect()
     }
 
     fn apply_workspace_tab_event(

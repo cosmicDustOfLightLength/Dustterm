@@ -2,13 +2,18 @@
 
 use gpui_kit::{
     App, Context, Entity, Window,
+    assets::IconName,
     component::{
         WindowExt as _,
         menu::{PopupMenu, PopupMenuItem},
     },
 };
 use dustterm_application::sessions::UiSessionBinding;
-use dustterm_domain::{sessions::SessionOwner, workspace::SplitDirection};
+use dustterm_domain::{
+    identity::{PaneId, TabId},
+    sessions::SessionOwner,
+    workspace::SplitDirection,
+};
 use dustterm_terminal::input::{
     InputModifiers, KeyPhase, TerminalInputEvent, TerminalKey, TerminalKeyEvent,
 };
@@ -36,6 +41,8 @@ pub(crate) enum TerminalContextMenuAction {
         direction: SplitDirection,
         before: bool,
     },
+    Disconnect,
+    Close,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -130,25 +137,41 @@ pub(crate) fn build_terminal_context_menu(
             TerminalContextMenuAction::ClearScreen,
         ));
     }
-    let serial_port = match &binding.owner {
-        SessionOwner::Ui { pane_id, .. } => root.read(cx).pane_is_serial_port(pane_id),
-        SessionOwner::Service { .. } => false,
-    };
-    if serial_port {
+    let SessionOwner::Ui { tab_id, pane_id } = &binding.owner else {
         return menu;
-    }
-    menu = menu.separator();
-    for (action, en) in terminal_split_menu_actions() {
-        menu = menu.item(context_menu_item(
-            crate::locale::text(en),
+    };
+    let (serial_port, connected, split) = {
+        let root = root.read(cx);
+        (
+            root.pane_is_serial_port(pane_id),
+            root.pane_connected(pane_id),
+            root.tab_pane_ids(tab_id).len() > 1,
+        )
+    };
+    let item = |label, action| {
+        context_menu_item(
+            crate::locale::text(label),
             root.clone(),
             input_handler.clone(),
             tools.clone(),
             binding.clone(),
             action,
-        ));
+        )
+    };
+    if !serial_port {
+        menu = menu.separator();
+        for (action, en) in terminal_split_menu_actions() {
+            menu = menu.item(item(en, action));
+        }
     }
-    menu
+    menu = menu.separator();
+    if let Some(connected) = connected {
+        menu = menu.item(
+            item("Disconnect", TerminalContextMenuAction::Disconnect).disabled(!connected),
+        );
+    }
+    let close = if split { "Close pane" } else { "Close tab" };
+    menu.item(item(close, TerminalContextMenuAction::Close).danger())
 }
 
 fn terminal_split_menu_actions() -> [(TerminalContextMenuAction, &'static str); 4] {
@@ -185,6 +208,41 @@ fn terminal_split_menu_actions() -> [(TerminalContextMenuAction, &'static str); 
     ]
 }
 
+fn icon(action: TerminalContextMenuAction) -> IconName {
+    use TerminalContextMenuAction as Action;
+    match action {
+        Action::CopySelection => IconName::Copy,
+        Action::ClearSelection => IconName::SquareX,
+        Action::SelectAll => IconName::SquareDashed,
+        Action::Paste => IconName::ClipboardPaste,
+        Action::Search => IconName::Search,
+        Action::ClearScrollback => IconName::Eraser,
+        Action::ClearScreen => IconName::Keyboard,
+        Action::Split {
+            direction: SplitDirection::Horizontal,
+            before,
+        } => {
+            if before {
+                IconName::PanelLeft
+            } else {
+                IconName::PanelRight
+            }
+        }
+        Action::Split {
+            direction: SplitDirection::Vertical,
+            before,
+        } => {
+            if before {
+                IconName::PanelTop
+            } else {
+                IconName::PanelBottom
+            }
+        }
+        Action::Disconnect => IconName::Unplug,
+        Action::Close => IconName::X,
+    }
+}
+
 fn context_menu_item(
     label: impl Into<gpui_kit::SharedString>,
     root: Entity<RootView>,
@@ -193,7 +251,7 @@ fn context_menu_item(
     binding: UiSessionBinding,
     action: TerminalContextMenuAction,
 ) -> PopupMenuItem {
-    PopupMenuItem::new(label).on_click(move |_, window, cx| {
+    PopupMenuItem::new(label).icon(icon(action)).on_click(move |_, window, cx| {
         let binding = binding.clone();
         let input_handler = input_handler.clone();
         let tools = tools.clone();
@@ -330,6 +388,8 @@ impl RootView {
                 | TerminalContextMenuAction::Search
                 | TerminalContextMenuAction::ClearScrollback
                 | TerminalContextMenuAction::Split { .. }
+                | TerminalContextMenuAction::Disconnect
+                | TerminalContextMenuAction::Close
         );
         let target_is_active = if read_only_action {
             terminal_context_view_target_is_active(self, &binding, &tools, cx)
@@ -411,6 +471,18 @@ impl RootView {
                     TerminalContextMenuOutcome::TargetChanged
                 }
             }
+            TerminalContextMenuAction::Disconnect => {
+                if let SessionOwner::Ui { tab_id, pane_id } = binding.owner {
+                    self.disconnect_workspace_pane(tab_id, pane_id, false, cx);
+                }
+                TerminalContextMenuOutcome::Completed
+            }
+            TerminalContextMenuAction::Close => {
+                if let SessionOwner::Ui { tab_id, pane_id } = binding.owner {
+                    self.close_pane_from_menu(tab_id, pane_id, window, cx);
+                }
+                TerminalContextMenuOutcome::Completed
+            }
             TerminalContextMenuAction::Split { .. } => {
                 let SessionOwner::Ui { tab_id, pane_id } = &binding.owner else {
                     return TerminalContextMenuOutcome::InputRejected;
@@ -448,7 +520,9 @@ impl RootView {
                     | TerminalContextMenuAction::Search
                     | TerminalContextMenuAction::ClearScrollback
                     | TerminalContextMenuAction::ClearScreen
-                    | TerminalContextMenuAction::SelectAll => {
+                    | TerminalContextMenuAction::SelectAll
+                    | TerminalContextMenuAction::Disconnect
+                    | TerminalContextMenuAction::Close => {
                         return TerminalContextMenuOutcome::InputRejected;
                     }
                     TerminalContextMenuAction::Split { .. } => {
@@ -458,6 +532,31 @@ impl RootView {
                 self.handle_terminal_tools_event_from(tools, &event, window, cx);
                 TerminalContextMenuOutcome::Completed
             }
+        }
+    }
+
+    /// Asks the same questions as the crosses of the tab and of the pane.
+    fn close_pane_from_menu(
+        &mut self,
+        tab_id: TabId,
+        pane_id: PaneId,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.tab_pane_ids(&tab_id).len() > 1 {
+            self.handle_workspace_render_event(
+                WorkspaceRenderEvent::Pane {
+                    tab_id,
+                    event: WorkspacePaneEvent::Close(pane_id),
+                },
+                window,
+                cx,
+            );
+        } else {
+            let tabs = self.workspace_tabs_view.clone();
+            window.defer(cx, move |window, cx| {
+                tabs.update(cx, |tabs, cx| tabs.request_close_tab(tab_id, window, cx));
+            });
         }
     }
 

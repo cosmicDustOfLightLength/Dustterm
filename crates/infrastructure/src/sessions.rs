@@ -1929,6 +1929,8 @@ enum SessionRecoveryMode {
     AutomaticReconnect,
     ExplicitReconnect,
     ExplicitRestart,
+    /// Only the first half of a restart: the old connection ends and no new one is opened.
+    Disconnect,
 }
 
 impl SessionRecoveryMode {
@@ -1937,6 +1939,7 @@ impl SessionRecoveryMode {
             Self::AutomaticReconnect => "The automatic reconnect was cancelled",
             Self::ExplicitReconnect => "Reconnecting the terminal was cancelled",
             Self::ExplicitRestart => "Restarting the terminal was cancelled",
+            Self::Disconnect => "Disconnecting the terminal was cancelled",
         })
     }
 
@@ -1945,12 +1948,13 @@ impl SessionRecoveryMode {
             Self::AutomaticReconnect => "The runtime is closing during the terminal's automatic reconnect",
             Self::ExplicitReconnect => "The runtime is closing during the terminal reconnect",
             Self::ExplicitRestart => "The runtime is closing during the terminal restart",
+            Self::Disconnect => "The runtime is closing while the terminal disconnects",
         })
     }
 
     fn started_event(self) -> SessionLifecycleEvent {
         match self {
-            Self::ExplicitRestart => SessionLifecycleEvent::RestartStarted,
+            Self::ExplicitRestart | Self::Disconnect => SessionLifecycleEvent::RestartStarted,
             Self::AutomaticReconnect | Self::ExplicitReconnect => {
                 SessionLifecycleEvent::ReconnectStarted
             }
@@ -1958,7 +1962,7 @@ impl SessionRecoveryMode {
     }
 
     fn accepts_unknown_exit_status(self, previous: SessionLifecycle) -> bool {
-        self == Self::ExplicitRestart
+        matches!(self, Self::ExplicitRestart | Self::Disconnect)
             || matches!(
                 previous,
                 SessionLifecycle::Exited | SessionLifecycle::Failed
@@ -2015,6 +2019,7 @@ impl SessionManager {
             let event = mode.started_event();
             let conflict = match mode {
                 SessionRecoveryMode::ExplicitRestart => "The terminal cannot restart in place in its current state",
+                SessionRecoveryMode::Disconnect => "The terminal cannot disconnect in its current state",
                 SessionRecoveryMode::AutomaticReconnect
                 | SessionRecoveryMode::ExplicitReconnect => "The terminal cannot reconnect in place in its current state",
             };
@@ -2059,6 +2064,11 @@ impl SessionManager {
             current_cancellation.cancel();
         }
 
+        if mode == SessionRecoveryMode::Disconnect {
+            session.auto_reconnect.lock().await.last_error = None;
+            mark_reconnect_failed(&session, None).await;
+            return Ok(session.state.lock().await.info.clone());
+        }
         if caller_cancellation.is_cancelled() {
             mark_reconnect_failed(&session, None).await;
             return Err(mode.cancelled_error());
@@ -3445,6 +3455,16 @@ impl SessionService for SessionManager {
         }
         notify_lifecycle_change(&session);
         Ok(())
+    }
+
+    async fn disconnect(&self, session_id: SessionId) -> AppResult<()> {
+        self.recover_session_cancellable_mode(
+            session_id,
+            CancellationToken::new(),
+            SessionRecoveryMode::Disconnect,
+        )
+        .await
+        .map(|_| ())
     }
 
     async fn restart_cancellable(

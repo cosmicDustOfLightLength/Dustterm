@@ -2,7 +2,11 @@
 
 use gpui_kit::{
     Context, Entity, SharedString, Window,
-    component::menu::{PopupMenu, PopupMenuItem},
+    assets::IconName,
+    component::{
+        Icon,
+        menu::{PopupMenu, PopupMenuItem},
+    },
     div, linear_color_stop, linear_gradient,
     prelude::*,
     px, rgb,
@@ -311,6 +315,7 @@ pub(super) fn tab_action_menu(
             exists,
             tab_kind,
             secondary_window,
+            connected,
         ) = {
             let tabs = view.read(app);
             let selected_tab = tabs.projection.iter().find(|tab| tab.id == tab_for_rename);
@@ -351,6 +356,7 @@ pub(super) fn tab_action_menu(
                 exists,
                 tab_kind,
                 tabs.secondary_window,
+                tabs.connections.get(&tab_for_rename).copied(),
             )
         };
         if !exists {
@@ -364,7 +370,7 @@ pub(super) fn tab_action_menu(
             };
             let close_entity = view.clone();
             let close_id = tab_for_rename.clone();
-            return menu.item(PopupMenuItem::new(close_label).danger().on_click(
+            return menu.item(PopupMenuItem::new(close_label).icon(IconName::X).danger().on_click(
                 move |_, window, app| {
                     let tab_id = close_id.clone();
                     let close_entity = close_entity.clone();
@@ -386,32 +392,34 @@ pub(super) fn tab_action_menu(
                 view.clone(),
                 label,
                 WorkspaceTabEvent::TransferWindow(tab_for_rename.clone()),
-            ));
+            ).icon(IconName::AppWindow));
             menu = menu.item(event_item(
                 view.clone(),
                 crate::locale::text("Duplicate tab"),
                 WorkspaceTabEvent::Duplicate(tab_for_rename.clone()),
-            ));
+            ).icon(IconName::CopyPlus));
         }
         if let Some(tab_kind) = tab_kind {
             for event in workspace_file_context_action_events(&tab_kind, &tab_for_rename) {
                 let WorkspaceTabEvent::FileAction { action, .. } = &event else {
                     continue;
                 };
-                let label_en = match action {
-                    super::super::WorkspaceFileTabAction::CopyFullPath => "Copy full path",
-                    super::super::WorkspaceFileTabAction::Reload => "Reload",
+                let (label_en, icon) = match action {
+                    super::super::WorkspaceFileTabAction::CopyFullPath => {
+                        ("Copy full path", IconName::Copy)
+                    }
+                    super::super::WorkspaceFileTabAction::Reload => ("Reload", IconName::RefreshCw),
                 };
                 menu = menu.item(event_item(
                     view.clone(),
                     crate::locale::text(label_en),
                     event,
-                ));
+                ).icon(icon));
             }
         }
         let rename_entity = view.clone();
         let rename_id = tab_for_rename.clone();
-        menu = menu.item(PopupMenuItem::new(crate::locale::text("Rename")).on_click(
+        menu = menu.item(PopupMenuItem::new(crate::locale::text("Rename")).icon(IconName::Pencil).on_click(
             move |_, window, app| {
                 let tab_id = rename_id.clone();
                 rename_entity.update(app, |tabs, cx| {
@@ -425,7 +433,7 @@ pub(super) fn tab_action_menu(
         let create_entity = view.clone();
         let create_tab_id = tab_for_rename.clone();
         menu = menu.item(
-            PopupMenuItem::new(crate::locale::text("Create group from tab")).on_click(
+            PopupMenuItem::new(crate::locale::text("Create group from tab")).icon(IconName::FolderPlus).on_click(
                 move |_, window, app| {
                     let tab_id = create_tab_id.clone();
                     create_entity.update(app, |tabs, cx| {
@@ -449,12 +457,13 @@ pub(super) fn tab_action_menu(
                     tab_id: tab_for_rename.clone(),
                     group_id: None,
                 },
-            ));
+            ).icon(IconName::FolderOutput));
         }
         if !target_groups.is_empty() {
             let move_entity = view.clone();
             let move_tab_id = tab_for_rename.clone();
-            menu = menu.submenu(
+            menu = menu.submenu_with_icon(
+                Some(Icon::new(IconName::FolderInput)),
                 crate::locale::text("Move to group"),
                 window,
                 app,
@@ -499,7 +508,7 @@ pub(super) fn tab_action_menu(
                         group_id: group_id.clone(),
                         direction: GroupTabMoveDirection::Earlier,
                     },
-                ));
+                ).icon(IconName::ArrowLeft));
             }
             if can_move_group_tab_later {
                 menu = menu.item(event_item(
@@ -510,16 +519,28 @@ pub(super) fn tab_action_menu(
                         group_id: group_id.clone(),
                         direction: GroupTabMoveDirection::Later,
                     },
-                ));
+                ).icon(IconName::ArrowRight));
             }
         }
 
         menu = menu.separator();
 
+        if let Some(connected) = connected {
+            menu = menu.item(
+                event_item(
+                    view.clone(),
+                    crate::locale::text("Disconnect"),
+                    WorkspaceTabEvent::Disconnect(tab_for_rename.clone()),
+                )
+                .icon(IconName::Unplug)
+                .disabled(!connected),
+            );
+        }
+
         let close_entity = view.clone();
         let close_id = tab_for_rename.clone();
         menu = menu.item(
-            PopupMenuItem::new(crate::locale::text("Close"))
+            PopupMenuItem::new(crate::locale::text("Close")).icon(IconName::X)
                 .danger()
                 .on_click(move |_, window, app| {
                     let tab_id = close_id.clone();
@@ -535,7 +556,7 @@ pub(super) fn tab_action_menu(
         if let Some(intent) = group_others_intent {
             let group_others_entity = view.clone();
             menu = menu.item(
-                PopupMenuItem::new(crate::locale::text("Close other tabs in group"))
+                PopupMenuItem::new(crate::locale::text("Close other tabs in group")).icon(IconName::ListX)
                     .danger()
                     .on_click(move |_, window, app| {
                         let intent = intent.clone();
@@ -552,7 +573,7 @@ pub(super) fn tab_action_menu(
         if let Some(intent) = right_intent {
             let right_entity = view.clone();
             menu = menu.item(
-                PopupMenuItem::new(crate::locale::text("Close tabs to the right"))
+                PopupMenuItem::new(crate::locale::text("Close tabs to the right")).icon(IconName::ArrowRightToLine)
                     .danger()
                     .on_click(move |_, window, app| {
                         let intent = intent.clone();
@@ -568,7 +589,7 @@ pub(super) fn tab_action_menu(
         if let Some(intent) = others_intent {
             let others_entity = view.clone();
             menu = menu.item(
-                PopupMenuItem::new(crate::locale::text("Close other tabs"))
+                PopupMenuItem::new(crate::locale::text("Close other tabs")).icon(IconName::CopyX)
                     .danger()
                     .on_click(move |_, window, app| {
                         let intent = intent.clone();

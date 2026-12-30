@@ -881,6 +881,11 @@ pub trait SessionService: Send + Sync {
         Err(AppError::unsupported("The terminal service does not support explicit session restarts"))
     }
 
+    /// Ends the connection and keeps the session with its text, so that it can be connected again.
+    async fn disconnect(&self, _session_id: SessionId) -> AppResult<()> {
+        Err(AppError::unsupported("The terminal service cannot disconnect a session"))
+    }
+
     async fn reconnect_status(&self, _session_id: SessionId) -> AppResult<SessionReconnectStatus> {
         Ok(SessionReconnectStatus::default())
     }

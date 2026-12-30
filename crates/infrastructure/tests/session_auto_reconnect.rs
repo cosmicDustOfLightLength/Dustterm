@@ -176,6 +176,48 @@ async fn enabled_setting_reconnects_same_ui_session_after_typed_disconnect() {
 }
 
 #[tokio::test]
+async fn a_session_disconnected_by_the_user_waits_until_it_is_connected_again() {
+    let factory = Arc::new(ReconnectingFactory::new(0));
+    let manager = Arc::new(SessionManager::new(
+        factory.clone(),
+        tokio::runtime::Handle::current(),
+        SessionRuntimeConfig::default(),
+    ));
+    manager
+        .set_auto_reconnect_enabled(true)
+        .await
+        .expect("manager accepts the settings snapshot");
+    let created = manager
+        .create(create_request())
+        .await
+        .expect("interactive SSH test session opens");
+
+    // Even a transport that reports a lost connection is not connected by itself.
+    let control = factory.latest_control.lock().await.clone().expect("control");
+    control.retryable_disconnect.store(true, Ordering::Release);
+    manager
+        .disconnect(created.session_id.clone())
+        .await
+        .expect("the connection ends");
+    assert!(control.peer.lock().await.is_none(), "the transport is closed");
+    tokio::time::sleep(Duration::from_millis(1200)).await;
+    assert_eq!(factory.open_count.load(Ordering::Acquire), 1);
+    let sessions = manager.list(Default::default()).await.expect("session list");
+    assert_eq!(sessions[0].lifecycle, SessionLifecycle::Failed);
+
+    manager
+        .reconnect(created.session_id.clone())
+        .await
+        .expect("the same session connects again");
+    wait_for_running_session(&manager, &created.session_id).await;
+    assert_eq!(factory.open_count.load(Ordering::Acquire), 2);
+    manager
+        .close_all_until(Instant::now() + Duration::from_secs(5))
+        .await
+        .expect("the session closes cleanly");
+}
+
+#[tokio::test]
 async fn disabling_setting_cancels_a_queued_retry() {
     let factory = Arc::new(ReconnectingFactory::new(1));
     let manager = Arc::new(SessionManager::new(

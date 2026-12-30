@@ -92,6 +92,7 @@ pub enum WorkspaceTabEvent {
     Activate(TabId),
     TransferWindow(TabId),
     Duplicate(TabId),
+    Disconnect(TabId),
     Close(TabId),
     CloseBatch(WorkspaceCloseBatchIntent),
     Reorder {
@@ -341,6 +342,7 @@ pub(crate) fn workspace_tab_event_targets(event: &WorkspaceTabEvent, tab_id: &Ta
         | WorkspaceTabEvent::Activate(target)
         | WorkspaceTabEvent::TransferWindow(target)
         | WorkspaceTabEvent::Duplicate(target)
+        | WorkspaceTabEvent::Disconnect(target)
         | WorkspaceTabEvent::Close(target)
         | WorkspaceTabEvent::Reorder { tab_id: target, .. }
         | WorkspaceTabEvent::MoveWithinGroup { tab_id: target, .. }
@@ -452,6 +454,8 @@ impl WorkspaceCloseBatchIntent {
 pub struct WorkspaceTabs {
     projection: Vec<WorkspaceTabProjection>,
     attention_tabs: HashSet<TabId>,
+    /// Tabs with a remote terminal or a serial port, and whether any of them is connected.
+    connections: HashMap<TabId, bool>,
     groups: Vec<WorkspaceTabGroupProjection>,
     host_navigation: Option<Entity<HostNavigation>>,
     create_target_picker_open: bool,
@@ -777,6 +781,7 @@ impl WorkspaceTabs {
         Self {
             projection,
             attention_tabs: HashSet::new(),
+            connections: HashMap::new(),
             groups: Vec::new(),
             host_navigation: None,
             create_target_picker_open: false,
@@ -813,6 +818,10 @@ impl WorkspaceTabs {
 
     pub(crate) fn set_secondary_window(&mut self, secondary: bool) {
         self.secondary_window = secondary;
+    }
+
+    pub(crate) fn set_connections(&mut self, connections: HashMap<TabId, bool>) {
+        self.connections = connections;
     }
 
     pub fn set_projection(
@@ -1586,7 +1595,7 @@ impl WorkspaceTabs {
         )
     }
 
-    fn request_close_tab(&mut self, tab_id: TabId, window: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn request_close_tab(&mut self, tab_id: TabId, window: &mut Window, cx: &mut Context<Self>) {
         let _ = self.request_close_event(
             WorkspaceTabEvent::Close(tab_id.clone()),
             vec![tab_id],
