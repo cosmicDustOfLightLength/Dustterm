@@ -63,10 +63,17 @@ cat /proc/net/dev 2>/dev/null
 _k_rc=$?
 printf '\n===DUSTTERM_SI_NET_DEV_AFTER_RC===\n%s\n' "$_k_rc"
 
-# Disks. Every 15 seconds, as everything below.
+# Programs that could wait for a device get at most 4 seconds.
+_k_to=
+if timeout -k 1 1 true >/dev/null 2>&1; then _k_to="timeout -k 1 4"; elif timeout 1 true >/dev/null 2>&1; then _k_to="timeout 4"; fi
+_k_run() { $_k_to "$@"; }
+
+# Disks. Every 15 seconds, as everything below. If a network disk does not answer, only the local
+# ones are read.
 printf '\n===DUSTTERM_SI_DISKS===\n'
-df -Pk 2>/dev/null
+_k_run df -Pk 2>/dev/null
 _k_rc=$?
+case $_k_rc in 124 | 137) _k_run df -Pkl 2>/dev/null; _k_rc=$? ;; esac
 printf '\n===DUSTTERM_SI_DISKS_RC===\n%s\n' "$_k_rc"
 
 # Processes: number, state, use of the processor and memory, name; never the arguments. The ps of
@@ -88,9 +95,7 @@ $1 == "VmRSS:" { rss[pid] = $2 }
 _k_rc=$?
 printf '\n===DUSTTERM_SI_PROCESSES_RC===\n%s\n' "$_k_rc"
 
-# Graphics cards and NPUs, if their programs are there; each gets at most 4 seconds.
-_k_to=""
-_k_run() { if [ -z "$_k_to" ]; then if command -v timeout >/dev/null 2>&1 && timeout 1 true >/dev/null 2>&1; then _k_to=yes; else _k_to=no; fi; fi; if [ "$_k_to" = yes ]; then timeout 4 "$@"; else "$@"; fi; }
+# Graphics cards and NPUs, if their programs are there.
 if command -v nvidia-smi >/dev/null 2>&1; then
   _k_nv=$(_k_run nvidia-smi --query-gpu=name,driver_version,memory.total,memory.used,utilization.gpu,temperature.gpu,power.draw --format=csv,noheader,nounits 2>/dev/null)
   _k_nv_rc=$?

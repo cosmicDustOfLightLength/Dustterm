@@ -211,6 +211,13 @@ pub(super) fn build_container_detail_script(
     script
 }
 
+/// `timeout` first asks a program to end after 4 seconds and kills it a second later: one that waits
+/// for a dead disk ends only when killed. The old BusyBox has no `-k`, or no `timeout` at all.
+const RUN_WITH_TIME_LIMIT: &str = r#"_k_to=
+if timeout -k 1 1 true >/dev/null 2>&1; then _k_to="timeout -k 1 4"; elif timeout 1 true >/dev/null 2>&1; then _k_to="timeout 4"; fi
+_k_run() { $_k_to "$@"; }
+"#;
+
 /// The same units as in `ps`: percent since the process started and KiB.
 const PROCESSES_FROM_PROC: &str = r#"cat /proc/uptime /proc/meminfo /proc/[0-9]*/status /proc/[0-9]*/stat 2>/dev/null | awk '
 NR == 1 { up = $1 }
@@ -246,9 +253,13 @@ fn append_static_sections(script: &mut String, include_cpuinfo: bool) {
 }
 
 fn append_slow_sections(script: &mut String, include_net_dev: bool, device_plan: DeviceProbePlan) {
+    script.push_str(RUN_WITH_TIME_LIMIT);
     script.push_str("printf '\\n===DUSTTERM_SI_DISKS===\\n'\n");
-    script.push_str("df -Pk 2>/dev/null\n");
+    // A network disk that does not answer holds `df` for good, so the local ones are then read
+    // without it.
+    script.push_str("_k_run df -Pk 2>/dev/null\n");
     script.push_str("_k_rc=$?\n");
+    script.push_str("case $_k_rc in 124 | 137) _k_run df -Pkl 2>/dev/null; _k_rc=$? ;; esac\n");
     script.push_str("printf '\\n===DUSTTERM_SI_DISKS_RC===\\n%s\\n' \"$_k_rc\"\n");
 
     if include_net_dev {
@@ -265,12 +276,6 @@ fn append_slow_sections(script: &mut String, include_net_dev: bool, device_plan:
     script.push_str(PROCESSES_FROM_PROC);
     script.push_str("_k_rc=$?\n");
     script.push_str("printf '\\n===DUSTTERM_SI_PROCESSES_RC===\\n%s\\n' \"$_k_rc\"\n");
-
-    if device_plan.probe_nvidia || device_plan.probe_lspci || device_plan.probe_npu {
-        script.push_str(
-            "_k_to=\"\"\n_k_run() { if [ -z \"$_k_to\" ]; then if command -v timeout >/dev/null 2>&1 && timeout 1 true >/dev/null 2>&1; then _k_to=yes; else _k_to=no; fi; fi; if [ \"$_k_to\" = yes ]; then timeout 4 \"$@\"; else \"$@\"; fi; }\n",
-        );
-    }
 
     if device_plan.probe_nvidia {
         script.push_str(
@@ -689,6 +694,33 @@ mod script_file {
         // Dropbear, the SSH server of OpenWrt, refuses commands longer than 9000 bytes; each
         // apostrophe grows when the script is quoted.
         assert!(sent.len() + 4 * sent.matches('\'').count() < 8_500, "too long for Dropbear");
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_disk_that_does_not_answer_leaves_the_other_ones() {
+        // A `df` that hangs without `-l`, as with a network disk whose server is off.
+        let script = build_linux_probe_script(LinuxProbeScriptOptions {
+            collect_static: false,
+            collect_fast: false,
+            collect_slow: true,
+            inline_cpu_delta: false,
+            device_plan: DeviceProbePlan {
+                probe_nvidia: false,
+                probe_lspci: false,
+                probe_npu: false,
+            },
+        })
+        .replace("_k_run df -Pk ", "_k_run sleep 60 ");
+        let output = std::process::Command::new("sh")
+            .args(["-c", &script])
+            .output()
+            .expect("sh");
+        let output = String::from_utf8_lossy(&output.stdout);
+        let sections = parse_script_sections(&output);
+        assert_eq!(section_exit_code(&sections, SEC_DISKS_RC), Some(0));
+        assert!(sections[SEC_DISKS].contains('/'));
+        assert_eq!(section_exit_code(&sections, SEC_PROCESSES_RC), Some(0));
     }
 
     #[cfg(target_os = "linux")]

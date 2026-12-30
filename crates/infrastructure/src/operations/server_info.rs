@@ -54,7 +54,8 @@ use self::probes::{
 const REMOTE_COMMAND_LIMIT: usize = 2 * 1024 * 1024;
 const CONTAINER_COMMAND_LIMIT: usize = 256 * 1024;
 const COMMAND_TIMEOUT: Duration = Duration::from_secs(6);
-const REMOTE_SCRIPT_TIMEOUT: Duration = Duration::from_secs(12);
+/// Longer than all the parts of the script with a time limit together.
+const REMOTE_SCRIPT_TIMEOUT: Duration = Duration::from_secs(30);
 const REMOTE_STREAM_CLEANUP_TIMEOUT: Duration = Duration::from_secs(1);
 const LEASE_CLOSE_TIMEOUT: Duration = Duration::from_secs(2);
 const LOCAL_CPU_INIT_INTERVAL: Duration = Duration::from_millis(200);
@@ -1156,6 +1157,12 @@ impl SystemServerInfoCollector {
                 ServerInfoProbeStatus::NotSampled
             }
         };
+        // `df` reports an error when it cannot read one of the disks, and prints the others.
+        let disk_probe_status = if disks.is_empty() {
+            slow_status(SEC_DISKS_RC)
+        } else {
+            ServerInfoProbeStatus::Available
+        };
         let captured_at = unix_time_ms();
         Ok(ServerInfoSnapshot {
             target,
@@ -1180,7 +1187,7 @@ impl SystemServerInfoCollector {
             process_count,
             running_process_count,
             processes,
-            disk_probe_status: slow_status(SEC_DISKS_RC),
+            disk_probe_status,
             network_probe_status: probe_status_for_tier(collect_fast),
             process_probe_status: slow_status(SEC_PROCESSES_RC),
             gpu_probe_status,
@@ -2085,8 +2092,8 @@ async fn run_remote(
         if exit_code != Some(0) {
             return Err(AppError::remote_exit(exit_code));
         }
-        String::from_utf8(stdout)
-            .map_err(|_| AppError::infrastructure("The remote resource probe output is not UTF-8"))
+        // A process or a disk can have any bytes in its name.
+        Ok(String::from_utf8_lossy(&stdout).into_owned())
     }
     .await;
 
