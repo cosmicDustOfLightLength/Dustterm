@@ -2,6 +2,14 @@
 
 The newest version is at the top. Dustterm also shows the notes of a new version in **Settings → About → Updates**.
 
+## 0.1.12
+
+If you still have 0.1.9 or older, download and start the `setup.exe` file by hand once; see 0.1.10 below.
+
+### Fixed
+
+- After closing a tab whose text size had been changed, the program reported a conflict of the saved workspace, and no other tab could be closed until it was started again.
+
 ## 0.1.11
 
 If you still have 0.1.9 or older, download and start the `setup.exe` file by hand once; see 0.1.10 below.

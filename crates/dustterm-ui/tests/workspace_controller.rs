@@ -283,6 +283,29 @@ fn missing_baseline_synchronizes_created_tab_and_keeps_no_clobber_cas() {
 }
 
 #[test]
+fn the_text_size_of_a_closed_tab_does_not_spoil_the_save() {
+    let mut controller = WorkspaceController::from_missing().unwrap();
+    let mut snapshot = one_terminal_snapshot();
+    snapshot.text_zoom.insert(tab_id("tab-a"), 2);
+    snapshot.text_zoom.insert(tab_id("tab-closed"), 5);
+    controller.synchronize_snapshot(snapshot).unwrap();
+
+    let request = controller.begin_save().unwrap().unwrap();
+    controller
+        .finish_save(
+            &request.request_id,
+            WorkspaceSessionSaveOutcome::Saved {
+                revision: WorkspaceSessionRevision::new("revision-zoom"),
+                document: request.candidate_document.clone(),
+            },
+        )
+        .expect("the saved file is what was to be saved");
+    let saved = request.candidate_document.workspace_snapshot().unwrap();
+    assert_eq!(saved.text_zoom, BTreeMap::from([(tab_id("tab-a"), 2)]));
+    assert!(!controller.has_unsaved_or_pending_work());
+}
+
+#[test]
 fn projected_save_keeps_transient_split_visible_and_clean() {
     let (full, projected) = mixed_split_snapshots();
     let mut controller = WorkspaceController::from_missing().unwrap();

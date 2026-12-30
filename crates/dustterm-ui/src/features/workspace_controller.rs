@@ -1060,8 +1060,14 @@ impl WorkspaceController {
 
     pub fn begin_save_projected(
         &mut self,
-        projected_snapshot: WorkspaceSessionSnapshot,
+        mut projected_snapshot: WorkspaceSessionSnapshot,
     ) -> AppResult<Option<WorkspaceSaveRequest>> {
+        // The size is written with its tab. One left by a closed or a temporary tab would make the
+        // saved file look different from what was to be saved.
+        let tabs = &projected_snapshot.terminal_tabs;
+        projected_snapshot
+            .text_zoom
+            .retain(|id, _| tabs.iter().any(|tab| tab.id() == id));
         if self.transfer_pending {
             return Ok(None);
         }
@@ -2617,6 +2623,7 @@ fn transient_local_container_matches(
 
 fn remove_tab_from_snapshot(snapshot: &mut WorkspaceSessionSnapshot, index: usize) {
     let tab = snapshot.terminal_tabs.remove(index);
+    snapshot.text_zoom.remove(tab.id());
     if let Some(layout) = tab.terminal_layout() {
         let removed = layout
             .pane_ids()
