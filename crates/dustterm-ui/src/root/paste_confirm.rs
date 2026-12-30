@@ -4,6 +4,7 @@ use std::rc::Rc;
 
 use gpui_kit::{
     App, Context, Entity, EntityId, ParentElement as _, Styled as _, Window,
+    assets::IconName,
     component::{
         ActiveTheme as _, WindowExt as _,
         button::{Button, ButtonVariants as _},
@@ -82,9 +83,11 @@ pub(super) fn intercept(
             .overlay_closable(false)
             .title(crate::locale::text("Confirm multiline paste"))
             .child(focus.hold(
-                div().text_sm().child(crate::locale::text(format!(
-                    "{line_count} lines; first {PREVIEW_LINES} lines:"
-                ))),
+                div().text_sm().child(crate::locale::text(if line_count > PREVIEW_LINES {
+                    format!("{line_count} lines; first {PREVIEW_LINES} lines:")
+                } else {
+                    format!("{line_count} lines")
+                })),
                 window,
                 cx,
             ))
@@ -118,6 +121,7 @@ pub(super) fn intercept(
                     .gap_2()
                     .child(
                         Button::new("multiline-paste-cancel")
+                            .icon(IconName::X)
                             .label(crate::locale::text("Cancel"))
                             .on_click(move |_, window, app| {
                                 window.close_dialog(app);
@@ -125,6 +129,7 @@ pub(super) fn intercept(
                     )
                     .child(
                         Button::new("multiline-paste-merge")
+                            .icon(IconName::FoldVertical)
                             .label(crate::locale::text("Paste as one line"))
                             .on_click(move |_, window, app| {
                                 finish(&merge_root, &merge_pending, true, app);
@@ -134,6 +139,7 @@ pub(super) fn intercept(
                     .child(
                         Button::new("multiline-paste-confirm")
                             .primary()
+                            .icon(IconName::ClipboardPaste)
                             .label(crate::locale::text("Paste"))
                             .on_click(move |_, window, app| {
                                 finish(&confirm_root, &confirm_pending, false, app);

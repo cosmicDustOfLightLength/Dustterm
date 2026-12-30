@@ -138,7 +138,7 @@ Add a key after the modifiers.	Dodaj klawisz po klawiszach modyfikujących.
 Add a left-side host	Dodaj host po lewej stronie
 Add a right-side host	Dodaj host po prawej stronie
 Add binding	Dodaj powiązanie
-Add connection to this group…	Dodaj połączenie do tej grupy…
+Add connection to this group…	Dodaj nowe połączenie…
 Add next stroke	Dodaj kolejny klawisz
 Add presets	Dodaj gotowe reguły
 Add recommended rules	Dodaj polecane reguły
@@ -4918,7 +4918,8 @@ workflows	scenariusze
 {label} icon zone: {current_zone_label}	Strefa ikony {}: {}
 {label} panel direction: {current_placement_label}	Położenie panelu {}: {}
 {label}; drag to a group	{}; przeciągnij do grupy
-{line_count} lines; first {PREVIEW_LINES} lines:	Wiersze: {}; pierwsze {} wierszy:
+{line_count} lines	Wiersze: {}
+{line_count} lines; first {PREVIEW_LINES} lines:	Wiersze: {}; pierwsze {}:
 {matched} / {} matched	dopasowano {} / {}
 {minutes} minutes	{minutes} minutach
 {minutes}m	{} min
