@@ -25,6 +25,7 @@ use dustterm_application::{
         VersionedSettings, WorkbenchLayoutSettings,
     },
 };
+use crate::features::connections::serial_lamps::LampPreview;
 use dustterm_domain::preferences::{
     ConfigRevision, ConfigurationIssueKind, ConfigurationRecoveryState, TerminalProfile,
 };
@@ -415,6 +416,7 @@ pub struct PreferencesPanel {
     pub(super) background_opacity_slider: Entity<SliderState>,
     pub(super) window_opacity_slider: Entity<SliderState>,
     pub(super) interface_scale_slider: Entity<SliderState>,
+    pub(super) lamp_preview: Entity<LampPreview>,
     pub(super) _appearance_control_subscriptions: Vec<Subscription>,
     pub(super) content_scroll: gpui_kit::ScrollHandle,
     settings_window: AnyWindowHandle,
@@ -623,6 +625,7 @@ impl PreferencesPanel {
             background_opacity_slider,
             window_opacity_slider,
             interface_scale_slider,
+            lamp_preview: cx.new(|_| LampPreview::new()),
             _appearance_control_subscriptions: appearance_control_subscriptions,
             content_scroll: gpui_kit::ScrollHandle::new(),
             settings_window: window.window_handle(),

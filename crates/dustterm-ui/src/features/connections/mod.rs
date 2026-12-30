@@ -13,7 +13,7 @@ mod keyboard;
 mod local_hosts;
 mod panel;
 mod render;
-mod serial_lamps;
+pub(crate) mod serial_lamps;
 mod android_group;
 mod serial_port_group;
 pub(crate) mod ssh_config_import_dialog;

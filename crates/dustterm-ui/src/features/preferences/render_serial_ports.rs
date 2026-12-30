@@ -96,6 +96,8 @@ impl PreferencesPanel {
         else {
             return self.render_settings_loading(theme).into_any_element();
         };
+        self.lamp_preview
+            .update(cx, |preview, _| preview.set_blink(settings.lamp_blink));
         let locked = self.settings_controls_locked();
         let rem = window.rem_size().as_f32().max(12.0);
         let wide = settings_readable_width(&self.content_scroll, window) >= rem * 30.0;
@@ -222,7 +224,7 @@ impl PreferencesPanel {
                         ),
                     )
                     .child(settings_group(theme).child(
-                        settings_group_body(theme).child(sftp_number_setting(
+                        settings_group_body(theme).child(self.lamp_preview.clone()).child(sftp_number_setting(
                             crate::locale::text("Blink of LED RX and LED TX"),
                             &self.settings_inputs.serial_lamp_blink,
                             Some("ms".into()),

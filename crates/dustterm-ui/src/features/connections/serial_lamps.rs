@@ -8,7 +8,10 @@ use std::{
 
 use dustterm_application::sessions::{SerialDebugRegistry, SerialTraffic};
 use dustterm_domain::connections::RemoteProtocol;
-use gpui_kit::{BoxShadow, Context, Hsla, IntoElement, Pixels, Window, div, point, prelude::*, px, rgb};
+use gpui_kit::{
+    BoxShadow, Context, Div, Hsla, IntoElement, Pixels, Render, Task, Window, div, point,
+    prelude::*, px, rgb,
+};
 
 use super::host_navigation::HostNavigation;
 use crate::theme::ThemeTokens;
@@ -189,6 +192,86 @@ fn letters_below_middle(window: &Window) -> Pixels {
     (ascent - descent - letters) / 2.
 }
 
+fn diode(lit: bool, color: u32) -> Div {
+    let color: Hsla = rgb(color).into();
+    div()
+        .flex_shrink_0()
+        .rounded_full()
+        .border_1()
+        .border_color(color.opacity(if lit { 1. } else { 0.35 }))
+        .bg(color.opacity(if lit { 1. } else { 0.1 }))
+        .when(lit, |lamp| {
+            lamp.shadow(vec![BoxShadow {
+                color: color.opacity(0.7),
+                offset: point(px(0.), px(0.)),
+                blur_radius: px(5.),
+                spread_radius: px(1.),
+                inset: false,
+            }])
+        })
+}
+
+/// Larger lamps for the settings. They blink with the chosen time, as in steady traffic.
+pub(crate) struct LampPreview {
+    blink: Duration,
+    lit: bool,
+    /// The next change; none waits while the settings are not on the screen.
+    next: Option<Task<()>>,
+}
+
+impl LampPreview {
+    pub(crate) fn new() -> Self {
+        Self {
+            blink: Duration::from_millis(20),
+            lit: false,
+            next: None,
+        }
+    }
+
+    pub(crate) fn set_blink(&mut self, milliseconds: u32) {
+        let blink = Duration::from_millis(milliseconds.into());
+        if self.blink != blink {
+            self.blink = blink;
+            // A long time already waiting would hide the new one.
+            self.next = None;
+        }
+    }
+}
+
+impl Render for LampPreview {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if self.next.is_none() {
+            let blink = self.blink;
+            self.next = Some(cx.spawn(async move |this, cx| {
+                cx.background_executor().timer(blink).await;
+                let _ = this.update(cx, |preview, cx| {
+                    preview.lit = !preview.lit;
+                    preview.next = None;
+                    cx.notify();
+                });
+            }));
+        }
+        let theme = ThemeTokens::current(window, cx);
+        let lamp = |label: &'static str, lit: bool, color: u32| {
+            div()
+                .flex()
+                .items_center()
+                .gap_2()
+                .child(diode(lit, color).size(px(14.)))
+                .child(label)
+        };
+        div()
+            .flex()
+            .items_center()
+            .gap_4()
+            .py_1()
+            .text_size(theme.text_sm)
+            .text_color(theme.foreground)
+            .child(lamp("RX", self.lit, AMBER))
+            .child(lamp("TX", !self.lit, GREEN))
+    }
+}
+
 pub(super) fn render_lamps(
     lamps: Lamps,
     rate: Option<DataRate>,
@@ -197,7 +280,6 @@ pub(super) fn render_lamps(
 ) -> impl IntoElement {
     let below = letters_below_middle(window);
     let lamp = |id: &'static str, label: &'static str, rate: Option<f64>, lit: bool, color: u32| {
-        let color: Hsla = rgb(color).into();
         div()
             .id(id)
             .min_w(px(0.))
@@ -205,24 +287,10 @@ pub(super) fn render_lamps(
             .items_center()
             .gap(px(3.))
             .child(
-                div()
+                diode(lit, color)
                     .size(px(7.))
                     .relative()
-                    .top(below)
-                    .flex_shrink_0()
-                    .rounded_full()
-                    .border_1()
-                    .border_color(color.opacity(if lit { 1. } else { 0.35 }))
-                    .bg(color.opacity(if lit { 1. } else { 0.1 }))
-                    .when(lit, |lamp| {
-                        lamp.shadow(vec![BoxShadow {
-                            color: color.opacity(0.7),
-                            offset: point(px(0.), px(0.)),
-                            blur_radius: px(5.),
-                            spread_radius: px(1.),
-                            inset: false,
-                        }])
-                    }),
+                    .top(below),
             )
             .child(div().flex_shrink_0().child(label))
             .children(rate.map(|rate| {
