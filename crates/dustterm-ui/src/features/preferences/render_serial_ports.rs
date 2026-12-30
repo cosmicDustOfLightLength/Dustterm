@@ -56,7 +56,6 @@ pub(super) fn program_group_fields(
     locked: bool,
     theme: ThemeTokens,
 ) -> impl IntoElement {
-    let icon_label = crate::locale::text("Icon of the group");
     settings_group_body(theme)
         .border_t_1()
         .border_color(theme.border)
@@ -66,20 +65,31 @@ pub(super) fn program_group_fields(
             Some(crate::locale::text("Leave it empty for the usual name.")),
             theme,
         ))
-        .child(settings_field(
-            icon_label.clone(),
-            Select::new(icon)
-                .w_full()
-                .h(theme.metrics.control_height)
-                .disabled(locked)
-                .accessibility_label(icon_label)
-                .search_placeholder(crate::locale::text(
-                    "Search, for example router, ssh or phone",
-                ))
-                .placeholder(crate::locale::text("No icon")),
-            None,
-            theme,
-        ))
+        .child(icon_field("Icon of the group", icon, None, locked, theme))
+}
+
+pub(super) fn icon_field(
+    label: &'static str,
+    icon: &Entity<HostIconSelect>,
+    note: Option<&'static str>,
+    locked: bool,
+    theme: ThemeTokens,
+) -> impl IntoElement {
+    let label = crate::locale::text(label);
+    settings_field(
+        label.clone(),
+        Select::new(icon)
+            .w_full()
+            .h(theme.metrics.control_height)
+            .disabled(locked)
+            .accessibility_label(label)
+            .search_placeholder(crate::locale::text(
+                "Search, for example router, ssh or phone",
+            ))
+            .placeholder(crate::locale::text("No icon")),
+        note.map(crate::locale::text),
+        theme,
+    )
 }
 
 impl PreferencesPanel {

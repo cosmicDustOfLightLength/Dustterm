@@ -4242,6 +4242,7 @@ impl RootView {
             navigation.update(cx, |navigation, cx| {
                 navigation.set_serial_port_settings(&settings.serial_ports, cx);
                 navigation.set_android_settings(&settings.android, cx);
+                navigation.set_open_tab_icon(&settings.terminal.open_tab_icon, cx);
             });
         }
         if let Some(keys) = self.services.vault_keys.as_ref() {

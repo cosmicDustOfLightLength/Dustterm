@@ -140,6 +140,10 @@ fn normalize_group(name: &mut String, icon: &mut String) {
     if name.chars().count() > 64 || name.chars().any(char::is_control) {
         name.clear();
     }
+    normalize_icon(icon);
+}
+
+pub(super) fn normalize_icon(icon: &mut String) {
     let valid = |byte: u8| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-';
     if icon.len() > 64 || !icon.bytes().all(valid) {
         icon.clear();

@@ -317,6 +317,8 @@ pub(super) struct SettingsInputs {
         Entity<crate::features::connections::host_icon_select::HostIconSelect>,
     pub(super) android_group_icon:
         Entity<crate::features::connections::host_icon_select::HostIconSelect>,
+    pub(super) open_tab_icon:
+        Entity<crate::features::connections::host_icon_select::HostIconSelect>,
     pub(super) notification_min_duration: Entity<InputState>,
     pub(super) notification_throttle: Entity<InputState>,
 }
@@ -1409,6 +1411,7 @@ impl PreferencesPanel {
         for (select, icon) in [
             (&self.settings_inputs.serial_group_icon, &settings.serial_ports.group_icon),
             (&self.settings_inputs.android_group_icon, &settings.android.group_icon),
+            (&self.settings_inputs.open_tab_icon, &settings.terminal.open_tab_icon),
         ] {
             let icon = Some(icon.clone()).filter(|icon| !icon.is_empty());
             select.update(cx, |select, cx| {

@@ -352,6 +352,9 @@ pub struct HostNavigation {
     pinned_containers: Vec<WorkspacePinnedContainer>,
     selected_machine_id: Option<String>,
     session_projection: HashMap<HostId, HostSessionStatus>,
+    /// Hosts, local profiles, phones and pinned containers that have an open tab.
+    open_tabs: HashSet<String>,
+    open_tab_icon: Option<gpui_kit::assets::IconName>,
     pub(super) reachability: HostReachabilityState,
     pub(super) serial_ports: SerialPortGroup,
     pub(super) android: AndroidGroup,
@@ -437,6 +440,8 @@ impl HostNavigation {
             pinned_containers: Vec::new(),
             selected_machine_id: None,
             session_projection: HashMap::new(),
+            open_tabs: HashSet::new(),
+            open_tab_icon: Some(gpui_kit::assets::IconName::AppWindow),
             reachability: HostReachabilityState::default(),
             serial_ports: SerialPortGroup::default(),
             android: AndroidGroup::default(),
@@ -1059,6 +1064,26 @@ impl HostNavigation {
         self.session_projection = next;
         self.reachability.check_again();
         cx.notify();
+    }
+
+    pub(crate) fn set_open_tabs(&mut self, open: HashSet<String>, cx: &mut Context<Self>) {
+        if self.open_tabs != open {
+            self.open_tabs = open;
+            cx.notify();
+        }
+    }
+
+    pub(crate) fn set_open_tab_icon(&mut self, name: &str, cx: &mut Context<Self>) {
+        let icon = super::host_icon_select::chosen_icon(Some(name));
+        if self.open_tab_icon != icon {
+            self.open_tab_icon = icon;
+            cx.notify();
+        }
+    }
+
+    /// The icon of a row that has an open tab.
+    pub(super) fn open_tab_icon(&self, id: &str) -> Option<gpui_kit::assets::IconName> {
+        self.open_tab_icon.filter(|_| self.open_tabs.contains(id))
     }
 
     pub(crate) fn set_pinned_container_projection(
@@ -3083,10 +3108,12 @@ fn navigation_item_row(
                 .as_ref()
                 .is_some_and(|pending| pending.host_id.as_str() == profile.profile.id);
             let move_blocked = navigation.pending_host_move.is_some();
+            let open_icon = navigation.open_tab_icon(&profile.profile.id);
             local_profile_row(
                 *profile,
                 LocalProfileRowState {
                     selected,
+                    open_icon,
                     readonly: navigation.recovery.mode == ConfigurationMode::ReadOnlyRecovery,
                     pending,
                     move_blocked,
@@ -3157,6 +3184,7 @@ fn local_shell_label(shell: &str) -> gpui_kit::SharedString {
 
 #[derive(Clone, Copy)]
 struct LocalProfileRowState {
+    open_icon: Option<gpui_kit::assets::IconName>,
     selected: bool,
     readonly: bool,
     pending: bool,
@@ -3174,6 +3202,7 @@ fn local_profile_row(
 ) -> impl IntoElement + 'static {
     let LocalProfileRowState {
         selected,
+        open_icon,
         readonly,
         pending,
         move_blocked,
@@ -3216,7 +3245,9 @@ fn local_profile_row(
         .track_focus(&focus_handle)
         .child(
             host_row_icon_container(selected, true, theme, metrics)
-                .child(host_icon(chosen_icon.as_deref(), HostIconKind::Local).size(theme.metrics.icon_size)),
+                .relative()
+                .child(host_icon(chosen_icon.as_deref(), HostIconKind::Local).size(theme.metrics.icon_size))
+                .children(open_icon.map(|icon| open_tab_mark(icon, selected, theme))),
         )
         .child(
             div()
@@ -3582,7 +3613,13 @@ fn pinned_container_row(
     .track_focus(&focus_handle)
     .child(
         host_row_icon_container(selected, true, theme, metrics)
-            .child(Icon::new(gpui_kit::assets::IconName::Box).size(theme.metrics.icon_size)),
+            .relative()
+            .child(Icon::new(gpui_kit::assets::IconName::Box).size(theme.metrics.icon_size))
+            .children(
+                navigation
+                    .open_tab_icon(&stable_id)
+                    .map(|icon| open_tab_mark(icon, selected, theme)),
+            ),
     )
     .child(
         div()
@@ -3794,7 +3831,12 @@ fn host_row(
                 host_icon(chosen_icon.as_deref(), HostIconKind::Remote(protocol))
                     .size(theme.metrics.icon_size),
             )
-            .child(host_dot(dot_color, selected, theme)),
+            .child(host_dot(dot_color, selected, theme))
+            .children(
+                navigation
+                    .open_tab_icon(host_id.as_str())
+                    .map(|icon| open_tab_mark(icon, selected, theme)),
+            ),
     )
     .child(
         div()
@@ -4230,15 +4272,43 @@ pub(super) fn host_dot(color: gpui_kit::Hsla, selected: bool, theme: ThemeTokens
     };
     div()
         .absolute()
-        .bottom(px(-4.))
-        .right(px(-4.))
-        .size(px(14.))
+        .bottom(px(-2.))
+        .right(px(-2.))
+        .size(px(9.))
         .flex()
         .items_center()
         .justify_center()
         .rounded_full()
         .bg(cutout)
-        .child(div().size(px(10.)).rounded_full().bg(color))
+        .child(div().size(px(5.)).rounded_full().bg(color))
+}
+
+/// Tells in the corner of the icon that the row has an open tab.
+pub(super) fn open_tab_mark(
+    icon: gpui_kit::assets::IconName,
+    selected: bool,
+    theme: ThemeTokens,
+) -> impl IntoElement {
+    let cutout = if selected {
+        theme.selected
+    } else {
+        theme.sidebar
+    };
+    div()
+        .absolute()
+        .top(px(-5.))
+        .right(px(-5.))
+        .size(px(14.))
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded(px(4.))
+        .bg(cutout)
+        .child(
+            Icon::new(icon)
+                .size(px(11.))
+                .text_color(theme.accent),
+        )
 }
 
 fn session_status_label(status: Option<HostSessionStatus>) -> gpui_kit::SharedString {

@@ -334,16 +334,26 @@ pub struct WorkspacePinnedContainer {
 
 impl WorkspacePinnedContainer {
     pub fn stable_id(&self) -> String {
-        format!(
-            "{}:{}:{}",
+        use dustterm_domain::operations::ContainerRuntime;
+        pinned_container_id(
             match self.target.runtime {
-                dustterm_domain::operations::ContainerRuntime::Docker => "docker",
-                dustterm_domain::operations::ContainerRuntime::Podman => "podman",
+                ContainerRuntime::Docker => WorkspaceContainerRuntime::Docker,
+                ContainerRuntime::Podman => WorkspaceContainerRuntime::Podman,
             },
-            self.target.host_id.as_ref().map_or("", HostId::as_str),
-            self.target.container_id
+            self.target.host_id.as_ref(),
+            &self.target.container_id,
         )
     }
+}
+
+/// Id of a pinned container in the host list.
+pub fn pinned_container_id(
+    runtime: WorkspaceContainerRuntime,
+    host_id: Option<&HostId>,
+    container_id: &str,
+) -> String {
+    let runtime = container_runtime_str(runtime);
+    format!("{runtime}:{}:{container_id}", host_id.map_or("", HostId::as_str))
 }
 
 impl WorkspaceSessionSnapshot {

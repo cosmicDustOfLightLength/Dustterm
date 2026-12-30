@@ -332,7 +332,7 @@ impl PreferencesPanel {
             (notification_throttle, notification_throttle_subscription),
         ] = fields
             .map(|(placeholder, field)| create_settings_input(placeholder, field, window, cx));
-        let mut group_icon = |save: fn(&mut SettingsSnapshot, String)| {
+        let mut icon_choice = |save: fn(&mut SettingsSnapshot, String)| {
             let select = icon_select(None, crate::locale::text("No icon"), window, cx);
             let subscription = cx.subscribe(&select, move |panel, _, event: &HostIconSelectEvent, cx| {
                 if let SelectEvent::Confirm(Some(icon)) = event {
@@ -343,9 +343,11 @@ impl PreferencesPanel {
             (select, subscription)
         };
         let (serial_group_icon, serial_group_icon_subscription) =
-            group_icon(|settings, icon| settings.serial_ports.group_icon = icon);
+            icon_choice(|settings, icon| settings.serial_ports.group_icon = icon);
         let (android_group_icon, android_group_icon_subscription) =
-            group_icon(|settings, icon| settings.android.group_icon = icon);
+            icon_choice(|settings, icon| settings.android.group_icon = icon);
+        let (open_tab_icon, open_tab_icon_subscription) =
+            icon_choice(|settings, icon| settings.terminal.open_tab_icon = icon);
         let values = SettingsInputs {
             font_family,
             font_fallbacks,
@@ -368,6 +370,7 @@ impl PreferencesPanel {
             android_group_name,
             serial_group_icon,
             android_group_icon,
+            open_tab_icon,
             notification_min_duration,
             notification_throttle,
         };
@@ -393,6 +396,7 @@ impl PreferencesPanel {
             android_group_name_subscription,
             serial_group_icon_subscription,
             android_group_icon_subscription,
+            open_tab_icon_subscription,
             notification_min_duration_subscription,
             notification_throttle_subscription,
         ];

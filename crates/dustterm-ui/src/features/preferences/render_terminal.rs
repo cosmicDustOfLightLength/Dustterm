@@ -717,6 +717,18 @@ impl PreferencesPanel {
                             );
                         }),
                     ))
+                    .child(
+                        settings_group_body(theme)
+                            .border_t_1()
+                            .border_color(theme.border)
+                            .child(super::render_serial_ports::icon_field(
+                                "Icon of an open tab in the host list",
+                                &self.settings_inputs.open_tab_icon,
+                                Some("Shown in the corner of the icon of a host, a port or a phone that has an open tab."),
+                                locked,
+                                theme,
+                            )),
+                    )
                     .child(policy_switch(
                         PolicySwitchSpec {
                             id: "terminal-close-tab-on-logout",

@@ -1,11 +1,16 @@
 //! Host navigation and events of saved connections.
 
+use std::collections::HashSet;
+
 use gpui_kit::{
     AppContext as _, Context, Entity, PathPromptOptions, Window, component::WindowExt as _,
 };
 use dustterm_application::{
     connections::serial_port_hosts::serial_port_name,
-    workspace::{WorkspacePinnedContainer, WorkspaceSessionSnapshot, WorkspaceTargetRef},
+    workspace::{
+        WorkspacePinnedContainer, WorkspaceSessionSnapshot, WorkspaceSessionTab,
+        WorkspaceTargetRef, pinned_container_id,
+    },
 };
 use dustterm_domain::{
     connections::RemoteProtocol,
@@ -1860,9 +1865,60 @@ pub(super) fn refresh_host_session_projection(root: &mut RootView, cx: &mut Cont
             })
         })
         .collect();
+    let open = open_tab_rows(root);
     navigation.update(cx, |navigation, cx| {
-        navigation.set_session_projection(projection, cx)
+        navigation.set_session_projection(projection, cx);
+        navigation.set_open_tabs(open, cx);
     });
+}
+
+/// Rows of the host list with an open tab, also when its session has ended.
+fn open_tab_rows(root: &RootView) -> HashSet<String> {
+    let Some(controller) = root.workspace_controller.as_ref() else {
+        return HashSet::new();
+    };
+    let panes = root
+        .workspace_runtime
+        .panes()
+        .filter(|(_, pane)| pane.phase != RuntimePanePhase::Closing)
+        .filter_map(|(_, pane)| host_list_row(pane.persisted.target.as_ref()?));
+    let files = controller
+        .snapshot()
+        .terminal_tabs
+        .iter()
+        .flat_map(|tab| match tab {
+            WorkspaceSessionTab::SftpTransfer {
+                left_host_id,
+                right_host_id,
+                ..
+            } => [left_host_id, right_host_id]
+                .into_iter()
+                .flatten()
+                .map(|id| id.as_str().to_owned())
+                .collect::<Vec<_>>(),
+            WorkspaceSessionTab::FileWorkspace { target, .. }
+            | WorkspaceSessionTab::WorkspaceFile { target, .. } => {
+                host_list_row(target).into_iter().collect()
+            }
+            _ => Vec::new(),
+        });
+    panes.chain(files).collect()
+}
+
+fn host_list_row(target: &WorkspaceTargetRef) -> Option<String> {
+    match target {
+        WorkspaceTargetRef::Local { profile_id } => profile_id.clone(),
+        WorkspaceTargetRef::Ssh { host_id }
+        | WorkspaceTargetRef::Telnet { host_id }
+        | WorkspaceTargetRef::Serial { host_id } => Some(host_id.as_str().to_owned()),
+        WorkspaceTargetRef::DockerContainer {
+            host_id,
+            container_id,
+            runtime,
+            ..
+        } => Some(pinned_container_id(*runtime, Some(host_id), container_id)),
+        WorkspaceTargetRef::Unavailable { .. } => None,
+    }
 }
 
 fn persisted_remote_host(target: &Option<WorkspaceTargetRef>) -> Option<(HostId, RemoteProtocol)> {

@@ -1682,6 +1682,15 @@ fn connected_serial_ports_make_their_own_group(app: &mut TestAppContext) {
             );
             assert!(!navigation.collapsed_groups.contains(SERIAL_GROUP_ID));
 
+            use gpui_kit::assets::IconName;
+            assert_eq!(navigation.open_tab_icon(com16.as_str()), None);
+            navigation.set_open_tabs(std::collections::HashSet::from([com16.as_str().to_owned()]), cx);
+            assert_eq!(navigation.open_tab_icon(com16.as_str()), Some(IconName::AppWindow));
+            navigation.set_open_tab_icon("eye", cx);
+            assert_eq!(navigation.open_tab_icon(com16.as_str()), Some(IconName::Eye));
+            navigation.set_open_tab_icon("", cx);
+            assert_eq!(navigation.open_tab_icon(com16.as_str()), None);
+
             navigation.set_connected_ports(vec![port("COM3")], cx);
             assert!(navigation.host(&com16).is_none());
             assert_eq!(navigation.selected_host, None);

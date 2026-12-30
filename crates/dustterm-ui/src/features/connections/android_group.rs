@@ -24,7 +24,7 @@ use gpui_kit::{
 
 use super::host_navigation::{
     HostNavigation, HostNavigationEvent, HostNavigationLayoutMetrics, NavigationFeedback,
-    host_dot, host_row_icon_container, is_open_gesture,
+    host_dot, open_tab_mark, host_row_icon_container, is_open_gesture,
     navigation_row_button,
 };
 use crate::{features::workspace_controller::WorkspaceSplitTargetOption, theme::ThemeTokens};
@@ -268,7 +268,12 @@ pub(super) fn android_row(
         host_row_icon_container(selected, ready, theme, metrics)
             .relative()
             .child(Icon::new(IconName::Smartphone).size(theme.metrics.icon_size))
-            .child(host_dot(color, selected, theme)),
+            .child(host_dot(color, selected, theme))
+            .children(
+                navigation
+                    .open_tab_icon(&id)
+                    .map(|icon| open_tab_mark(icon, selected, theme)),
+            ),
     )
     .child(
         div()

@@ -6,8 +6,13 @@ The newest version is at the top. Dustterm also shows the notes of a new version
 
 If you still have 0.1.9 or older, download and start the `setup.exe` file by hand once; see 0.1.10 below.
 
+### Added
+
+- A small window icon in the upper right corner of the icon of a host, a serial port, a phone, a local terminal or a pinned container tells that it has an open tab. Choose another icon, or none, in the settings, under **Terminal**.
+
 ### Changed
 
+- The dot next to a host is half as big.
 - The groups of connected serial ports and of Android phones can be unpinned, like any other group: right-click the group. An unpinned one stands below the other groups.
 - The dot next to a host is in the lower right corner of the icon. It is green when the host answers, red when it does not, and gray when **Check whether the host is alive** is off.
 - The icon of a serial port no longer changes its colour; the dot tells its state: green when the device is connected, red when another program has the port, gray when the device is missing. On Windows it turns red after a connection that was refused, because looking for it in the background would disturb other programs.

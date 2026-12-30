@@ -373,6 +373,8 @@ pub struct TerminalSettings {
     pub confirm_close_tab: bool,
     /// A double-click on a host shows its open tab instead of opening another one.
     pub reuse_host_tab: bool,
+    /// A Lucide icon in the host list on rows with an open tab; empty means none.
+    pub open_tab_icon: String,
     /// Logging out of an SSH server closes the pane, and the tab with its last pane.
     pub close_tab_on_logout: bool,
     pub inline_suggestion: TerminalInlineSuggestionSettings,
@@ -411,6 +413,7 @@ impl Default for TerminalSettings {
             show_tab_numbers: false,
             confirm_close_tab: true,
             reuse_host_tab: false,
+            open_tab_icon: "app-window".to_owned(),
             close_tab_on_logout: false,
             inline_suggestion: TerminalInlineSuggestionSettings::default(),
             keyword_highlights: TerminalKeywordHighlightSettings::default(),
@@ -483,6 +486,7 @@ impl TerminalSettings {
             return Err(AppError::invalid("The referenced custom terminal palette does not exist"));
         }
         self.inline_suggestion = self.inline_suggestion.normalized();
+        super::advanced::normalize_icon(&mut self.open_tab_icon);
         self.keyword_highlights = self.keyword_highlights.validated()?;
         Ok(self)
     }

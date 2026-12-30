@@ -5,7 +5,7 @@ mod session_document;
 pub use session_document::{
     FileWorkspaceItem, FileWorkspaceState, WorkspaceContainerRuntime, WorkspaceFileAccess,
     WorkspaceFileSource, WorkspaceLocalMachineScope, WorkspaceMachineStatus, WorkspacePaneMode,
-    WorkspacePinnedContainer, WorkspaceSessionDocument, WorkspaceSessionPane,
+    WorkspacePinnedContainer, pinned_container_id, WorkspaceSessionDocument, WorkspaceSessionPane,
     WorkspaceSessionSnapshot, WorkspaceSessionTab, WorkspaceTabGroup, WorkspaceTabGroupColor,
     WorkspaceTabGroupId, WorkspaceTargetRef, WorkspaceTargetUnavailableReason,
     WorkspaceTmuxBinding,

@@ -561,3 +561,34 @@ fn sftp_picker_lists_ssh_and_sftp_hosts() {
         .unwrap();
     assert_eq!(directory.hosts.len(), 2);
 }
+
+#[test]
+fn an_open_tab_belongs_to_its_row_of_the_host_list() {
+    let host_id = HostId::new();
+    let row = super::host_list_row(&WorkspaceTargetRef::Ssh { host_id: host_id.clone() });
+    assert_eq!(row.as_deref(), Some(host_id.as_str()));
+
+    let profile_id = Some("bash".to_owned());
+    let row = super::host_list_row(&WorkspaceTargetRef::Local { profile_id: profile_id.clone() });
+    assert_eq!(row, profile_id);
+
+    let container = WorkspacePinnedContainer {
+        target: ContainerTarget {
+            host_id: Some(host_id.clone()),
+            container_id: "abc".to_owned(),
+            runtime: ContainerRuntime::Podman,
+        },
+        name: "web".to_owned(),
+        description: String::new(),
+        group_id: None,
+    };
+    let row = super::host_list_row(&WorkspaceTargetRef::DockerContainer {
+        host_id,
+        container_id: "abc".to_owned(),
+        runtime: WorkspaceContainerRuntime::Podman,
+        container_name: None,
+        user: None,
+        workdir: None,
+    });
+    assert_eq!(row, Some(container.stable_id()));
+}
