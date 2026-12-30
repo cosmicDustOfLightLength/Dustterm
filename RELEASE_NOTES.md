@@ -11,6 +11,7 @@ The newest version is at the top. Dustterm also shows the notes of a new version
 - An installer as an `.exe` file, in English and Polish, next to the `.msi`.
 - **Disconnect** in the menu under the right mouse button, in the terminal and on its tab. The text stays, and Enter connects again. A serial port is free for other programs meanwhile and is not connected again by itself.
 - **Close tab** or **Close pane** in the menu of the terminal.
+- **Filter lines** in the menu of a serial port.
 
 ### Changed
 

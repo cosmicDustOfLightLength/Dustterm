@@ -35,6 +35,7 @@ pub(crate) enum TerminalContextMenuAction {
     SelectAll,
     Paste,
     Search,
+    Filter,
     ClearScrollback,
     ClearScreen,
     Split {
@@ -119,6 +120,23 @@ pub(crate) fn build_terminal_context_menu(
         binding.clone(),
         TerminalContextMenuAction::Search,
     ));
+    if let SessionOwner::Ui { pane_id, .. } = &binding.owner
+        && root.read(cx).pane_is_serial_port(pane_id)
+    {
+        let label = if root.read(cx).terminal_filters.contains_key(pane_id) {
+            "Close the filter"
+        } else {
+            "Filter lines"
+        };
+        menu = menu.item(context_menu_item(
+            crate::locale::text(label),
+            root.clone(),
+            input_handler.clone(),
+            tools.clone(),
+            binding.clone(),
+            TerminalContextMenuAction::Filter,
+        ));
+    }
     menu = menu.separator().item(context_menu_item(
         clear_terminal_label(root.read(cx).clear_terminal_shortcut.as_deref()),
         root.clone(),
@@ -216,6 +234,7 @@ fn icon(action: TerminalContextMenuAction) -> IconName {
         Action::SelectAll => IconName::SquareDashed,
         Action::Paste => IconName::ClipboardPaste,
         Action::Search => IconName::Search,
+        Action::Filter => IconName::ListFilter,
         Action::ClearScrollback => IconName::Eraser,
         Action::ClearScreen => IconName::Keyboard,
         Action::Split {
@@ -386,6 +405,7 @@ impl RootView {
                 | TerminalContextMenuAction::ClearSelection
                 | TerminalContextMenuAction::SelectAll
                 | TerminalContextMenuAction::Search
+                | TerminalContextMenuAction::Filter
                 | TerminalContextMenuAction::ClearScrollback
                 | TerminalContextMenuAction::Split { .. }
                 | TerminalContextMenuAction::Disconnect
@@ -453,6 +473,12 @@ impl RootView {
                     TerminalContextMenuOutcome::TargetChanged
                 }
             }
+            TerminalContextMenuAction::Filter => {
+                if let SessionOwner::Ui { pane_id, .. } = binding.owner {
+                    self.toggle_terminal_filter(pane_id, window, cx);
+                }
+                TerminalContextMenuOutcome::Completed
+            }
             TerminalContextMenuAction::SelectAll => {
                 self.start_select_all_for_binding(binding, tools, cx);
                 TerminalContextMenuOutcome::Completed
@@ -518,6 +544,7 @@ impl RootView {
                     }
                     TerminalContextMenuAction::Paste
                     | TerminalContextMenuAction::Search
+                    | TerminalContextMenuAction::Filter
                     | TerminalContextMenuAction::ClearScrollback
                     | TerminalContextMenuAction::ClearScreen
                     | TerminalContextMenuAction::SelectAll
