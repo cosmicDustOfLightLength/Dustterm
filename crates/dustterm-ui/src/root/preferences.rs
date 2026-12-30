@@ -319,6 +319,7 @@ pub(super) fn sync_window_background_appearance_deferred(
         window.defer(cx, move |window, _| {
             if window.background_appearance() != target {
                 window.set_background_appearance(target);
+                window.refresh();
             }
         });
     }

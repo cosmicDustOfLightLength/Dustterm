@@ -21,6 +21,7 @@ mod ui_motion;
 mod ui_popup;
 mod ui_surface;
 pub mod window_state;
+mod window_surface;
 
 #[cfg(test)]
 #[path = "../tests/unit/focus_trap.rs"]
@@ -44,6 +45,7 @@ pub use theme::window_background_for_settings;
 
 pub fn init(cx: &mut gpui_kit::App) {
     gpui_kit::init(cx);
+    window_surface::init(cx);
     features::input_composition::init(cx);
     terminal_input_handler::init(cx);
 }

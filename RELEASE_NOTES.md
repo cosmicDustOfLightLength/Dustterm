@@ -2,6 +2,12 @@
 
 The newest version is at the top. Dustterm also shows the notes of a new version in **Settings → About → Updates**.
 
+## 0.1.10
+
+### Fixed
+
+- **Settings → Appearance → Window opacity** works again: the desktop shows through the window. It stopped working after an update of the interface library.
+
 ## 0.1.9
 
 ### Added
