@@ -227,7 +227,7 @@ fn state_color(state: AndroidDeviceState, theme: ThemeTokens) -> Hsla {
     match state {
         AndroidDeviceState::Ready => theme.success,
         AndroidDeviceState::Unauthorized | AndroidDeviceState::NoPermission => theme.warning,
-        AndroidDeviceState::Offline => theme.subtle,
+        AndroidDeviceState::Offline => theme.error,
     }
 }
 

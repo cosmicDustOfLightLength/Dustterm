@@ -1589,7 +1589,7 @@ fn local_menu_shares_move_path_and_rejects_stale_revision(app: &mut TestAppConte
 
 #[gpui_kit::test]
 fn connected_serial_ports_make_their_own_group(app: &mut TestAppContext) {
-    use super::{super::serial_port_group::SERIAL_GROUP_ID, host_endpoint_label};
+    use super::{super::serial_port_group::{SERIAL_GROUP_ID, SerialPortState}, host_endpoint_label};
     use dustterm_application::{
         connections::{SerialPortDescriptor, serial_port_hosts::serial_port_host_id},
         platform::window_state::HostNavigationWindowState,
@@ -1602,6 +1602,7 @@ fn connected_serial_ports_make_their_own_group(app: &mut TestAppContext) {
         product: Some(format!("USB-SERIAL CH340 ({name})")),
         vendor_id: None,
         product_id: None,
+        busy: false,
     };
     let (_runtime, _directory, navigation, events, _subscription, visual) = fixture(
         app,
@@ -1617,7 +1618,16 @@ fn connected_serial_ports_make_their_own_group(app: &mut TestAppContext) {
         navigation.update(app, |navigation, cx| {
             navigation.set_connected_ports(vec![port("COM16"), port("COM3")], cx);
             assert!(navigation.host(&com16).is_none(), "off by default");
-            assert!(navigation.serial_ports.is_connected(&saved_port));
+            assert_eq!(navigation.serial_ports.state_of(&saved_port), SerialPortState::Free);
+            let taken = SerialPortDescriptor {
+                busy: true,
+                ..port("COM3")
+            };
+            navigation.set_connected_ports(vec![port("COM16"), taken], cx);
+            assert_eq!(navigation.serial_ports.state_of(&saved_port), SerialPortState::Busy);
+            navigation.set_connected_ports(vec![port("COM16")], cx);
+            assert_eq!(navigation.serial_ports.state_of(&saved_port), SerialPortState::Missing);
+            navigation.set_connected_ports(vec![port("COM16"), port("COM3")], cx);
 
             let mut settings = SerialPortSettings {
                 show_group: true,
@@ -1675,9 +1685,9 @@ fn connected_serial_ports_make_their_own_group(app: &mut TestAppContext) {
             navigation.set_connected_ports(vec![port("COM3")], cx);
             assert!(navigation.host(&com16).is_none());
             assert_eq!(navigation.selected_host, None);
-            assert!(navigation.serial_ports.is_connected(&saved_port));
+            assert_ne!(navigation.serial_ports.state_of(&saved_port), SerialPortState::Missing);
             navigation.set_connected_ports(Vec::new(), cx);
-            assert!(!navigation.serial_ports.is_connected(&saved_port));
+            assert_eq!(navigation.serial_ports.state_of(&saved_port), SerialPortState::Missing);
             assert_eq!(navigation.display_name_for(&com16).as_deref(), Some("COM16"));
         });
     });

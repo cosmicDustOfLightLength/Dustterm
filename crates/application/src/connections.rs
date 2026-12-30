@@ -253,6 +253,9 @@ pub struct SerialPortDescriptor {
     pub product: Option<String>,
     pub vendor_id: Option<u16>,
     pub product_id: Option<u16>,
+    /// Another program has the port. Only what is known without opening the port: opening it would
+    /// keep it from other programs for a moment and reset many boards through DTR and RTS.
+    pub busy: bool,
 }
 
 #[async_trait]

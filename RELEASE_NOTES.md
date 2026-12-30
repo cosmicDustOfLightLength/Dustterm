@@ -9,6 +9,9 @@ If you still have 0.1.9 or older, download and start the `setup.exe` file by han
 ### Changed
 
 - The groups of connected serial ports and of Android phones can be unpinned, like any other group: right-click the group. An unpinned one stands below the other groups.
+- The dot next to a host is in the lower right corner of the icon. It is green when the host answers, red when it does not, and gray when **Check whether the host is alive** is off.
+- The icon of a serial port no longer changes its colour; the dot tells its state: green when the device is connected, red when another program has the port, gray when the device is missing. On Windows it turns red after a connection that was refused, because looking for it in the background would disturb other programs.
+- The dot of an Android phone that does not answer is red.
 
 ## 0.1.12
 

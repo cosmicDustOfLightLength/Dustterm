@@ -20,7 +20,7 @@ use dustterm_application::{
     configuration_directory::ConfigurationDirectoryService,
     connections::{
         CredentialResolver, HostConnectionRepository, KnownHostsRepository,
-        RemoteConnectionService, SerialPortRepository, SerialPortService,
+        RemoteConnectionService, SerialPortService,
         android::AndroidDeviceService,
         master_password::MasterPasswordPrompt,
         credentials::{
@@ -267,7 +267,6 @@ impl DesktopComposition {
 
         let session_logs = SessionLogRuntime::open(storage.clone());
         let session_recorder = session_logs.recorder();
-        let serial_ports = create_serial_port_service();
         let local_transport: Arc<dyn SessionTransportFactory> =
             Arc::new(LocalPtySessionTransportFactory::new());
         let ssh_transport: Arc<dyn SessionTransportFactory> = Arc::new(
@@ -280,6 +279,7 @@ impl DesktopComposition {
         let serial_factory = SerialSessionTransportFactory::new(SerialRuntimeConfig::default())?;
         let serial_debug: Arc<dyn dustterm_application::sessions::SerialDebugRegistry> =
             Arc::new(serial_factory.registry());
+        let serial_ports = create_serial_port_service(&serial_factory);
         let serial_transport: Arc<dyn SessionTransportFactory> = Arc::new(serial_factory);
         let container_transport: Arc<dyn SessionTransportFactory> = Arc::new(
             ContainerSessionTransportFactory::new(raw_remote_connections.clone()),
@@ -700,9 +700,10 @@ fn available_file_clipboard(
     }
 }
 
-fn create_serial_port_service() -> Arc<SerialPortService> {
-    let repository: Arc<dyn SerialPortRepository> = Arc::new(TokioSerialPortRepository);
-    Arc::new(SerialPortService::new(repository))
+fn create_serial_port_service(serial: &SerialSessionTransportFactory) -> Arc<SerialPortService> {
+    Arc::new(SerialPortService::new(Arc::new(
+        TokioSerialPortRepository::new(serial.registry()),
+    )))
 }
 
 async fn initial_runtime_settings(

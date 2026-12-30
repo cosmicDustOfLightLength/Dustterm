@@ -77,13 +77,15 @@ The server key is remembered on the first connection. If it changes later, Dustt
 
 ## Is the host alive?
 
-Dustterm can check whether an SSH, SFTP or Telnet host answers, and show it with the dot next to the host: green when it does, red when it does not. This is off by default and set for each host in its editor, under **Check whether the host is alive**:
+Dustterm can check whether an SSH, SFTP or Telnet host answers, and show it with the dot next to the host: green when it does, red when it does not, gray when the check is off. It is off by default and set for each host in its editor, under **Check whether the host is alive**:
 
 - **Ping.** The host answers a ping.
 - **Port.** The port of the host accepts a connection. Dustterm does not sign in, but the check may leave a line in the log of the server.
 - **Ping + port.** The port is tried only when the ping gets no answer.
 
-The check is repeated every 10 seconds to every hour, as you choose. Without it, the dot is green while a session with the host is open.
+The check is repeated every 10 seconds to every hour, as you choose.
+
+The dot of a serial port is green when the device is connected, red when another program has the port, and gray when the device is missing. On Linux Dustterm sees programs of the same user without touching the port. Windows tells that a port is taken only to a program that tries to open it, which would hold the port for a moment and reset many boards, so there the dot turns red after a connection that was refused.
 
 ## Key vault
 

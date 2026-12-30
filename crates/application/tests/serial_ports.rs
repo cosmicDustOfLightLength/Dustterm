@@ -46,6 +46,7 @@ impl SerialPortRepository for FakeSerialPortRepository {
             product: Some("Test adapter".to_owned()),
             vendor_id: Some(0x1234),
             product_id: Some(0x5678),
+            busy: false,
         }])
     }
 }

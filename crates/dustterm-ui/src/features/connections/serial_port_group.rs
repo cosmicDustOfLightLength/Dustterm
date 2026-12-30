@@ -8,6 +8,7 @@ use dustterm_application::{
         management::{HostGroup, HostManagementService, ManagedHost},
         serial_port_hosts::{
             compare_serial_port_names, serial_port_description, serial_port_host_id,
+            serial_port_is_busy,
             serial_port_is_connected, serial_port_name,
         },
     },
@@ -27,6 +28,16 @@ pub(super) const SERIAL_GROUP_ID: &str = "dustterm.serial-ports";
 /// opposite has to be remembered.
 pub(super) const SERIAL_GROUP_COLLAPSED: &str = "dustterm.serial-ports.collapsed";
 const PAUSE: Duration = Duration::from_secs(1);
+
+/// What the dot of a serial port tells.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum SerialPortState {
+    /// The device is not in the system.
+    Missing,
+    /// Also when it is open in Dustterm itself.
+    Free,
+    Busy,
+}
 
 #[derive(Default)]
 pub(super) struct SerialPortGroup {
@@ -64,12 +75,17 @@ impl SerialPortGroup {
         &self.hosts
     }
 
-    /// Whether the device of a serial host is in the system now.
-    pub(super) fn is_connected(&self, host: &ManagedHost) -> bool {
-        host.serial
-            .as_ref()
-            .and_then(|serial| serial.device.to_str())
-            .is_some_and(|device| serial_port_is_connected(device, &self.ports))
+    pub(super) fn state_of(&self, host: &ManagedHost) -> SerialPortState {
+        let device = host.serial.as_ref().and_then(|serial| serial.device.to_str());
+        let Some(device) = device.filter(|device| serial_port_is_connected(device, &self.ports))
+        else {
+            return SerialPortState::Missing;
+        };
+        if serial_port_is_busy(device, &self.ports) {
+            SerialPortState::Busy
+        } else {
+            SerialPortState::Free
+        }
     }
 
     pub(super) fn filtered(&self, query: &str) -> Vec<ManagedHost> {

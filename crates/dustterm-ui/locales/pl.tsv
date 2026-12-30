@@ -224,6 +224,7 @@ Arguments: one per line	Argumenty: jeden w wierszu
 Asks GitHub once a day. GitHub sees your IP address, nothing else is sent. Nothing is downloaded without your click.	Raz dziennie pyta GitHuba. GitHub widzi Twój adres IP, nic więcej nie jest wysyłane. Bez Twojego kliknięcia nic się nie pobiera.
 At most {KEYWORD_RULE_LIMIT} keyword rules can be saved.	Limit reguł słów kluczowych: {}.
 At most {limit} keyword highlight rules can be saved.	Można zapisać najwyżej {} reguł słów kluczowych.
+At the last check another program had the port	Przy ostatnim sprawdzeniu port zajmował inny program
 Attach to current terminal	Dołącz do bieżącego terminala
 Attach to work	Podłącz do work
 Attached	Dołączono
@@ -3495,6 +3496,8 @@ The destination group changed. Refresh and try again.	Grupa docelowa się zmieni
 The destination has no parent directory to display.	Miejsce docelowe nie ma katalogu nadrzędnego do pokazania.
 The detach sequence could not be fully queued. Inspect the original terminal; it will not be replayed.	Skrótu odłączenia nie udało się w całości dodać do kolejki. Sprawdź pierwotny terminal; skrót nie zostanie powtórzony.
 The detail source changed. Collapse and reopen this entry.	Źródło szczegółów się zmieniło. Zwiń i otwórz ten wpis ponownie.
+The device is connected	Urządzenie jest podłączone
+The device is not connected	Urządzenie nie jest podłączone
 The directory contains a path outside the locked host	Katalog zawiera ścieżkę spoza zablokowanego hosta
 The directory contains a special file that is not supported yet	Katalog zawiera plik specjalny, który nie jest jeszcze obsługiwany
 The directory is unavailable. Try again.	Katalog jest niedostępny. Spróbuj ponownie.

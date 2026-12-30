@@ -49,7 +49,8 @@ use super::android_group::{
     ANDROID_GROUP_COLLAPSED, ANDROID_GROUP_ID, AndroidGroup, android_row,
 };
 use super::serial_port_group::{
-    SERIAL_GROUP_COLLAPSED, SERIAL_GROUP_ID, SerialPortGroup, serial_port_menu,
+    SERIAL_GROUP_COLLAPSED, SERIAL_GROUP_ID, SerialPortGroup, SerialPortState,
+    serial_port_menu,
 };
 use super::host_icons::{
     HostIconKind, host_icon, local_host_icon_name, remote_protocol_icon_name,
@@ -3717,14 +3718,6 @@ fn host_row(
             (navigation.serial_lamps.of(device), navigation.data_rates.of(device))
         });
     let shows_rate = lamps.is_some_and(|(_, rate)| rate.is_some());
-    // The icon of a serial device tells whether it is in the system, the dot whether it is open.
-    let serial_icon_color = (protocol == RemoteProtocol::Serial).then(|| {
-        if navigation.serial_ports.is_connected(&host) {
-            theme.accent
-        } else {
-            theme.muted
-        }
-    });
     let endpoint = host_endpoint_label(&host);
     let name = host.name.clone();
     let selected = navigation.selected_host.as_ref() == Some(&host_id);
@@ -3733,9 +3726,12 @@ fn host_row(
         .as_ref()
         .is_some_and(|pending| pending.host_id == host_id);
     let session_status = navigation.session_projection.get(&host_id).copied();
-    let alive = navigation.reachability.of(&host);
-    let dot_color = alive_color(alive, session_status, theme);
-    let dot_label = alive_label(alive, session_status);
+    let (dot_color, dot_label) = if protocol == RemoteProtocol::Serial {
+        port_dot(navigation.serial_ports.state_of(&host), theme)
+    } else {
+        alive_dot(navigation.reachability.of(&host), theme)
+    };
+    let dot_label = with_session_label(dot_label, session_status);
     let readonly = navigation.recovery.mode == ConfigurationMode::ReadOnlyRecovery;
     let groups = navigation.groups.clone();
     let current_group = effective_navigation_group(host.group_id.as_deref(), &groups);
@@ -3793,7 +3789,6 @@ fn host_row(
     )
     .child(
         host_row_icon_container(selected, true, theme, metrics)
-            .when_some(serial_icon_color, |icon, color| icon.text_color(color))
             .relative()
             .child(
                 host_icon(chosen_icon.as_deref(), HostIconKind::Remote(protocol))
@@ -4195,44 +4190,36 @@ pub(super) fn host_row_icon_container(
         .text_color(foreground)
 }
 
-/// Serial devices cannot be asked whether they are alive, so their dot shows the session.
-fn session_color(status: Option<HostSessionStatus>, theme: ThemeTokens) -> gpui_kit::Hsla {
-    match status {
-        Some(HostSessionStatus::Opening) => theme.warning,
-        Some(HostSessionStatus::Ready) => theme.success,
-        Some(HostSessionStatus::Failed) => theme.error,
-        None => theme.subtle,
-    }
-}
-
-/// The dot of a host that is not checked tells about its session.
-fn alive_color(
-    alive: HostAlive,
-    session: Option<HostSessionStatus>,
-    theme: ThemeTokens,
-) -> gpui_kit::Hsla {
+/// Green and red only when the check is on and has an answer.
+fn alive_dot(alive: HostAlive, theme: ThemeTokens) -> (gpui_kit::Hsla, Option<&'static str>) {
     match alive {
-        HostAlive::NotChecked => session_color(session, theme),
-        HostAlive::Checking => theme.subtle,
-        HostAlive::Yes => theme.success,
-        HostAlive::No => theme.error,
+        HostAlive::NotChecked => (theme.subtle, None),
+        HostAlive::Checking => (theme.subtle, Some("Checking whether the host answers")),
+        HostAlive::Yes => (theme.success, Some("The host answers")),
+        HostAlive::No => (theme.error, Some("The host does not answer")),
     }
 }
 
-fn alive_label(
-    alive: HostAlive,
+fn port_dot(port: SerialPortState, theme: ThemeTokens) -> (gpui_kit::Hsla, Option<&'static str>) {
+    match port {
+        SerialPortState::Missing => (theme.subtle, Some("The device is not connected")),
+        SerialPortState::Free => (theme.success, Some("The device is connected")),
+        SerialPortState::Busy => (
+            theme.error,
+            Some("At the last check another program had the port"),
+        ),
+    }
+}
+
+fn with_session_label(
+    label: Option<&'static str>,
     session: Option<HostSessionStatus>,
 ) -> gpui_kit::SharedString {
-    let label = crate::locale::text(match alive {
-        HostAlive::NotChecked => return session_status_label(session),
-        HostAlive::Checking => "Checking whether the host answers",
-        HostAlive::Yes => "The host answers",
-        HostAlive::No => "The host does not answer",
-    });
-    if session.is_none() {
-        return label;
+    match (label.map(crate::locale::text), session) {
+        (None, _) => session_status_label(session),
+        (Some(label), None) => label,
+        (Some(label), Some(_)) => format!("{label} · {}", session_status_label(session)).into(),
     }
-    format!("{label} · {}", session_status_label(session)).into()
 }
 
 pub(super) fn host_dot(color: gpui_kit::Hsla, selected: bool, theme: ThemeTokens) -> impl IntoElement {
@@ -4243,7 +4230,7 @@ pub(super) fn host_dot(color: gpui_kit::Hsla, selected: bool, theme: ThemeTokens
     };
     div()
         .absolute()
-        .top(px(-4.))
+        .bottom(px(-4.))
         .right(px(-4.))
         .size(px(14.))
         .flex()

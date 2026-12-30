@@ -4,7 +4,7 @@
 mod serial_line_feeds;
 
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     future::poll_fn,
     path::Path,
     pin::Pin,
@@ -309,6 +309,8 @@ pub struct SerialControlRegistry {
     entries: Arc<StdMutex<BTreeMap<Uuid, SerialSessionControlHandle>>>,
     bindings: Arc<StdMutex<BTreeMap<SessionId, (u64, Uuid)>>>,
     lost_speeds: Arc<StdMutex<BTreeMap<String, ChangedSpeed>>>,
+    /// Ports that could not be opened although they are in the system: another program has them.
+    refused: Arc<StdMutex<BTreeSet<String>>>,
 }
 
 /// A speed changed in the terminal, kept for reconnecting after the device was unplugged.
@@ -319,6 +321,30 @@ struct ChangedSpeed {
 }
 
 impl SerialControlRegistry {
+    fn remember_refusal(&self, device: &str, refused: bool) {
+        let mut ports = self
+            .refused
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let device = plain_port_name(device);
+        if refused {
+            ports.insert(device);
+        } else {
+            ports.remove(&device);
+        }
+    }
+
+    /// Which of the present ports refused last time. An unplugged one is forgotten.
+    #[cfg_attr(target_os = "linux", allow(dead_code))]
+    fn refused_ports(&self, present: &BTreeSet<String>) -> BTreeSet<String> {
+        let mut ports = self
+            .refused
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        ports.retain(|port| present.contains(port));
+        ports.clone()
+    }
+
     fn speed_after_reconnect(&self, device: &str, configured: u32) -> u32 {
         self.lost_speeds
             .lock()
@@ -658,8 +684,14 @@ impl SessionTransportFactory for SerialSessionTransportFactory {
                 ));
             }
             result = &mut open => {
+                let result = result
+                    .map_err(|error| AppError::infrastructure_with_source("The serial open task ended unexpectedly", error))?;
+                // The same answer comes for a port that is gone; the listing tells them apart.
+                let refused = result
+                    .as_ref()
+                    .is_err_and(|error| error.kind == tokio_serial::ErrorKind::NoDevice);
+                self.registry.remember_refusal(&registry_device, refused);
                 result
-                    .map_err(|error| AppError::infrastructure_with_source("The serial open task ended unexpectedly", error))?
                     .map_err(|error| AppError::infrastructure_with_source("Could not open the serial device", error))?
             }
         };
@@ -1446,8 +1478,89 @@ impl SerialSessionTransportControl {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default)]
-pub struct TokioSerialPortRepository;
+/// Windows ignores the case and also takes the long form `\\.\COM16`.
+fn plain_port_name(name: &str) -> String {
+    name.trim_start_matches(r"\\.\").to_uppercase()
+}
+
+/// Looks into the open files of other processes; the ports themselves are not touched. Processes
+/// of other users stay hidden.
+#[cfg(target_os = "linux")]
+fn ports_open_elsewhere(names: &[String]) -> BTreeSet<String> {
+    let wanted: BTreeMap<_, _> = names
+        .iter()
+        .map(|name| {
+            let path = std::fs::canonicalize(name).unwrap_or_else(|_| name.into());
+            (path, plain_port_name(name))
+        })
+        .collect();
+    let own = std::process::id().to_string();
+    let mut open = BTreeSet::new();
+    for process in std::fs::read_dir("/proc").into_iter().flatten().flatten() {
+        let id = process.file_name();
+        let id = id.to_string_lossy();
+        if id == own.as_str() || !id.bytes().all(|byte| byte.is_ascii_digit()) {
+            continue;
+        }
+        let files = std::fs::read_dir(process.path().join("fd"));
+        for file in files.into_iter().flatten().flatten() {
+            if let Ok(path) = std::fs::read_link(file.path())
+                && let Some(name) = wanted.get(&path)
+            {
+                open.insert(name.clone());
+            }
+        }
+    }
+    open
+}
+
+/// The ports are listed every second; looking through all processes that often is not needed.
+#[cfg(target_os = "linux")]
+const BUSY_CHECK_PAUSE: Duration = Duration::from_secs(3);
+
+#[derive(Clone, Default)]
+pub struct TokioSerialPortRepository {
+    #[cfg_attr(target_os = "linux", allow(dead_code))]
+    registry: SerialControlRegistry,
+    #[cfg(target_os = "linux")]
+    open_elsewhere: Arc<StdMutex<Option<(std::time::Instant, BTreeSet<String>)>>>,
+}
+
+impl TokioSerialPortRepository {
+    pub fn new(registry: SerialControlRegistry) -> Self {
+        Self {
+            registry,
+            ..Self::default()
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    fn busy_ports(&self, names: &[String]) -> BTreeSet<String> {
+        let mut last = self
+            .open_elsewhere
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        if let Some((checked, open)) = last.as_ref()
+            && checked.elapsed() < BUSY_CHECK_PAUSE
+        {
+            return open.clone();
+        }
+        let open = if names.is_empty() {
+            BTreeSet::new()
+        } else {
+            ports_open_elsewhere(names)
+        };
+        *last = Some((std::time::Instant::now(), open.clone()));
+        open
+    }
+
+    /// Windows tells it only to a program that tries to open the port, so the last own try counts.
+    #[cfg(not(target_os = "linux"))]
+    fn busy_ports(&self, names: &[String]) -> BTreeSet<String> {
+        let present = names.iter().map(|name| plain_port_name(name)).collect();
+        self.registry.refused_ports(&present)
+    }
+}
 
 #[async_trait]
 impl SerialPortRepository for TokioSerialPortRepository {
@@ -1455,7 +1568,13 @@ impl SerialPortRepository for TokioSerialPortRepository {
         if cancel.is_cancelled() {
             return Err(AppError::cancelled("Listing serial devices was cancelled"));
         }
-        let ports = tokio::task::spawn_blocking(tokio_serial::available_ports)
+        let repository = self.clone();
+        let (ports, busy) = tokio::task::spawn_blocking(move || {
+            let ports = tokio_serial::available_ports()?;
+            let names: Vec<_> = ports.iter().map(|port| port.port_name.clone()).collect();
+            let busy = repository.busy_ports(&names);
+            Ok::<_, tokio_serial::Error>((ports, busy))
+        })
             .await
             .map_err(|error| {
                 AppError::infrastructure_with_source("The serial device listing task ended unexpectedly", error)
@@ -1477,6 +1596,7 @@ impl SerialPortRepository for TokioSerialPortRepository {
                     _ => (None, None, None, None),
                 };
                 SerialPortDescriptor {
+                    busy: busy.contains(&plain_port_name(&port.port_name)),
                     name: port.port_name,
                     manufacturer,
                     product,
@@ -1485,6 +1605,49 @@ impl SerialPortRepository for TokioSerialPortRepository {
                 }
             })
             .collect())
+    }
+}
+
+#[cfg(test)]
+mod busy_tests {
+    use super::*;
+
+    #[test]
+    fn a_refused_port_is_busy_until_it_opens_or_is_unplugged() {
+        let registry = SerialControlRegistry::default();
+        let present = |names: &[&str]| names.iter().map(|name| (*name).to_owned()).collect();
+        registry.remember_refusal(r"\\.\com16", true);
+        registry.remember_refusal("COM3", true);
+        assert_eq!(
+            registry.refused_ports(&present(&["COM3", "COM16", "COM5"])),
+            present(&["COM3", "COM16"])
+        );
+        registry.remember_refusal("COM3", false);
+        assert_eq!(registry.refused_ports(&present(&["COM3", "COM16"])), present(&["COM16"]));
+        assert!(registry.refused_ports(&present(&["COM3"])).is_empty());
+        assert!(registry.refused_ports(&present(&["COM16"])).is_empty());
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_port_of_another_program_is_found_without_opening_it() {
+        let directory = tempfile::tempdir().unwrap();
+        let port = directory.path().join("ttyTEST0");
+        std::fs::write(&port, "").unwrap();
+        let names = [port.to_str().unwrap().to_owned()];
+        // Our own sessions do not count.
+        let own = std::fs::File::open(&port).unwrap();
+        assert!(ports_open_elsewhere(&names).is_empty());
+        drop(own);
+        let mut other = std::process::Command::new("sleep")
+            .arg("30")
+            .stdin(std::fs::File::open(&port).unwrap())
+            .spawn()
+            .unwrap();
+        let found = ports_open_elsewhere(&names);
+        other.kill().unwrap();
+        other.wait().unwrap();
+        assert_eq!(found, BTreeSet::from([plain_port_name(&names[0])]));
     }
 }
 

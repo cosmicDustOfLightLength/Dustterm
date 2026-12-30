@@ -106,12 +106,24 @@ pub fn serial_port_description(port: &SerialPortDescriptor) -> Option<String> {
     (!text.is_empty() && !text.chars().any(char::is_control)).then(|| text.to_owned())
 }
 
+/// Windows ignores the case and also takes the long form `\\.\COM16`.
+fn plain_name(name: &str) -> String {
+    name.trim_start_matches(r"\\.\").to_lowercase()
+}
+
+/// Whether another program has the port of a host.
+pub fn serial_port_is_busy(device: &str, ports: &[SerialPortDescriptor]) -> bool {
+    ports.iter().filter(|port| port.busy).any(|port| {
+        plain_name(&port.name) == plain_name(device)
+            // Linux links such as /dev/serial/by-id lead to the listed port.
+            || (device.starts_with('/')
+                && std::fs::canonicalize(device).is_ok_and(|path| path.as_os_str() == port.name.as_str()))
+    })
+}
+
 /// Whether the device of a host is among the connected ports.
 pub fn serial_port_is_connected(device: &str, ports: &[SerialPortDescriptor]) -> bool {
-    // Windows ignores the case and also takes the long form `\\.\COM16`.
-    let plain = |name: &str| name.trim_start_matches(r"\\.\").to_lowercase();
-    let wanted = plain(device);
-    ports.iter().any(|port| plain(&port.name) == wanted)
+    ports.iter().any(|port| plain_name(&port.name) == plain_name(device))
         // Linux links such as /dev/serial/by-id are not listed.
         || (device.starts_with('/') && std::path::Path::new(device).exists())
 }
@@ -170,6 +182,7 @@ mod tests {
             product: Some("USB-SERIAL CH340 (COM16)".to_owned()),
             vendor_id: None,
             product_id: None,
+            busy: false,
         };
         assert_eq!(serial_port_description(&port).as_deref(), Some("USB-SERIAL CH340"));
         port.product = None;
@@ -186,6 +199,7 @@ mod tests {
             product: None,
             vendor_id: None,
             product_id: None,
+            busy: false,
         }];
         for device in ["COM16", "com16", r"\\.\COM16"] {
             assert!(serial_port_is_connected(device, &ports), "{device}");
