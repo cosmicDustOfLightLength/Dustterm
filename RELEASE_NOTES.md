@@ -2,20 +2,18 @@
 
 The newest version is at the top. Dustterm also shows the notes of a new version in **Settings → About → Updates**.
 
-## 0.1.10
+## 0.1.11
 
-**This one time, download and start the `setup.exe` file by hand.** It removes the older version, for which Windows asks the administrator once. The update button of older versions cannot do it. Your hosts, passwords and settings stay, and later updates work with the button again.
+If you still have 0.1.9 or older, download and start the `setup.exe` file by hand once; see 0.1.10 below.
 
 ### Added
 
-- An installer as an `.exe` file, in English and Polish, next to the `.msi`.
 - **Disconnect** in the menu under the right mouse button, in the terminal and on its tab. The text stays, and Enter connects again. A serial port is free for other programs meanwhile and is not connected again by itself.
 - **Close tab** or **Close pane** in the menu of the terminal.
 - **Filter lines** in the menu of a serial port. With a selected text also **Filter the selected text**, which shows only the lines with it.
 
 ### Changed
 
-- The installer needs no administrator any more. Dustterm is installed for your account only, in `%LOCALAPPDATA%\Programs\Dustterm`.
 - **Settings → Appearance → Interface size** is a slider with marked sizes; the values between them can be chosen too.
 - **Settings → Serial ports** shows how the RX and TX lamps blink with the chosen time.
 - The menus of the terminal, of the filtered lines and of the tab, the list of groups in **Move to group**, and the buttons of the question about pasting several lines, have icons.
@@ -31,6 +29,21 @@ The newest version is at the top. Dustterm also shows the notes of a new version
 - **Close the tab after logging out of SSH** works also for Ctrl+D or `exit` within the first two seconds of a session.
 - **Settings → Appearance → Workbench background → Fit image** shows the whole picture also when it is taller than the window.
 - Ctrl with the mouse wheel changes the size of the text also while the lines of a serial port are filtered.
+
+## 0.1.10
+
+**This one time, download and start the `setup.exe` file by hand.** It removes the older version, for which Windows asks the administrator once. The update button of older versions cannot do it. Your hosts, passwords and settings stay, and later updates work with the button again.
+
+### Added
+
+- An installer as an `.exe` file, in English and Polish, next to the `.msi`.
+
+### Changed
+
+- The installer needs no administrator any more. Dustterm is installed for your account only, in `%LOCALAPPDATA%\Programs\Dustterm`.
+
+### Fixed
+
 - **Settings → Appearance → Window opacity** works again: the desktop shows through the window. It stopped working after an update of the interface library.
 - Settings are saved also when an antivirus or the search index of Windows holds the file for a moment. If saving fails after all, **Read back** no longer leaves the settings locked: they can be changed and saved again.
 
