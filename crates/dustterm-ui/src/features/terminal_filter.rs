@@ -7,8 +7,9 @@ use std::{cell::Cell, sync::Arc, time::Duration};
 use dustterm_terminal::snapshot::{FilteredLines, FilteredRow, TerminalPalette};
 use gpui_kit::{
     ClickEvent, ClipboardItem, Context, Entity, EventEmitter, Focusable as _, Hsla,
-    IntoElement, KeyDownEvent, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels,
-    Point, Render, StyledText, Subscription, Task, UniformListScrollHandle, Window,
+    IntoElement, KeyDownEvent, Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent,
+    MouseUpEvent, Pixels, Point, Render, ScrollEvent, StyledText, Subscription, Task,
+    UniformListScrollHandle, Window,
     assets::IconName,
     canvas,
     component::{
@@ -23,6 +24,7 @@ use gpui_kit::{
 };
 
 use self::selection::{Selection, TextPoint, Unit};
+use crate::root::terminal_wheel::TerminalWheelAccumulator;
 use crate::{terminal_metrics::TerminalMetrics, theme::ThemeTokens};
 
 pub(crate) enum TerminalFilterEvent {
@@ -31,6 +33,8 @@ pub(crate) enum TerminalFilterEvent {
     FocusTerminal,
     /// The mouse button was released over a new selection.
     Selected,
+    /// Ctrl and the wheel: this many steps larger or smaller text.
+    Zoom(i8),
 }
 
 pub(crate) struct TerminalFilter {
@@ -43,6 +47,7 @@ pub(crate) struct TerminalFilter {
     /// Present while the mouse button is down; scrolls when the pointer leaves the lines.
     drag: Option<Task<()>>,
     pointer: Point<Pixels>,
+    wheel: TerminalWheelAccumulator,
     /// New lines wait below while something is selected, so the text does not run away.
     waiting_at_end: bool,
     _input_subscription: Subscription,
@@ -81,6 +86,7 @@ impl TerminalFilter {
             selection: None,
             drag: None,
             pointer: Point::default(),
+            wheel: TerminalWheelAccumulator::default(),
             waiting_at_end: false,
             _input_subscription: subscription,
         }
@@ -311,6 +317,14 @@ impl TerminalFilter {
         }
     }
 
+    fn zoom(&mut self, event: &ScrollEvent, line_height: Pixels, cx: &mut Context<Self>) {
+        let steps = self.wheel.push(&event.delta, event.touch_phase, line_height);
+        let steps = steps.vertical.clamp(-8, 8) as i8;
+        if steps != 0 {
+            cx.emit(TerminalFilterEvent::Zoom(steps));
+        }
+    }
+
     /// The lines that cover the terminal; nothing without a phrase.
     pub(crate) fn render_lines(
         &self,
@@ -331,11 +345,22 @@ impl TerminalFilter {
         let style = metrics.text_style(window);
         let contrast = metrics.minimum_contrast;
         let line_height = px(metrics.line_height);
-        self.line_height.set(metrics.line_height);
+        let previous = self.line_height.replace(metrics.line_height);
+        if previous > 0. && previous != metrics.line_height {
+            // Another text size keeps the same lines on the screen.
+            if self.is_at_end() {
+                self.scroll.scroll_to_bottom();
+            } else {
+                let handle = self.scroll.0.borrow().base_handle.clone();
+                let offset = handle.offset();
+                handle.set_offset(point(offset.x, offset.y * (metrics.line_height / previous)));
+            }
+        }
         let selection = self.selection.clone();
         let (down_entity, down_style) = (entity.clone(), style.clone());
         let (drag_entity, drag_style) = (entity.clone(), style.clone());
         let (menu_entity, wheel_entity) = (entity.clone(), entity.clone());
+        let zoom_entity = entity.clone();
         let selected = self.selected_text().is_some();
         let dragging = self.drag.is_some();
         Some(
@@ -358,6 +383,26 @@ impl TerminalFilter {
                 .on_scroll(move |_, _, cx| {
                     wheel_entity.update(cx, |filter, _| filter.waiting_at_end = false);
                 })
+                .child(
+                    // The list would scroll too, so Ctrl and the wheel are taken before it.
+                    canvas(
+                        |_, _, _| (),
+                        move |bounds, _, window, _| {
+                            window.on_mouse_event(move |event: &ScrollEvent, phase, _, cx| {
+                                if phase.capture()
+                                    && event.modifiers == Modifiers::control()
+                                    && bounds.contains(&event.position)
+                                {
+                                    zoom_entity
+                                        .update(cx, |filter, cx| filter.zoom(event, line_height, cx));
+                                    cx.stop_propagation();
+                                }
+                            });
+                        },
+                    )
+                    .absolute()
+                    .size_full(),
+                )
                 .when(dragging, |lines| {
                     // The pointer may leave the lines, so the whole window is listened to.
                     lines.child(

@@ -18,7 +18,8 @@ use super::{RootView, SessionCommand};
 #[path = "../terminal_wheel.rs"]
 mod accumulator;
 
-use accumulator::{TerminalWheelAccumulator, TerminalWheelSteps};
+pub(crate) use accumulator::TerminalWheelAccumulator;
+use accumulator::TerminalWheelSteps;
 
 #[derive(Clone, Debug)]
 pub(crate) struct TerminalWheelRequest {

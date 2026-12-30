@@ -51,6 +51,7 @@ impl RootView {
                 TerminalFilterEvent::FocusTerminal => {
                     root.focus_filtered_terminal(&event_pane, window, cx);
                 }
+                TerminalFilterEvent::Zoom(steps) => root.adjust_terminal_zoom(*steps, cx),
                 TerminalFilterEvent::Selected => {
                     let wanted = super::preferences::interaction_policy(root)
                         .is_some_and(|policy| policy.copy_on_selection());
