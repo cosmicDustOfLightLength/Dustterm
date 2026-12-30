@@ -18,6 +18,7 @@ use super::release::Version;
 
 const ARGUMENT: &str = "--install-update";
 const INSTALLER: &str = "installer";
+const SETUP: &str = "setup";
 const PORTABLE: &str = "portable";
 #[cfg(windows)]
 pub(super) const CREATE_NO_WINDOW: u32 = 0x0800_0000;
@@ -31,6 +32,8 @@ static WAITING: Mutex<Option<WaitingInstallation>> = Mutex::new(None);
 pub(super) enum Installation {
     /// Installed with the .msi file.
     Installer,
+    /// Installed with the setup.exe file.
+    Setup,
     Portable,
     /// Compiled from source or put somewhere by hand.
     Other,
@@ -43,6 +46,10 @@ impl Installation {
         }
         if portable {
             return Self::Portable;
+        }
+        // The setup.exe file puts its uninstaller next to the program.
+        if std::env::current_exe().is_ok_and(|program| program.with_file_name("unins000.exe").is_file()) {
+            return Self::Setup;
         }
         let installed = std::env::current_exe().is_ok_and(|program| {
             let lower = |path: &Path| path.to_string_lossy().to_lowercase();
@@ -57,15 +64,17 @@ impl Installation {
     pub(super) fn file_name(self, version: Version) -> Option<String> {
         match self {
             Self::Installer => Some(format!("Dustterm-{version}-x64.msi")),
+            Self::Setup => Some(format!("Dustterm-{version}-x64-setup.exe")),
             Self::Portable => Some(format!("Dustterm-{version}-x64-portable.zip")),
             Self::Other => None,
         }
     }
 
-    /// Unpacks the portable version; the installer needs nothing.
+    /// Unpacks the portable version; the installers need nothing.
     pub(super) fn prepare(self, folder: &Path, file: &Path) -> io::Result<WaitingInstallation> {
         let (kind, source) = match self {
             Self::Installer => (INSTALLER, file.to_owned()),
+            Self::Setup => (SETUP, file.to_owned()),
             Self::Portable => (PORTABLE, unpack(folder, file)?),
             Self::Other => return Err(io::ErrorKind::Unsupported.into()),
         };
@@ -178,6 +187,7 @@ pub fn run_from_args(arguments: impl IntoIterator<Item = OsString>) -> Option<i3
     let _ = io::stdin().read_to_end(&mut Vec::new());
     let installed = match kind.to_str() {
         Some(INSTALLER) => run_installer(source),
+        Some(SETUP) => run_setup(source),
         Some(PORTABLE) => replace_files(source, program),
         _ => return Some(2),
     };
@@ -199,6 +209,18 @@ fn run_installer(file: &Path) -> io::Result<()> {
     match status.code() {
         Some(0 | 3010) => Ok(()),
         code => Err(io::Error::other(format!("msiexec ended with {code:?}"))),
+    }
+}
+
+/// Shows only its progress and keeps the folder that was chosen before.
+fn run_setup(file: &Path) -> io::Result<()> {
+    let status = Command::new(file)
+        .args(["/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART"])
+        .status()?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(io::Error::other(format!("setup ended with {:?}", status.code())))
     }
 }
 

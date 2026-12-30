@@ -4,7 +4,11 @@ The newest version is at the top. Dustterm also shows the notes of a new version
 
 ## 0.1.10
 
-**Before this update:** uninstall the older version once in **Windows Settings → Apps**, then install this one. Your hosts, passwords and settings stay. Later updates need nothing of the kind.
+**This one time, download and start the `setup.exe` file by hand.** It removes the older version, for which Windows asks the administrator once. The update button of older versions cannot do it. Your hosts, passwords and settings stay, and later updates work with the button again.
+
+### Added
+
+- An installer as an `.exe` file, in English and Polish, next to the `.msi`.
 
 ### Changed
 

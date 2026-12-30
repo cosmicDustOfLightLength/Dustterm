@@ -171,3 +171,17 @@ fn the_portable_version_keeps_the_data() {
     assert_eq!(read("dustterm-data/settings.toml"), "old");
     assert_eq!(fs::read_dir(&old).unwrap().count(), 3);
 }
+
+#[test]
+fn each_way_of_installing_has_its_own_file() {
+    let version = Version::parse("0.2.10").unwrap();
+    for (installation, name) in [
+        (Installation::Installer, Some("Dustterm-0.2.10-x64.msi")),
+        (Installation::Setup, Some("Dustterm-0.2.10-x64-setup.exe")),
+        (Installation::Portable, Some("Dustterm-0.2.10-x64-portable.zip")),
+        (Installation::Other, None),
+    ] {
+        assert_eq!(installation.file_name(version).as_deref(), name);
+    }
+    assert!(version > Version::parse("0.2.9").unwrap());
+}

@@ -167,9 +167,9 @@ Tests: `cargo test --workspace`.
 
 ### Windows installer and portable version
 
-GitHub builds both ([release.yml](.github/workflows/release.yml)), and [Releases](https://github.com/cosmicDustOfLightLength/Dustterm/releases) has the finished files.
+GitHub builds them ([release.yml](.github/workflows/release.yml)), and [Releases](https://github.com/cosmicDustOfLightLength/Dustterm/releases) has the finished files.
 
-The installer needs no administrator: it puts the program in `%LOCALAPPDATA%\Programs\Dustterm`, for your account only, and keeps the data in `%USERPROFILE%\.dustterm`. Versions up to 0.1.9 were installed for all users in `Program Files`; uninstall such a version once in **Settings → Apps** before installing a newer one. Your data stays. The portable version needs no installation: it keeps its data in the folder `dustterm-data` next to `dustterm.exe`. Anyone who copies that folder also has the key to the saved passwords, so look after it.
+The installer is there as `setup.exe` and as `.msi`; take the first one, unless you need an `.msi` for managing computers. It needs no administrator: it puts the program in `%LOCALAPPDATA%\Programs\Dustterm`, for your account only, and keeps the data in `%USERPROFILE%\.dustterm`. Versions up to 0.1.9 were installed for all users in `Program Files`; `setup.exe` removes such a version by itself, for which Windows asks the administrator once. Before using the newer `.msi`, uninstall it in **Settings → Apps**. Your data stays. The portable version needs no installation: it keeps its data in the folder `dustterm-data` next to `dustterm.exe`. Anyone who copies that folder also has the key to the saved passwords, so look after it.
 
 ## License
 

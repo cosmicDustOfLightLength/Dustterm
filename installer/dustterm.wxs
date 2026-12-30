@@ -24,6 +24,13 @@
     <Condition Message="An older Dustterm is installed for all users of this computer. Uninstall it first in Settings &gt; Apps, then start this installer again. Your hosts, passwords and settings stay.">
       <![CDATA[Installed OR NOT OLDPROGRAM]]>
     </Condition>
+    <Property Id="SETUPPROGRAM" Secure="yes">
+      <RegistrySearch Id="SetupProgram" Root="HKCU" Type="raw" Name="UninstallString"
+                      Key="Software\Microsoft\Windows\CurrentVersion\Uninstall\{C1A7D4B2-6F0E-4E8B-9B57-3D2E8A61F0C4}_is1" />
+    </Property>
+    <Condition Message="Dustterm is already installed with the setup.exe file. Update it with the newer setup.exe, or uninstall it first in Settings &gt; Apps. Your hosts, passwords and settings stay.">
+      <![CDATA[Installed OR NOT SETUPPROGRAM]]>
+    </Condition>
 
     <Directory Id="TARGETDIR" Name="SourceDir">
       <Directory Id="LocalAppDataFolder">

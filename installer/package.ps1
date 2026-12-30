@@ -1,4 +1,4 @@
-# Makes the Windows installer (.msi) and the portable version (.zip) in `dist`.
+# Makes the Windows installers (.exe and .msi) and the portable version (.zip) in `dist`.
 # Run after: cargo build --release --locked -p dustterm-desktop
 # Needs cargo-about:  cargo install cargo-about --version 0.9.3 --locked --features cli
 $ErrorActionPreference = 'Stop'
@@ -28,18 +28,27 @@ try {
         (Join-Path $files 'THIRD_PARTY_LICENSES.html'), 'licenses/third-party-dependencies.hbs')
 } finally { Pop-Location }
 
-# WiX 3.14.1 from nuget.org, checked against a fixed SHA-256.
-$package = Join-Path $work 'wix.zip'
-Invoke-WebRequest 'https://www.nuget.org/api/v2/package/wix/3.14.1' -OutFile $package -UseBasicParsing
-if ((Get-FileHash $package -Algorithm SHA256).Hash -ne '15D50463C73DCE31FBEA5440AC33AF47E92D54D4188166D207E9E39577B8FE0F') {
-    throw 'The downloaded WiX package is not the expected one'
+# A tool from nuget.org, checked against a fixed SHA-256.
+function Get-Tool([string] $name, [string] $version, [string] $sha256) {
+    $package = Join-Path $work "$name.zip"
+    Invoke-WebRequest "https://www.nuget.org/api/v2/package/$name/$version" -OutFile $package -UseBasicParsing
+    if ((Get-FileHash $package -Algorithm SHA256).Hash -ne $sha256) {
+        throw "The downloaded package $name is not the expected one"
+    }
+    $folder = Join-Path $work $name
+    Expand-Archive $package $folder
+    $folder
 }
-$wix = Join-Path $work 'wix'
-Expand-Archive $package $wix
+
+$wix = Get-Tool 'wix' '3.14.1' '15D50463C73DCE31FBEA5440AC33AF47E92D54D4188166D207E9E39577B8FE0F'
 Run (Join-Path $wix 'tools\candle.exe') @('-nologo', '-arch', 'x64', "-dVersion=$version", "-dRoot=$root",
     "-dFiles=$files", '-out', (Join-Path $work 'dustterm.wixobj'), (Join-Path $PSScriptRoot 'dustterm.wxs'))
 Run (Join-Path $wix 'tools\light.exe') @('-nologo', '-spdb', '-out',
     (Join-Path $dist "Dustterm-$version-x64.msi"), (Join-Path $work 'dustterm.wixobj'))
+
+$inno = Get-Tool 'tools.innosetup' '6.7.3' 'F780898E402FF80612CC8D9FCB8C6E02932BD1CB4C900FFDAA31F9341CFB49F4'
+Run (Join-Path $inno 'tools\ISCC.exe') @('/Qp', "/DVersion=$version", "/DRoot=$root", "/DFiles=$files",
+    "/DOutput=$dist", (Join-Path $PSScriptRoot 'dustterm.iss'))
 
 # Portable: the folder `dustterm-data` next to the program makes it keep its data there.
 $portable = Join-Path $work "Dustterm-$version-portable"
