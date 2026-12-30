@@ -16,7 +16,7 @@ use tokio::task;
 use tokio_util::sync::CancellationToken;
 
 use crate::storage::{
-    AtomicCommitError, CommitMode, StorageCoordinator, commit_staged_file_with_replace_retry,
+    AtomicCommitError, CommitMode, StorageCoordinator, commit_staged_file,
 };
 
 const SESSION_RELATIVE_PATH: &str = "workspace/session.json";
@@ -258,9 +258,7 @@ fn stage_and_commit(
         if cancellation.is_cancelled() {
             return Err(AppError::cancelled("Writing the workspace was cancelled before the commit"));
         }
-        commit_staged_file_with_replace_retry(&temp_path, destination, mode, bytes, || {
-            before_commit().is_ok_and(|retried| retried == mode)
-        })
+        commit_staged_file(&temp_path, destination, mode)
         .map_err(|source| match source {
             AtomicCommitError::NotCommitted(error)
                 if matches!(

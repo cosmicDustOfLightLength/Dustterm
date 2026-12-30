@@ -215,9 +215,13 @@ impl PreferencesPanel {
                     .as_ref()
                     .is_some_and(|draft| draft.status() == DraftStatus::OutcomeUnknown)
                 {
-                    self.finish_unknown_settings_readback(versioned, window, cx);
-                    cx.notify();
-                    return;
+                    match self.finish_unknown_settings_readback(versioned, window, cx) {
+                        Some(not_saved) => versioned = not_saved,
+                        None => {
+                            cx.notify();
+                            return;
+                        }
+                    }
                 }
                 let current = self.settings.as_ref();
                 let action = Self::settings_revision_action(
@@ -345,12 +349,13 @@ impl PreferencesPanel {
         cx.notify();
     }
 
+    /// Gives the settings back when the file does not hold what was submitted: nothing was saved.
     fn finish_unknown_settings_readback(
         &mut self,
         mut versioned: VersionedSettings,
         window: &mut gpui_kit::Window,
         cx: &mut Context<Self>,
-    ) {
+    ) -> Option<VersionedSettings> {
         let submitted = self.settings.as_ref().and_then(|draft| {
             draft
                 .pending_save_value()
@@ -361,16 +366,21 @@ impl PreferencesPanel {
             self.settings_error = Some(crate::locale::text(
                 "The write result is unknown and its submitted snapshot is unavailable. The draft was preserved.",
             ).to_string());
-            return;
+            return None;
         };
         let resolution =
             preview_legacy_terminal_theme(&mut versioned.settings, window.appearance(), cx);
         if !unknown_settings_readback_matches(&submitted, &versioned.settings) {
-            self.settings_error = Some(crate::locale::text(
-                "The write result is still unconfirmed because the readback differs from the submitted settings. The draft was preserved.",
-            ).to_string());
-            self.status = self.settings_error.clone();
-            return;
+            if let Some(draft) = self.settings.as_mut() {
+                let _ = draft.confirm_not_saved();
+            }
+            self.fail_keyword_rule_save(cx);
+            self.settings_autosave.invalidate_pending();
+            self.status = Some(
+                crate::locale::text("The settings were not saved. Try saving them again.")
+                    .to_string(),
+            );
+            return Some(versioned);
         }
 
         let snapshot = DraftSnapshot {
@@ -385,7 +395,7 @@ impl PreferencesPanel {
             self.settings_error = Some(crate::locale::text(
                 "The readback matches the submitted settings, but the draft state could not be safely confirmed.",
             ).to_string());
-            return;
+            return None;
         }
         commit_legacy_terminal_theme(resolution, cx);
         self.confirm_keyword_rule_saved(&versioned.settings, window, cx);
@@ -410,6 +420,7 @@ impl PreferencesPanel {
             self.save_settings(cx);
         }
         self.flush_pending_workbench_layout(cx);
+        None
     }
 
     fn sync_settings_inputs_preserving_errors(

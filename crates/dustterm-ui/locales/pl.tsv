@@ -3964,6 +3964,7 @@ The session changed; reconnection was not resumed.	Sesja się zmieniła; łącze
 The session will be created on the current target. Name is required; working directory is optional.	Sesja powstanie na bieżącym celu. Nazwa jest wymagana, katalog roboczy opcjonalny.
 The setting field or value is invalid	Pole lub wartość ustawienia jest nieprawidłowe
 The settings file is malformed; the original is preserved.	Plik ustawień ma błędny format; oryginał zachowano.
+The settings were not saved. Try saving them again.	Ustawienia nie zostały zapisane. Spróbuj zapisać je ponownie.
 The shell did not respond. Open a new terminal or reconnect.	Powłoka nie odpowiedziała. Otwórz nowy terminal lub połącz ponownie.
 The shell is not ready for input. Return to the prompt and reopen suggestions.	Powłoka nie jest gotowa na wpisywanie. Wróć do znaku zachęty i otwórz podpowiedzi ponownie.
 The shortcut action no longer exists. Reload the settings.	Akcja skrótu już nie istnieje. Wczytaj ustawienia ponownie.
@@ -4344,7 +4345,6 @@ The workspace window-move transaction state does not match	Stan przenoszenia kar
 The write outcome is unknown and a host ID is missing. Check the host directory; further imports are paused.	Wynik zapisu jest nieznany i brakuje ID hosta. Sprawdź listę hostów; dalszy import wstrzymano.
 The write outcome is unknown. Read back the host ID before importing again.	Wynik zapisu jest nieznany. Odczytaj ponownie ID hosta przed kolejnym importem.
 The write result is not confirmed. Read the configuration back before leaving.	Wyniku zapisu nie potwierdzono. Odczytaj konfigurację ponownie przed wyjściem.
-The write result is still unconfirmed because the readback differs from the submitted settings. The draft was preserved.	Wyniku zapisu nadal nie potwierdzono, bo odczyt różni się od wysłanych ustawień. Szkic zachowano.
 The write result is unknown and its submitted snapshot is unavailable. The draft was preserved.	Wynik zapisu jest nieznany, a wysłana wersja jest niedostępna. Szkic zachowano.
 The {KEYWORD_RULE_LIMIT}-rule limit prevents restoring this rule.	Limit reguł ({}) nie pozwala przywrócić tej reguły.
 The {} argument is invalid	Argument {} jest nieprawidłowy

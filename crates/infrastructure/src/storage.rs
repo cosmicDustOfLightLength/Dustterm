@@ -1119,100 +1119,6 @@ pub fn commit_staged_file(
         .map_err(AtomicCommitError::CommitUnknown)
 }
 
-pub(crate) fn commit_staged_file_with_replace_retry(
-    source: &Path,
-    destination: &Path,
-    mode: CommitMode,
-    expected_staged: &[u8],
-    revalidate: impl FnOnce() -> bool,
-) -> Result<(), AtomicCommitError> {
-    #[cfg(windows)]
-    {
-        commit_staged_file_with_replace_retry_using(
-            source,
-            destination,
-            mode,
-            expected_staged,
-            revalidate,
-            commit_staged_file,
-            wait_for_replace_retry,
-        )
-    }
-    #[cfg(not(windows))]
-    {
-        let _ = (expected_staged, revalidate);
-        commit_staged_file(source, destination, mode)
-    }
-}
-
-#[cfg(windows)]
-fn commit_staged_file_with_replace_retry_using<C, W>(
-    source: &Path,
-    destination: &Path,
-    mode: CommitMode,
-    expected_staged: &[u8],
-    revalidate: impl FnOnce() -> bool,
-    mut commit: C,
-    mut wait: W,
-) -> Result<(), AtomicCommitError>
-where
-    C: FnMut(&Path, &Path, CommitMode) -> Result<(), AtomicCommitError>,
-    W: FnMut(),
-{
-    let first = commit(source, destination, mode);
-    if !is_replace_1175_unknown(&first, mode) {
-        return first;
-    }
-    wait();
-    if !staging_still_matches(source, expected_staged) || !revalidate() {
-        return first;
-    }
-    match commit(source, destination, mode) {
-        Ok(()) => Ok(()),
-        Err(_) => first,
-    }
-}
-
-#[cfg(windows)]
-fn is_replace_1175_unknown(result: &Result<(), AtomicCommitError>, mode: CommitMode) -> bool {
-    use windows_sys::Win32::Foundation::ERROR_UNABLE_TO_REMOVE_REPLACED;
-
-    if mode != CommitMode::ReplaceExisting {
-        return false;
-    }
-    let Err(AtomicCommitError::CommitUnknown(error)) = result else {
-        return false;
-    };
-    error
-        .raw_os_error()
-        .and_then(|code| u32::try_from(code).ok())
-        == Some(ERROR_UNABLE_TO_REMOVE_REPLACED)
-}
-
-#[cfg(windows)]
-fn staging_still_matches(source: &Path, expected_staged: &[u8]) -> bool {
-    let Ok(metadata) = fs::symlink_metadata(source) else {
-        return false;
-    };
-    if metadata.file_type().is_symlink() || !metadata.is_file() {
-        return false;
-    }
-    let Ok(file) = OpenOptions::new().read(true).open(source) else {
-        return false;
-    };
-    let mut staged = Vec::with_capacity(expected_staged.len().saturating_add(1));
-    let mut bounded = file.take(expected_staged.len() as u64 + 1);
-    match bounded.read_to_end(&mut staged) {
-        Ok(_) => staged == expected_staged,
-        Err(_) => false,
-    }
-}
-
-#[cfg(windows)]
-fn wait_for_replace_retry() {
-    std::thread::sleep(Duration::from_millis(50));
-}
-
 pub(crate) fn remove_file_with_parent_sync(path: &Path) -> Result<(), AtomicCommitError> {
     remove_file_with_parent_sync_using(path, |parent| sync_commit_directories(None, Some(parent)))
 }
@@ -1242,7 +1148,7 @@ fn remove_file_with_parent_sync_using(
 #[path = "../tests/support/storage_remove_unit.rs"]
 mod remove_file_tests;
 
-#[cfg(all(test, windows))]
+#[cfg(test)]
 #[path = "../tests/unit/storage_replace_retry.rs"]
 mod replace_retry_tests;
 
@@ -1360,15 +1266,48 @@ fn sync_commit_directories(source: Option<&Path>, destination: Option<&Path>) ->
     Ok(())
 }
 
+/// After every other error of ReplaceFileW both files are still there under their old names. These
+/// two say that the old file was already moved away or deleted.
 fn classify_replace_failure(error: io::Error) -> AtomicCommitError {
-    #[cfg(windows)]
+    const UNABLE_TO_MOVE_REPLACEMENT: i32 = 1176;
+    const UNABLE_TO_MOVE_REPLACEMENT_2: i32 = 1177;
+    if cfg!(windows)
+        && matches!(
+            error.raw_os_error(),
+            None | Some(UNABLE_TO_MOVE_REPLACEMENT | UNABLE_TO_MOVE_REPLACEMENT_2)
+        )
     {
         AtomicCommitError::CommitUnknown(error)
-    }
-    #[cfg(not(windows))]
-    {
+    } else {
         AtomicCommitError::NotCommitted(error)
     }
+}
+
+/// An antivirus or the search index of Windows opens a file right after it was written, and for that
+/// moment the file cannot be replaced.
+#[cfg(any(windows, test))]
+fn replace_when_free(
+    mut replace: impl FnMut() -> io::Result<()>,
+    mut wait: impl FnMut(Duration),
+) -> io::Result<()> {
+    const ACCESS_DENIED: i32 = 5;
+    const SHARING_VIOLATION: i32 = 32;
+    const UNABLE_TO_REMOVE_REPLACED: i32 = 1175;
+    // Together 1.5 seconds.
+    for pause in [20, 50, 100, 200, 400, 730] {
+        match replace() {
+            Err(error)
+                if matches!(
+                    error.raw_os_error(),
+                    Some(ACCESS_DENIED | SHARING_VIOLATION | UNABLE_TO_REMOVE_REPLACED)
+                ) =>
+            {
+                wait(Duration::from_millis(pause));
+            }
+            result => return result,
+        }
+    }
+    replace()
 }
 
 fn rename_no_replace(source: &Path, destination: &Path) -> io::Result<()> {
@@ -1447,18 +1386,27 @@ fn replace_existing_file(source: &Path, destination: &Path) -> io::Result<()> {
 
         let destination = windows_api_path(destination)?;
         let source = windows_api_path(source)?;
-        let result = unsafe {
-            ReplaceFileW(
-                destination.as_ptr(),
-                source.as_ptr(),
-                std::ptr::null(),
-                0,
-                std::ptr::null(),
-                std::ptr::null(),
-            )
-        };
-        if result == 0 {
-            let error = io::Error::last_os_error();
+        let result = replace_when_free(
+            || {
+                let replaced = unsafe {
+                    ReplaceFileW(
+                        destination.as_ptr(),
+                        source.as_ptr(),
+                        std::ptr::null(),
+                        0,
+                        std::ptr::null(),
+                        std::ptr::null(),
+                    )
+                };
+                if replaced == 0 {
+                    Err(io::Error::last_os_error())
+                } else {
+                    Ok(())
+                }
+            },
+            std::thread::sleep,
+        );
+        if let Err(error) = &result {
             tracing::warn!(
                 target: "dustterm_atomic_commit_diagnostic",
                 event = "atomic_commit_failed",
@@ -1467,10 +1415,8 @@ fn replace_existing_file(source: &Path, destination: &Path) -> io::Result<()> {
                 error_kind = ?error.kind(),
                 raw_os_error = error.raw_os_error(),
             );
-            Err(error)
-        } else {
-            Ok(())
         }
+        result
     }
     #[cfg(not(windows))]
     {

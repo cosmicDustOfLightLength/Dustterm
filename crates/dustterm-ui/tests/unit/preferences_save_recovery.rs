@@ -95,3 +95,41 @@ fn settings_unknown_recovery_reads_once_without_repeating_save(app: &mut TestApp
     assert_not_rendered(visual, "preferences-read-back-settings");
     assert!(visual.update(|window, cx| panel.read(cx).settings_content_focus.is_focused(window)));
 }
+
+#[gpui_kit::test]
+fn settings_that_were_not_saved_can_be_changed_and_saved_after_reading_them_back(
+    app: &mut TestAppContext,
+) {
+    let (runtime, panel, repository, visual) = fixture(app);
+    visual.simulate_resize(size(px(800.), px(600.)));
+    repository.state.lock().unwrap().unknown_without_settings_save = true;
+    click(visual, "theme-light");
+    pump_runtime(&runtime, visual);
+    assert_eq!(
+        visual.update(|_, cx| panel.read(cx).settings.as_ref().unwrap().status()),
+        DraftStatus::OutcomeUnknown
+    );
+
+    click(visual, "preferences-read-back-settings");
+    pump_runtime(&runtime, visual);
+    assert!(visual.update(|_, cx| {
+        let panel = panel.read(cx);
+        let draft = panel.settings.as_ref().unwrap();
+        draft.status() == DraftStatus::Failed
+            && draft.value().theme_mode == super::super::ThemeMode::Light
+            && !panel.settings_controls_locked()
+    }));
+    assert_ne!(
+        repository.snapshot().0.theme_mode,
+        super::super::ThemeMode::Light
+    );
+
+    click(visual, "preferences-retry-save");
+    pump_runtime(&runtime, visual);
+    assert_eq!(
+        repository.snapshot().0.theme_mode,
+        super::super::ThemeMode::Light
+    );
+    assert_not_rendered(visual, "preferences-retry-save");
+    assert_not_rendered(visual, "preferences-read-back-settings");
+}

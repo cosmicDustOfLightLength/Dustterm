@@ -71,6 +71,7 @@ struct MemorySettingsState {
     fail_settings_save_attempt: Option<usize>,
     hold_next_settings_save: Option<oneshot::Receiver<()>>,
     unknown_after_settings_save: bool,
+    unknown_without_settings_save: bool,
     unknown_after_settings_save_confirmable: bool,
     fail_next_settings_read: bool,
     settings_read_count: usize,
@@ -93,6 +94,7 @@ impl MemorySettingsRepository {
                 fail_settings_save_attempt: None,
                 hold_next_settings_save: None,
                 unknown_after_settings_save: false,
+                unknown_without_settings_save: false,
                 unknown_after_settings_save_confirmable: false,
                 fail_next_settings_read: false,
                 settings_read_count: 0,
@@ -165,6 +167,10 @@ impl SettingsRepository for MemorySettingsRepository {
         let mut state = self.state.lock().expect("settings state is not poisoned");
         if state.revision != expected_revision {
             return Err(AppError::conflict("revision"));
+        }
+        if std::mem::take(&mut state.unknown_without_settings_save) {
+            state.fail_next_settings_read = true;
+            return Err(AppError::outcome_unknown("Test text 4"));
         }
         let revision = ConfigRevision::from_sha256(format!("settings-ui-{}", state.next_revision));
         state.next_revision += 1;

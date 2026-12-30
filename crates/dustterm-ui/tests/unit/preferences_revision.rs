@@ -440,34 +440,6 @@ mod profile_watcher {
                     TerminalColorScheme::Github
                 );
 
-                panel
-                    .settings
-                    .as_mut()
-                    .unwrap()
-                    .save_outcome_unknown()
-                    .unwrap();
-                let generation = panel.begin_settings_revision_check();
-                panel.finish_settings_revision_check(
-                    Ok(VersionedSettings {
-                        settings: changed.clone(),
-                        revision: Some(changed_revision.clone()),
-                    }),
-                    generation,
-                    window,
-                    cx,
-                );
-                assert_eq!(
-                    panel.settings.as_ref().unwrap().status(),
-                    DraftStatus::OutcomeUnknown
-                );
-                let mut original_in_dark = original.clone();
-                original_in_dark.theme_mode = ThemeMode::Dark;
-                PreferencesPanel::resolve_legacy_terminal_theme(&mut original_in_dark, window, cx);
-                assert_eq!(
-                    original_in_dark.terminal.color_scheme,
-                    TerminalColorScheme::Github
-                );
-
                 panel.install_settings(
                     VersionedSettings {
                         settings: original.clone(),

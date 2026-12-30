@@ -7,6 +7,7 @@ The newest version is at the top. Dustterm also shows the notes of a new version
 ### Fixed
 
 - **Settings → Appearance → Window opacity** works again: the desktop shows through the window. It stopped working after an update of the interface library.
+- Settings are saved also when an antivirus or the search index of Windows holds the file for a moment. If saving fails after all, **Read back** no longer leaves the settings locked: they can be changed and saved again.
 
 ## 0.1.9
 

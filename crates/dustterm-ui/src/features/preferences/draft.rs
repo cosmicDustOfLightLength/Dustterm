@@ -176,6 +176,20 @@ impl<T: Clone + PartialEq, R: Clone> ConfigDraft<T, R> {
         Ok(())
     }
 
+    /// The file was read and does not hold the submitted value, so it can be saved again.
+    pub fn confirm_not_saved(&mut self) -> Result<(), DraftTransitionError> {
+        if self.status != DraftStatus::OutcomeUnknown {
+            return Err(DraftTransitionError::SaveNotRunning);
+        }
+        self.pending_save = None;
+        self.status = if self.is_dirty() {
+            DraftStatus::Failed
+        } else {
+            DraftStatus::Ready
+        };
+        Ok(())
+    }
+
     pub fn rebase(
         &mut self,
         snapshot: DraftSnapshot<T, R>,
