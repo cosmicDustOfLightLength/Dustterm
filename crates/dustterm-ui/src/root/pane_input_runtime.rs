@@ -917,6 +917,12 @@ impl RootView {
         if text_probe.is_some() {
             tracing::info!(event = "TERMINAL_IME_DIAGNOSTIC", phase = 22_u64);
         }
+        if super::session_queue::is_broadcastable_input(&event.event)
+            && !self.typed_sessions.contains(&event.binding.session_id)
+        {
+            self.typed_sessions
+                .insert(event.binding.session_id.clone());
+        }
         let broadcast_active = matches!(&event.binding.owner, SessionOwner::Ui { .. })
             && self.center_panel == CenterPanel::Terminal
             && self.focused_terminal_session_id().as_ref() == Some(&event.binding.session_id)

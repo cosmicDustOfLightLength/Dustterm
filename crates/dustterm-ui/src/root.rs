@@ -614,6 +614,8 @@ pub struct RootView {
     /// Shown in menus next to the action.
     pub(crate) clear_terminal_shortcut: Option<String>,
     terminal_filters: std::collections::HashMap<PaneId, terminal_filter::PaneFilter>,
+    /// Sessions in which the user has pressed a key.
+    typed_sessions: std::collections::HashSet<SessionId>,
     /// The padlock in the toolbar; `None` while nothing protects the vault.
     key_vault_unlocked: Option<bool>,
     key_vault_busy: bool,
@@ -3808,6 +3810,7 @@ impl RootView {
             serial_reconnects: Default::default(),
             clear_terminal_shortcut: None,
             terminal_filters: Default::default(),
+            typed_sessions: Default::default(),
             key_vault_unlocked: None,
             key_vault_busy: false,
             serial_controls: Default::default(),

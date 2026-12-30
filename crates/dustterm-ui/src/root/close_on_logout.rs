@@ -16,7 +16,8 @@ use super::{
 };
 use crate::features::{workspace_panes::WorkspacePaneEvent, workspace_tabs::WorkspaceTabEvent};
 
-/// A session that ends sooner did not start well, and its message should stay on the screen.
+/// A session that ends sooner, before the user pressed any key, did not start well, and its
+/// message should stay on the screen.
 const SHORTEST_SESSION: Duration = Duration::from_secs(2);
 
 /// The shell ended by itself: a lost connection gives no exit code. `exit` repeats the code of the
@@ -43,7 +44,8 @@ impl RootView {
             .settings_snapshot
             .as_ref()
             .is_some_and(|settings| settings.terminal.close_tab_on_logout);
-        if !wanted || opened.elapsed() < SHORTEST_SESSION {
+        let started = opened.elapsed() >= SHORTEST_SESSION || self.typed_sessions.contains(&session_id);
+        if !wanted || !started {
             return;
         }
         let sessions = self.services.sessions.clone();

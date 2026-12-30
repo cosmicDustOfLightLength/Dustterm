@@ -1170,6 +1170,7 @@ impl RootView {
         let lifecycle_sessions = self.services.sessions.clone();
         let lifecycle_executor = self.services.executor.clone();
         let opened = std::time::Instant::now();
+        let ended_session_id = watch_session_id.clone();
         cx.spawn(async move |this, cx| {
             loop {
                 let change = match updates.recv(&cancellation).await {
@@ -1401,6 +1402,7 @@ impl RootView {
                     });
                 }
             }
+            let _ = this.update(cx, |root, _| root.typed_sessions.remove(&ended_session_id));
         })
         .detach();
     }

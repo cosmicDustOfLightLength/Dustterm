@@ -22,6 +22,7 @@ The newest version is at the top. Dustterm also shows the notes of a new version
 ### Fixed
 
 - The server information panel works also when a network disk of the server does not answer, for example an NFS or CIFS storage of Proxmox that is switched off. The panel then shows the local disks and everything else.
+- **Close the tab after logging out of SSH** works also for Ctrl+D or `exit` within the first two seconds of a session.
 - Ctrl with the mouse wheel changes the size of the text also while the lines of a serial port are filtered.
 - **Settings → Appearance → Window opacity** works again: the desktop shows through the window. It stopped working after an update of the interface library.
 - Settings are saved also when an antivirus or the search index of Windows holds the file for a moment. If saving fails after all, **Read back** no longer leaves the settings locked: they can be changed and saved again.
