@@ -46,8 +46,8 @@ impl Installation {
         }
         let installed = std::env::current_exe().is_ok_and(|program| {
             let lower = |path: &Path| path.to_string_lossy().to_lowercase();
-            std::env::var_os("ProgramFiles").is_some_and(|folder| {
-                let folder = Path::new(&folder).join("Dustterm");
+            std::env::var_os("LOCALAPPDATA").is_some_and(|folder| {
+                let folder = Path::new(&folder).join("Programs").join("Dustterm");
                 program.parent().is_some_and(|parent| lower(parent) == lower(&folder))
             })
         });
@@ -190,7 +190,6 @@ pub fn run_from_args(arguments: impl IntoIterator<Item = OsString>) -> Option<i3
 }
 
 fn run_installer(file: &Path) -> io::Result<()> {
-    // Windows asks for the administrator's permission by itself.
     let status = Command::new(system_program("msiexec"))
         .arg("/i")
         .arg(file)

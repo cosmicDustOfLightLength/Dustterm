@@ -4,6 +4,12 @@ The newest version is at the top. Dustterm also shows the notes of a new version
 
 ## 0.1.10
 
+**Before this update:** uninstall the older version once in **Windows Settings → Apps**, then install this one. Your hosts, passwords and settings stay. Later updates need nothing of the kind.
+
+### Changed
+
+- The installer needs no administrator any more. Dustterm is installed for your account only, in `%LOCALAPPDATA%\Programs\Dustterm`.
+
 ### Fixed
 
 - **Settings → Appearance → Window opacity** works again: the desktop shows through the window. It stopped working after an update of the interface library.
