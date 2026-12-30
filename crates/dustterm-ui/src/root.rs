@@ -3275,7 +3275,6 @@ impl RootView {
             let configuration_directory = services.configuration_directory.clone();
             let configuration_changes = services.configuration_changes.clone();
             let executor = services.executor.clone();
-            let theme_import_loader = services.theme_import_loader.clone();
             cx.new(|cx| {
                 let services = PreferencesPanelServices {
                     preferences,
@@ -3288,10 +3287,6 @@ impl RootView {
                 let panel = PreferencesPanel::new(services, window, cx);
                 let panel = match panel_updates {
                     Some(updates) => panel.with_updates(updates, cx),
-                    None => panel,
-                };
-                let panel = match theme_import_loader {
-                    Some(loader) => panel.with_theme_import_loader(loader),
                     None => panel,
                 };
                 match hosts {

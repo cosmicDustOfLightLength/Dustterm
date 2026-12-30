@@ -38,7 +38,7 @@ Dustterm is a native desktop terminal workbench built with Rust, GPUI, and GPUI 
 
 - **Frameless Settings workspace tab.** Settings opens as a full-height singleton workspace tab so you can switch freely with terminal tabs, preview shell changes live, and rely on automatic saving.
 - **Six-zone customizable toolbar.** Drag and reorder actions and tool buttons directly across six anchor zones (titlebar left/right, sidebar bottom-left/bottom-right, right rail upper/lower), toggle visibility, and choose each tool's panel placement (attached right, left, top, bottom, or floating window). Empty zones collapse automatically to reclaim canvas space.
-- **Themes & TOML config.** Light, dark, or system mode × 6 app palettes (Dustterm, JetBrains, Fleet, Xcode, Claude, VS Code), independent terminal color schemes with zero-dependency `.itermcolors` / `.toml` import, 3 UI density presets, window opacity and wallpaper materials, per-platform shortcuts, human-editable TOML configs, and an `XChaCha20-Poly1305` encrypted credential vault. Everything stays in the local data folder; to make a backup, close Dustterm and copy it. See the [configuration guide](crates/application/resources/config-guide.md).
+- **Themes & TOML config.** Light, dark, or system mode × 6 app palettes (Dustterm, JetBrains, Fleet, Xcode, Claude, VS Code), independent terminal color schemes, 3 UI density presets, window opacity and wallpaper materials, per-platform shortcuts, human-editable TOML configs, and an `XChaCha20-Poly1305` encrypted credential vault. Everything stays in the local data folder; to make a backup, close Dustterm and copy it. See the [configuration guide](crates/application/resources/config-guide.md).
 
 ## Architecture
 

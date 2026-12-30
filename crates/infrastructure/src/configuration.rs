@@ -36,7 +36,6 @@ mod host_group_transaction;
 mod local_host_recovery;
 mod profile_default_transaction;
 mod settings;
-pub mod theme_import_fs;
 mod validation;
 
 pub(crate) use validation::is_builtin_host_type;

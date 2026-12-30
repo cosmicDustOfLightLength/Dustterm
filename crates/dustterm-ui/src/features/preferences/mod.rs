@@ -18,7 +18,6 @@ mod render_android;
 mod render_serial_ports;
 mod render_sftp;
 mod render_terminal;
-mod theme_import;
 mod validation;
 
 #[cfg(test)]

@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 use std::ffi::OsString;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use async_trait::async_trait;
@@ -65,13 +65,6 @@ impl ConfigurationGuideStatus {
     pub const fn needs_notice(self) -> bool {
         !matches!(self, Self::Created | Self::Current)
     }
-}
-
-pub const MAX_THEME_IMPORT_BYTES: usize = 256 * 1024;
-
-#[async_trait]
-pub trait ThemeImportFileLoader: Send + Sync + 'static {
-    async fn load_theme_file(&self, path: &Path, max_bytes: usize) -> AppResult<Vec<u8>>;
 }
 
 #[async_trait]

@@ -1,6 +1,6 @@
 //! Settings panel: use cases, drafts and recovery.
 
-use std::{collections::BTreeMap, sync::Arc};
+use std::collections::BTreeMap;
 
 use gpui_kit::{
     AnyWindowHandle, AppContext as _, Context, Entity, EventEmitter, FocusHandle, Focusable as _,
@@ -21,7 +21,7 @@ use dustterm_application::{
     preferences::settings::{MAX_INTERFACE_SCALE, MIN_INTERFACE_SCALE},
     preferences::{
         InterfaceLanguage, PreferencesService, ProfileDraft, ProfileService, SettingsSnapshot,
-        TerminalColorScheme, ThemeImportFileLoader, VersionedProfile,
+        TerminalColorScheme, VersionedProfile,
         VersionedSettings, WorkbenchLayoutSettings,
     },
 };
@@ -368,10 +368,6 @@ pub struct PreferencesPanel {
     screen_color_sampling: color_sampling::ScreenColorSamplingState,
     settings_autosave: autosave::SettingsAutosaveState,
     pub(super) keyword_editor: terminal::KeywordEditorState,
-    theme_import_loader: Option<Arc<dyn ThemeImportFileLoader>>,
-    pub(super) theme_import_loading: bool,
-    pub(super) theme_import_generation: u64,
-    pub(super) theme_import_error: Option<String>,
     pub(super) suggestion_selects: terminal::SuggestionSelects,
     pub(super) connectivity: connectivity::ConnectivityState,
     pub(super) vault_protection: vault_protection::VaultProtectionState,
@@ -580,10 +576,6 @@ impl PreferencesPanel {
             keyword_editor,
             updates: None,
             adb: None,
-            theme_import_loader: None,
-            theme_import_loading: false,
-            theme_import_generation: 0,
-            theme_import_error: None,
             suggestion_selects,
             connectivity,
             vault_protection,
@@ -684,11 +676,6 @@ impl PreferencesPanel {
     pub(crate) fn with_updates(mut self, updates: Entity<crate::features::updates::Updates>, cx: &mut Context<Self>) -> Self {
         cx.observe(&updates, |_, _, cx| cx.notify()).detach();
         self.updates = Some(updates);
-        self
-    }
-
-    pub fn with_theme_import_loader(mut self, loader: Arc<dyn ThemeImportFileLoader>) -> Self {
-        self.theme_import_loader = Some(loader);
         self
     }
 

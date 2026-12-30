@@ -37,7 +37,7 @@ use super::{
     DraftStatus, SettingsIssueKind,
     layout::{
         SETTINGS_CONTENT_MAX_WIDTH_REMS, SETTINGS_PAGE_PAD_X_REMS, settings_block, settings_field,
-        settings_group, settings_group_body, settings_inline_notice, settings_page_header,
+        settings_group, settings_group_body, settings_page_header,
         settings_readable_width, settings_row, settings_scroll_page, settings_section_heading,
     },
     panel::{PreferencesPanel, SettingsInputs, SettingsSuccessStatus},
@@ -292,16 +292,6 @@ impl PreferencesPanel {
             ),
         ];
 
-        let import_theme_button = Button::new("terminal-import-theme")
-            .debug_selector(|| "terminal-import-theme".into())
-            .compact()
-            .outline()
-            .label(crate::locale::text("Import theme…"))
-            .loading(self.theme_import_loading)
-            .disabled(locked || self.theme_import_loading)
-            .on_click(cx.listener(|panel, _: &ClickEvent, _, cx| panel.choose_terminal_theme(cx)))
-            .into_any_element();
-
         let font_family_control = settings_field(
             crate::locale::text("Font"),
             Select::new(&font_select)
@@ -427,7 +417,7 @@ impl PreferencesPanel {
                     .gap(theme.metrics.gap)
                     .child(settings_section_heading(
                         crate::locale::text("Appearance and font"),
-                        Some(import_theme_button),
+                        None,
                         theme,
                     ))
                     .child(
@@ -446,14 +436,6 @@ impl PreferencesPanel {
                                         theme,
                                         cx,
                                     ))
-                                    .when_some(self.theme_import_error.clone(), |body, error| {
-                                        body.child(settings_inline_notice(
-                                            IconName::TriangleAlert,
-                                            error,
-                                            theme.error,
-                                            theme,
-                                        ))
-                                    })
                                     .when_some(
                                         custom_scheme_picker(&terminal, locked, theme, cx),
                                         |body, custom_list| body.child(custom_list),

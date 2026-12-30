@@ -113,7 +113,6 @@ A temporary external file target must be an SSH/SFTP endpoint	Tymczasowy zewnęt
 A terminal is already in another lifecycle operation; close was not committed.	Terminal wykonuje już inną operację; zamknięcia nie zatwierdzono.
 A terminal is being created. Try again when it finishes.	Trwa tworzenie terminala. Spróbuj ponownie po jego zakończeniu.
 A terminal is in another lifecycle operation; close was not committed and some pane rollback state failed.	Terminal wykonuje inną operację; zamknięcia nie zatwierdzono, a stanu części paneli nie udało się przywrócić.
-A theme needs foreground, background, cursor and all 16 valid colors	Motyw wymaga koloru tekstu, tła i kursora oraz wszystkich 16 poprawnych kolorów
 A tool is still closing. Retry after the previous operation finishes.	Narzędzie jeszcze się zamyka. Ponów po zakończeniu poprzedniej operacji.
 A transfer is being submitted	Trwa zlecanie przesyłania
 A transfer is still being queued; the close was not run.	Przesyłanie jest jeszcze dodawane do kolejki; zamknięcia nie wykonano.
@@ -223,7 +222,6 @@ Arguments & environment	Argumenty i środowisko
 Arguments cannot contain control characters.	Argumenty nie mogą zawierać znaków sterujących.
 Arguments: one per line	Argumenty: jeden w wierszu
 Asks GitHub once a day. GitHub sees your IP address, nothing else is sent. Nothing is downloaded without your click.	Raz dziennie pyta GitHuba. GitHub widzi Twój adres IP, nic więcej nie jest wysyłane. Bez Twojego kliknięcia nic się nie pobiera.
-At most 32 custom themes can be saved.	Można zapisać najwyżej 32 własne motywy.
 At most {KEYWORD_RULE_LIMIT} keyword rules can be saved.	Limit reguł słów kluczowych: {}.
 At most {limit} keyword highlight rules can be saved.	Można zapisać najwyżej {} reguł słów kluczowych.
 Attach to current terminal	Dołącz do bieżącego terminala
@@ -388,8 +386,6 @@ Choose a host on the right to start browsing	Wybierz host po prawej, aby przegl�
 Choose a pane to fill or run snippets	Wybierz panel dla snippetów
 Choose a private key file or switch to pasted content	Wybierz plik klucza prywatnego lub przełącz na wklejoną treść
 Choose a snippet file…	Wybierz plik snippetów…
-Choose a terminal theme file	Wybierz plik motywu terminala
-Choose an .itermcolors or .toml theme file	Wybierz plik motywu .itermcolors lub .toml
 Choose an SSH Config file	Wybierz plik konfiguracji SSH
 Choose both hosts and wait for their directories to load.	Wybierz oba hosty i poczekaj na wczytanie ich katalogów.
 Choose broadcast targets	Wybierz cele rozgłaszania
@@ -1459,10 +1455,8 @@ Import result	Wynik importu
 Import selected	Importuj zaznaczone
 Import snippets	Importuj snippety
 Import snippets…	Importuj snippety…
-Import theme…	Importuj motyw…
 Import {selected_count}	Importuj {}
 Import {title}	Importuj {}
-Imported theme	Zaimportowany motyw
 Imported {succeeded} {}	Zaimportowano {} {}
 Imported {succeeded} · Skipped {skipped} · Failed {failed}	Zaimportowano {} · Pominięto {} · Nieudane {}
 Imported {} snippets.	Zaimportowane snippety: {}.
@@ -2882,10 +2876,8 @@ Setting the serial RTS failed	Nie udało się ustawić linii RTS
 Setting the serial speed failed	Nie udało się ustawić prędkości portu szeregowego
 Settings	Ustawienia
 Settings are being saved. Please wait.	Trwa zapis ustawień. Poczekaj.
-Settings are currently read-only. Try again later.	Ustawienia są teraz tylko do odczytu. Spróbuj później.
 Settings are in read-only recovery; original files are preserved.	Ustawienia są w trybie odzyskiwania tylko do odczytu; oryginalne pliki zachowano.
 Settings are not loaded yet. Try again shortly.	Ustawienia nie są jeszcze wczytane. Spróbuj za chwilę.
-Settings are not loaded. Try again.	Ustawienia nie są wczytane. Spróbuj ponownie.
 Settings changed externally. Preset rules are preserved; read back to verify.	Ustawienia zmieniono z zewnątrz. Gotowe reguły zachowano; odczytaj ponownie, aby sprawdzić.
 Settings changed externally. Your changes are preserved; read back to verify.	Ustawienia zmieniono z zewnątrz. Twoje zmiany zachowano; odczytaj ponownie, aby sprawdzić.
 Settings changed outside the app, but the current draft could not be merged safely. Keep the draft and inspect the configuration.	Ustawienia zmieniono poza programem, ale obecnego szkicu nie udało się bezpiecznie połączyć. Zachowaj szkic i sprawdź konfigurację.
@@ -4204,11 +4196,6 @@ The terminal workspace is preparing.	Przygotowywanie obszaru terminali.
 The terminal's first frame does not match its session identity or size; the resource is retained for cleanup.	Pierwszy obraz terminala nie zgadza się z tożsamością lub rozmiarem sesji; zasób zachowano do sprzątania.
 The terminal's shell integration is not confirmed yet; wait for the prompt state	Integracja z powłoką nie jest jeszcze potwierdzona; poczekaj na znak zachęty
 The text exceeds the 10 MiB editing limit	Tekst przekracza limit edycji 10 MiB
-The theme TOML is invalid or contains unsupported fields	Plik TOML motywu jest nieprawidłowy lub zawiera nieobsługiwane pola
-The theme XML is invalid or contains unsupported content	Plik XML motywu jest nieprawidłowy lub zawiera nieobsługiwaną treść
-The theme file loader is not configured	Wczytywanie plików motywów nie jest skonfigurowane
-The theme file must be UTF-8 encoded	Plik motywu musi być zapisany w UTF-8
-The theme name must be 1 to 128 visible characters	Nazwa motywu musi mieć od 1 do 128 widocznych znaków
 The tmux command could not be encoded safely for this terminal; nothing was sent.	Polecenia tmux nie udało się bezpiecznie zapisać dla tego terminala; niczego nie wysłano.
 The tmux prefix was sent, but the following key could not be queued.	Prefiks tmux wysłano, ale kolejnego klawisza nie udało się dodać do kolejki.
 The tmux quickref payload is invalid and was not sent.	Dane skrótu tmux są nieprawidłowe i nie zostały wysłane.
@@ -4351,7 +4338,6 @@ The write result is unknown and its submitted snapshot is unavailable. The draft
 The {KEYWORD_RULE_LIMIT}-rule limit prevents restoring this rule.	Limit reguł ({}) nie pozwala przywrócić tej reguły.
 The {} argument is invalid	Argument {} jest nieprawidłowy
 The {} panel cannot be mounted in two slots at once.	Panelu {} nie można umieścić w dwóch miejscach naraz.
-Theme import was cancelled	Import motywu anulowano
 Theme: {label}	Motyw: {}
 There are no changes to save.	Nie ma zmian do zapisania.
 There are no command blocks in this session.	W tej sesji nie ma bloków poleceń.

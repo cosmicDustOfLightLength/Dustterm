@@ -33,7 +33,6 @@ use dustterm_application::{
 use dustterm_domain::files::FileEndpoint;
 
 use crate::features::commands::CommandsConfigurationActions;
-use dustterm_application::preferences::ThemeImportFileLoader;
 
 #[derive(Clone)]
 pub struct AppServices {
@@ -45,7 +44,6 @@ pub struct AppServices {
     pub vault_keys: Option<VaultKeyManagementService>,
     pub screen_color_sampler:
         Option<Arc<dyn dustterm_application::preferences::color_sampler::ScreenColorSampler>>,
-    pub theme_import_loader: Option<Arc<dyn ThemeImportFileLoader>>,
     pub files: Option<FileService>,
     pub transfers: Option<TransferService>,
     pub file_clipboard_download: Option<FileClipboardDownloadService>,
@@ -77,11 +75,6 @@ pub struct AppServices {
 impl AppServices {
     pub fn with_serial_debug(mut self, service: Arc<dyn SerialDebugRegistry>) -> Self {
         self.serial_debug = Some(service);
-        self
-    }
-
-    pub fn with_theme_import_loader(mut self, loader: Arc<dyn ThemeImportFileLoader>) -> Self {
-        self.theme_import_loader = Some(loader);
         self
     }
 
@@ -118,7 +111,6 @@ impl AppServices {
             profiles,
             vault_keys: None,
             screen_color_sampler: None,
-            theme_import_loader: None,
             files: None,
             transfers: None,
             file_clipboard_download: None,

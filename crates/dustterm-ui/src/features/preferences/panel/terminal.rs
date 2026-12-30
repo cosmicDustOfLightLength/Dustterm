@@ -18,10 +18,9 @@ use gpui_kit::{
     rgb,
 };
 use dustterm_application::{
-    AppError,
     preferences::{
         KeywordHighlightPresetGroupId, KeywordHighlightPresetImportOutcome,
-        MAX_KEYWORD_HIGHLIGHT_RULES, MAX_THEME_IMPORT_BYTES, SettingsSnapshot,
+        MAX_KEYWORD_HIGHLIGHT_RULES, SettingsSnapshot,
         TerminalCommandSuggestionPresentation, TerminalCommandSuggestionRemoteRefresh,
         TerminalInlineSuggestionAcceptKey, TerminalKeywordHighlightCustomColors,
         TerminalKeywordHighlightMatchMode, TerminalKeywordHighlightRule,
@@ -31,7 +30,6 @@ use dustterm_application::{
 };
 
 use super::super::DraftStatus;
-use super::super::theme_import::{parse_theme, validate_theme_path};
 use super::forms::{set_input, set_textarea};
 use super::{PreferencesEvent, PreferencesPanel};
 
@@ -641,125 +639,6 @@ impl KeywordEditorState {
 }
 
 impl PreferencesPanel {
-    pub(in crate::features::preferences) fn choose_terminal_theme(
-        &mut self,
-        cx: &mut Context<Self>,
-    ) {
-        if self.settings_controls_locked() || self.theme_import_loading {
-            return;
-        }
-        self.theme_import_generation = self.theme_import_generation.wrapping_add(1);
-        let generation = self.theme_import_generation;
-        self.theme_import_loading = true;
-        self.theme_import_error = None;
-        let paths = cx.prompt_for_paths(gpui_kit::PathPromptOptions {
-            files: true,
-            directories: false,
-            multiple: false,
-            prompt: Some(crate::locale::text("Choose a terminal theme file")),
-        });
-        let loader = self.theme_import_loader.clone();
-        let executor = self.executor.clone();
-        cx.notify();
-        cx.spawn(async move |this, cx| {
-            let selection = paths.await;
-            let active = this
-                .update(cx, |panel, _| {
-                    panel.theme_import_generation == generation && panel.theme_import_loading
-                })
-                .unwrap_or(false);
-            if !active {
-                return;
-            }
-            let result = match selection {
-                Ok(Ok(Some(paths))) => match paths.into_iter().next() {
-                    Some(path) => Some(
-                        executor
-                            .run(move |cancel| async move {
-                                if cancel.is_cancelled() {
-                                    return Err(AppError::cancelled("Theme import was cancelled"));
-                                }
-                                let (extension, name) = validate_theme_path(&path)?;
-                                let loader = loader.ok_or_else(|| {
-                                    AppError::infrastructure("The theme file loader is not configured")
-                                })?;
-                                let bytes =
-                                    loader.load_theme_file(&path, MAX_THEME_IMPORT_BYTES).await;
-                                if cancel.is_cancelled() {
-                                    return Err(AppError::cancelled("Theme import was cancelled"));
-                                }
-                                parse_theme(extension, &bytes?, &name)
-                            })
-                            .await,
-                    ),
-                    None => None,
-                },
-                Ok(Ok(None)) => None,
-                Ok(Err(_)) | Err(_) => Some(Err(AppError::infrastructure("The system file picker is unavailable"))),
-            };
-            let _ = this.update_in(cx, |panel, _, cx| {
-                if panel.theme_import_generation != generation {
-                    return;
-                }
-                panel.theme_import_loading = false;
-                match result {
-                    None => {}
-                    Some(Err(error)) => {
-                        panel.theme_import_error = Some(crate::locale::static_text(error.public_message()).to_owned())
-                    }
-                    Some(Ok(parsed)) if panel.settings_controls_locked() => {
-                        panel.theme_import_error = Some(
-                            crate::locale::text(
-                                "Settings are currently read-only. Try again later.",
-                            )
-                            .to_string(),
-                        );
-                        let _ = parsed;
-                    }
-                    Some(Ok(parsed)) => {
-                        let Some(settings) = panel.settings.as_ref().map(|draft| draft.value())
-                        else {
-                            panel.theme_import_error = Some(
-                                crate::locale::text("Settings are not loaded. Try again.")
-                                    .to_string(),
-                            );
-                            cx.notify();
-                            return;
-                        };
-                        if settings.terminal.custom_color_schemes.len() >= 32 {
-                            panel.theme_import_error = Some(
-                                crate::locale::text("At most 32 custom themes can be saved.")
-                                    .to_string(),
-                            );
-                        } else {
-                            let id = loop {
-                                let id = uuid::Uuid::new_v4().to_string();
-                                if !settings
-                                    .terminal
-                                    .custom_color_schemes
-                                    .iter()
-                                    .any(|scheme| scheme.id == id)
-                                {
-                                    break id;
-                                }
-                            };
-                            let scheme = parsed.into_scheme(id.clone());
-                            panel.edit_settings(
-                                |settings| {
-                                    settings.terminal.custom_color_schemes.push(scheme);
-                                    settings.terminal.custom_color_scheme_id = Some(id);
-                                },
-                                cx,
-                            );
-                        }
-                    }
-                }
-                cx.notify();
-            });
-        })
-        .detach();
-    }
-
     pub(in crate::features::preferences) fn clear_keyword_preset_state(&mut self) {
         self.keyword_editor.preset_notice = None;
         self.keyword_editor.preset_pending = None;

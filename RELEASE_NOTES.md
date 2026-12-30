@@ -20,6 +20,10 @@ The newest version is at the top. Dustterm also shows the notes of a new version
 - **Settings → Serial ports** shows how the RX and TX lamps blink with the chosen time.
 - The menus of the terminal, of the filtered lines and of the tab, the list of groups in **Move to group**, and the buttons of the question about pasting several lines, have icons.
 
+### Removed
+
+- The import of terminal themes from files. Themes imported earlier stay.
+
 ### Fixed
 
 - The server information panel works also when a network disk of the server does not answer, for example an NFS or CIFS storage of Proxmox that is switched off. The panel then shows the local disks and everything else.

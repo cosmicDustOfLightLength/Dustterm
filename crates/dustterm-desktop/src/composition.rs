@@ -493,9 +493,6 @@ impl DesktopComposition {
         )))
         .with_serial_debug(serial_debug)
         .with_known_hosts(known_hosts)
-        .with_theme_import_loader(Arc::new(
-            dustterm_infrastructure::configuration::theme_import_fs::LocalThemeImportFileLoader,
-        ))
         .with_notifications(notifications.clone())
         .with_operations(operations.clone())
         .with_session_logs(session_log_service.clone())
