@@ -2941,6 +2941,7 @@ Show the last 100 error log entries since boot	Ostatnie 100 błędów z logu od 
 Show the last 200 log lines of a container	Ostatnie 200 wierszy logu kontenera
 Show the last 200 log lines of a service	Ostatnie 200 wierszy logu usługi
 Show the main routing table	Główna tablica routingu
+Show the open tab	Pokaż otwartą kartę
 Show the pods of a namespace with status and node	Pody z przestrzeni nazw: stan i węzeł
 Show the services of the current Compose project	Usługi bieżącego projektu Compose
 Show the space used by images, containers, volumes and build cache	Miejsce zajęte przez obrazy, kontenery, wolumeny i pamięć podręczną

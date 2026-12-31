@@ -111,6 +111,15 @@ fn plain_name(name: &str) -> String {
     name.trim_start_matches(r"\\.\").to_lowercase()
 }
 
+/// The same for every name of one port: `COM16`, `\\.\com16`, or a Linux link to the device.
+pub fn serial_port_key(device: &str) -> String {
+    let path = device
+        .starts_with('/')
+        .then(|| std::fs::canonicalize(device).ok())
+        .flatten();
+    plain_name(path.as_deref().and_then(|path| path.to_str()).unwrap_or(device))
+}
+
 /// Whether another program has the port of a host.
 pub fn serial_port_is_busy(device: &str, ports: &[SerialPortDescriptor]) -> bool {
     ports.iter().filter(|port| port.busy).any(|port| {
@@ -143,6 +152,12 @@ pub fn compare_serial_port_names(left: &str, right: &str) -> std::cmp::Ordering 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn names_of_one_port_have_one_key() {
+        assert_eq!(serial_port_key(r"\\.\COM16"), serial_port_key("com16"));
+        assert_ne!(serial_port_key("COM1"), serial_port_key("COM16"));
+    }
 
     #[test]
     fn a_port_and_its_identifier_lead_to_each_other() {

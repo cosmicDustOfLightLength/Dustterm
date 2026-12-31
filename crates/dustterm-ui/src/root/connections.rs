@@ -6,7 +6,7 @@ use gpui_kit::{
     AppContext as _, Context, Entity, PathPromptOptions, Window, component::WindowExt as _,
 };
 use dustterm_application::{
-    connections::serial_port_hosts::serial_port_name,
+    connections::serial_port_hosts::serial_port_key,
     workspace::{
         WorkspacePinnedContainer, WorkspaceSessionSnapshot, WorkspaceSessionTab,
         WorkspaceTargetRef, pinned_container_id,
@@ -1522,7 +1522,7 @@ pub(super) fn handle_host_navigation_event(
             profile_id,
             new_tab,
         } => {
-            let is_host = |target: &WorkspaceTargetRef| matches!(target, WorkspaceTargetRef::Local { profile_id: Some(open) } if open == profile_id);
+            let is_host = |_: &PaneId, target: &WorkspaceTargetRef| matches!(target, WorkspaceTargetRef::Local { profile_id: Some(open) } if open == profile_id);
             if !new_tab && reuses_host_tab(root) && show_open_host_tab(root, is_host, window, cx) {
                 return;
             }
@@ -1565,16 +1565,34 @@ pub(super) fn handle_host_navigation_event(
             return;
         }
         HostNavigationEvent::ConnectRequested { host_id, new_tab } => {
-            // A connected port can be opened only once, so its terminal is always shown.
-            let reuse = serial_port_name(host_id).is_some() || (!new_tab && reuses_host_tab(root));
-            let is_host = |target: &WorkspaceTargetRef| match target {
-                WorkspaceTargetRef::Ssh { host_id: open }
-                | WorkspaceTargetRef::Telnet { host_id: open }
-                | WorkspaceTargetRef::Serial { host_id: open } => open == host_id,
-                _ => false,
-            };
-            if reuse && show_open_host_tab(root, is_host, window, cx) {
-                return;
+            // A port can be opened only once, so its terminal is always shown, whether it was
+            // opened from the connected ports or from a saved host.
+            let port = root
+                .host_navigation
+                .as_ref()
+                .and_then(|navigation| navigation.read(cx).serial_device(host_id))
+                .map(|device| serial_port_key(&device.to_string_lossy()));
+            if let Some(port) = port {
+                let panes = serial_panes(root, cx)
+                    .into_iter()
+                    .filter(|(_, open)| *open == port)
+                    .map(|(pane_id, _)| pane_id)
+                    .collect::<HashSet<_>>();
+                if show_open_host_tab(root, |pane_id, _| panes.contains(pane_id), window, cx) {
+                    return;
+                }
+            } else {
+                let is_host = |_: &PaneId, target: &WorkspaceTargetRef| match target {
+                    WorkspaceTargetRef::Ssh { host_id: open }
+                    | WorkspaceTargetRef::Telnet { host_id: open } => open == host_id,
+                    _ => false,
+                };
+                if !new_tab
+                    && reuses_host_tab(root)
+                    && show_open_host_tab(root, is_host, window, cx)
+                {
+                    return;
+                }
             }
         }
         HostNavigationEvent::OpenSftpRequested { .. } => {}
@@ -1738,18 +1756,22 @@ pub(super) fn handle_host_navigation_event(
 /// Shows the open tab of a host. Of several tabs the visible one wins, then the leftmost.
 fn show_open_host_tab(
     root: &mut RootView,
-    is_host: impl Fn(&WorkspaceTargetRef) -> bool,
+    is_host: impl Fn(&PaneId, &WorkspaceTargetRef) -> bool,
     window: &mut Window,
     cx: &mut Context<RootView>,
 ) -> bool {
     let candidates = root
         .workspace_runtime
         .panes()
-        .filter(|(_, pane)| {
+        .filter(|(pane_id, pane)| {
             matches!(
                 session_status_for_phase(pane.phase),
                 Some(HostSessionStatus::Ready | HostSessionStatus::Opening)
-            ) && pane.persisted.target.as_ref().is_some_and(&is_host)
+            ) && pane
+                .persisted
+                .target
+                .as_ref()
+                .is_some_and(|target| is_host(pane_id, target))
         })
         .map(|(pane_id, pane)| (pane.tab_id.clone(), pane_id.clone()))
         .collect::<Vec<_>>();
@@ -1872,11 +1894,36 @@ pub(super) fn refresh_host_session_projection(root: &mut RootView, cx: &mut Cont
             })
         })
         .collect();
-    let open = open_tab_rows(root);
+    let mut open = open_tab_rows(root);
+    let mut connected_ports = HashSet::new();
+    for (pane_id, port) in serial_panes(root, cx) {
+        if root.pane_connected(&pane_id) == Some(true) {
+            connected_ports.insert(port.clone());
+        }
+        open.insert(port);
+    }
     navigation.update(cx, |navigation, cx| {
         navigation.set_session_projection(projection, cx);
-        navigation.set_open_tabs(open, cx);
+        navigation.set_open_tabs(open, connected_ports, cx);
     });
+}
+
+/// Panes with a serial port and the key of that port.
+fn serial_panes(root: &RootView, cx: &gpui_kit::App) -> Vec<(PaneId, String)> {
+    root.workspace_runtime
+        .panes()
+        .filter(|(_, pane)| pane.phase != RuntimePanePhase::Closing)
+        .filter_map(|(pane_id, pane)| {
+            let device = match (pane.target.as_ref(), pane.persisted.target.as_ref()?) {
+                (Some(SessionTarget::Serial(target)), _) => target.device.clone(),
+                (_, WorkspaceTargetRef::Serial { host_id }) => {
+                    root.host_navigation.as_ref()?.read(cx).serial_device(host_id)?
+                }
+                _ => return None,
+            };
+            Some((pane_id.clone(), serial_port_key(&device.to_string_lossy())))
+        })
+        .collect()
 }
 
 /// Rows of the host list with an open tab, also when its session has ended.

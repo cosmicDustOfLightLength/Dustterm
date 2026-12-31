@@ -27,7 +27,7 @@ use dustterm_application::{
         management::{
             HostGroup, HostGroupDraft, HostManagementService, ManagedHost,
         },
-        serial_port_hosts::serial_port_name,
+        serial_port_hosts::{serial_port_key, serial_port_name},
     },
     platform::window_state::HostNavigationWindowState,
     preferences::{InterfaceDensity, ProfileService, VersionedProfile},
@@ -371,7 +371,10 @@ pub struct HostNavigation {
     selected_machine_id: Option<String>,
     session_projection: HashMap<HostId, HostSessionStatus>,
     /// Hosts, local profiles, phones and pinned containers that have an open tab.
+    /// Serial ports are listed by their key, because several rows can mean one port.
     open_tabs: HashSet<String>,
+    /// Keys of serial ports that a tab is connected to.
+    connected_ports: HashSet<String>,
     open_tab_icon: Option<gpui_kit::assets::IconName>,
     pub(super) reachability: HostReachabilityState,
     pub(super) serial_ports: SerialPortGroup,
@@ -463,6 +466,7 @@ impl HostNavigation {
             selected_machine_id: None,
             session_projection: HashMap::new(),
             open_tabs: HashSet::new(),
+            connected_ports: HashSet::new(),
             open_tab_icon: Some(gpui_kit::assets::IconName::AppWindow),
             reachability: HostReachabilityState::default(),
             serial_ports: SerialPortGroup::default(),
@@ -1099,9 +1103,15 @@ impl HostNavigation {
         cx.notify();
     }
 
-    pub(crate) fn set_open_tabs(&mut self, open: HashSet<String>, cx: &mut Context<Self>) {
-        if self.open_tabs != open {
+    pub(crate) fn set_open_tabs(
+        &mut self,
+        open: HashSet<String>,
+        connected_ports: HashSet<String>,
+        cx: &mut Context<Self>,
+    ) {
+        if self.open_tabs != open || self.connected_ports != connected_ports {
             self.open_tabs = open;
+            self.connected_ports = connected_ports;
             cx.notify();
         }
     }
@@ -4072,7 +4082,18 @@ fn host_row(
         .as_ref()
         .is_some_and(|pending| pending.host_id == host_id);
     let session_status = navigation.session_projection.get(&host_id).copied();
-    let (dot_color, dot_label) = if protocol == RemoteProtocol::Serial {
+    let port_key = host
+        .serial
+        .as_ref()
+        .filter(|_| protocol == RemoteProtocol::Serial)
+        .map(|serial| serial_port_key(&serial.device.to_string_lossy()));
+    let port_in_use = port_key
+        .as_ref()
+        .is_some_and(|key| navigation.connected_ports.contains(key));
+    let open_icon = navigation.open_tab_icon(port_key.as_deref().unwrap_or(host_id.as_str()));
+    let (dot_color, dot_label) = if port_in_use {
+        port_dot(SerialPortState::Free, theme)
+    } else if protocol == RemoteProtocol::Serial {
         port_dot(navigation.serial_ports.state_of(&host), theme)
     } else {
         alive_dot(navigation.reachability.of(&host), theme)
@@ -4089,7 +4110,15 @@ fn host_row(
     } else {
         crate::locale::text("SFTP is disabled")
     };
-    let menu_open_label = capitalized(&open_label);
+    // A connected port cannot be connected again.
+    let (menu_open_label, menu_open_icon) = if port_in_use {
+        (
+            crate::locale::text("Show the open tab"),
+            gpui_kit::assets::IconName::AppWindow,
+        )
+    } else {
+        (capitalized(&open_label), remote_protocol_icon_name(protocol))
+    };
     let primary_action = primary_host_action(protocol);
     let menu_group_id = current_group.clone();
     let connected_port = serial_port_name(&host_id).is_some();
@@ -4141,11 +4170,7 @@ fn host_row(
                     .size(theme.metrics.icon_size),
             )
             .child(host_dot(dot_color, selected, theme))
-            .children(
-                navigation
-                    .open_tab_icon(host_id.as_str())
-                    .map(|icon| open_tab_mark(icon, selected, theme)),
-            ),
+            .children(open_icon.map(|icon| open_tab_mark(icon, selected, theme))),
     )
     .child(
         div()
@@ -4235,7 +4260,7 @@ fn host_row(
             let action_label = menu_open_label.clone();
             menu = menu.item(
                 PopupMenuItem::new(action_label)
-                    .icon(remote_protocol_icon_name(protocol))
+                    .icon(menu_open_icon)
                     .on_click(move |_, _, app| {
                         action_entity.update(app, |navigation, cx| match primary_action {
                             HostPrimaryAction::Connect => {

@@ -21,6 +21,7 @@ If you still have 0.1.9 or older, download and start the `setup.exe` file by han
 
 ### Fixed
 
+- A serial port that is already connected in a tab is never opened again, also when it is both among the connected ports and a saved host; the second attempt failed and turned its dot red. Its menu has **Show the open tab** instead of **Connect the serial terminal**.
 - An SSH terminal shows both the message of the server and the last login, whichever start of the shell is chosen. The message was missing when the server started the shell, and the last login when Dustterm did.
 
 ## 0.1.12
