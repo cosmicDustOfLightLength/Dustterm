@@ -3,6 +3,7 @@
 use gpui_kit::{
     AppContext as _, ClickEvent, Context, Entity, EventEmitter, IntoElement, Render, Subscription,
     Window,
+    assets::IconName,
     base::TestSupportExt as _,
     component::{
         Disableable, Selectable as _,
@@ -164,24 +165,28 @@ impl Render for SerialDebugToolbar {
         let toggles = [
             (
                 "serial-hex-view",
+                IconName::Binary,
                 crate::locale::text("Hex receive"),
                 self.options.hex_view,
                 0,
             ),
             (
                 "serial-timestamps",
+                IconName::Clock,
                 crate::locale::text("Timestamps"),
                 self.options.show_timestamps,
                 1,
             ),
             (
                 "serial-local-echo",
+                IconName::Repeat,
                 crate::locale::text("Local echo"),
                 self.options.local_echo,
                 2,
             ),
             (
                 "serial-line-feeds",
+                IconName::CornerDownLeft,
                 crate::locale::text("LF = new line"),
                 !self.options.raw_line_feeds,
                 3,
@@ -226,10 +231,11 @@ impl Render for SerialDebugToolbar {
                         menu
                     }),
             )
-            .children(toggles.into_iter().map(|(id, label, selected, field)| {
+            .children(toggles.into_iter().map(|(id, icon, label, selected, field)| {
                 Button::new(id)
                     .compact()
                     .outline()
+                    .icon(icon)
                     .label(label)
                     .selected(selected)
                     .toggled(selected)
@@ -270,6 +276,7 @@ impl Render for SerialDebugToolbar {
                 Button::new("serial-send-hex")
                     .compact()
                     .outline()
+                    .icon(IconName::Send)
                     .label(crate::locale::text("Send"))
                     .disabled(disabled)
                     .on_click(cx.listener(|toolbar, _: &ClickEvent, _, cx| toolbar.send_hex(cx))),
