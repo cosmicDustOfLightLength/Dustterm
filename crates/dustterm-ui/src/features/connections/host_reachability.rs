@@ -15,7 +15,9 @@ use gpui_kit::Context;
 
 use super::HostNavigation;
 
-const TICK: Duration = Duration::from_secs(2);
+/// New hosts and changed settings are noticed after this time at the latest.
+const LONGEST_WAIT: Duration = Duration::from_secs(2);
+const SHORTEST_WAIT: Duration = Duration::from_millis(10);
 
 /// Hosts with the same address and the same settings share one check.
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
@@ -78,6 +80,10 @@ impl HostReachabilityState {
             let host = self.hosts.entry(target.clone()).or_default();
             if !host.running && host.next_check.is_none_or(|next| next <= now) {
                 host.running = true;
+                // Counted from the time that was planned, so neither a slow answer nor a late
+                // wake-up moves the next checks.
+                let planned = host.next_check.unwrap_or(now);
+                host.next_check = Some(next_turn(planned, interval(&target), now));
                 due.push(target);
             }
         }
@@ -86,16 +92,40 @@ impl HostReachabilityState {
 
     /// Returns whether the dot changes.
     fn finish(&mut self, target: Target, alive: Option<bool>, now: Instant) -> bool {
-        let pause = Duration::from_secs(u64::from(target.check.interval_seconds));
+        let interval = interval(&target);
         let host = self.hosts.entry(target).or_default();
         let before = host.alive;
         host.running = false;
-        host.next_check = Some(now + pause);
+        // A check longer than the interval leaves out the turns that it missed.
+        if let Some(next) = host.next_check.filter(|next| *next <= now) {
+            host.next_check = Some(next_turn(next, interval, now));
+        }
         if alive.is_some() {
             host.alive = alive;
         }
         before != host.alive
     }
+
+    /// Time to the next check.
+    fn wait(&self, now: Instant) -> Duration {
+        self.hosts
+            .values()
+            .filter(|host| !host.running)
+            .map(|host| host.next_check.map_or(Duration::ZERO, |next| next - now))
+            .min()
+            .unwrap_or(LONGEST_WAIT)
+            .clamp(SHORTEST_WAIT, LONGEST_WAIT)
+    }
+}
+
+fn interval(target: &Target) -> Duration {
+    Duration::from_secs(u64::from(target.check.interval_seconds.max(1)))
+}
+
+/// The first turn after `now` in the rhythm that `planned` belongs to.
+fn next_turn(planned: Instant, interval: Duration, now: Instant) -> Instant {
+    let missed = (now - planned).as_nanos() / interval.as_nanos();
+    planned + interval * (u32::try_from(missed).unwrap_or(u32::MAX - 1) + 1)
 }
 
 fn target(host: &ManagedHost) -> Option<Target> {
@@ -117,11 +147,11 @@ impl HostNavigation {
         cx: &mut Context<Self>,
     ) {
         cx.spawn(async move |this, cx| {
-            while this
-                .update(cx, |navigation, cx| navigation.check_hosts(&service, cx))
-                .is_ok()
-            {
-                cx.background_executor().timer(TICK).await;
+            while let Ok(wait) = this.update(cx, |navigation, cx| {
+                navigation.check_hosts(&service, cx);
+                navigation.reachability.wait(Instant::now())
+            }) {
+                cx.background_executor().timer(wait).await;
             }
         })
         .detach();
@@ -192,5 +222,35 @@ mod tests {
         assert_eq!(state.hosts[&host].alive, Some(false));
         assert!(state.start(Vec::new(), now).is_empty());
         assert!(state.hosts.is_empty());
+    }
+
+    #[test]
+    fn a_slow_answer_does_not_move_the_next_checks() {
+        let mut state = HostReachabilityState::default();
+        let host = Target {
+            host: "dead".to_owned(),
+            port: 22,
+            check: AliveCheck { method: AliveCheckMethod::Port, interval_seconds: 10 },
+        };
+        let begin = Instant::now();
+        let at = |milliseconds| begin + Duration::from_millis(milliseconds);
+        let due = |state: &mut HostReachabilityState, time| {
+            !state.start(vec![host.clone()], at(time)).is_empty()
+        };
+
+        assert!(due(&mut state, 0));
+        state.finish(host.clone(), Some(false), at(3_000));
+        assert_eq!(state.wait(at(3_000)), LONGEST_WAIT);
+        assert_eq!(state.wait(at(9_500)), Duration::from_millis(500));
+        assert!(!due(&mut state, 9_999));
+        // The wake-up was a little late; the next check is still at 20 s.
+        assert!(due(&mut state, 10_040));
+        state.finish(host.clone(), Some(false), at(13_040));
+        assert!(!due(&mut state, 19_999));
+        assert!(due(&mut state, 20_000));
+        // A check longer than the interval: the turn at 30 s is left out.
+        state.finish(host.clone(), Some(false), at(31_000));
+        assert!(!due(&mut state, 31_000));
+        assert!(due(&mut state, 40_000));
     }
 }

@@ -2,6 +2,12 @@
 
 The newest version is at the top. Dustterm also shows the notes of a new version in **Settings → About → Updates**.
 
+## 0.1.15
+
+### Fixed
+
+- The check whether a host is alive keeps its interval. Until now the time of a check, up to several seconds for a host that does not answer, was added to every interval.
+
 ## 0.1.14
 
 If you still have 0.1.9 or older, download and start the `setup.exe` file by hand once; see 0.1.10 below.
