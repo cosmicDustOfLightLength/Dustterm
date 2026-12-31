@@ -51,7 +51,7 @@ A connection configuration write, deletion, or outcome review is still pending. 
 A connection test is still running. Cancel it or wait for its result first.	Test połączenia jeszcze trwa. Anuluj go albo najpierw poczekaj na wynik.
 A container terminal cannot be restored as a tmux attach	Terminala kontenera nie można przywrócić jako podłączenia tmux
 A container terminal must be restored through container exec	Terminal kontenera trzeba przywrócić przez wejście do kontenera (exec)
-A copy of another built-in snippet still needs reconciliation; reopen that source to check it. No new copy will be created	Kopia innego wbudowanego snippetu wymaga jeszcze uzgodnienia; otwórz tamto źródło, aby ją sprawdzić. Nowa kopia nie powstanie
+A copy of another built-in snippet still needs reconciliation; reopen that source to check it. No new copy will be created	Kopia innego wbudowanego polecenia wymaga jeszcze uzgodnienia; otwórz tamto źródło, aby ją sprawdzić. Nowa kopia nie powstanie
 A created terminal still needs cleanup. Retry close to continue cleanup; no new session will be created.	Utworzony terminal wymaga jeszcze sprzątania. Ponów zamknięcie, aby je dokończyć; nowa sesja nie powstanie.
 A default environment variable name contains unrepresentable characters.	Nazwa domyślnej zmiennej środowiskowej zawiera znaki, których nie da się zapisać.
 A default environment variable value contains unrepresentable characters.	Wartość domyślnej zmiennej środowiskowej zawiera znaki, których nie da się zapisać.
@@ -99,7 +99,7 @@ A serial port can be open in one tab only.	Port szeregowy może być otwarty tyl
 A session for this host failed to open	Nie udało się otworzyć sesji dla tego hosta
 A shell key binding is already in use and was preserved. Check it and reconnect.	Skrót klawiszowy powłoki jest już zajęty i został zachowany. Sprawdź go i połącz ponownie.
 A shell started by the server always opens in the home directory. The settings on this page apply to new terminals only.	Powłoka uruchomiona przez serwer zawsze otwiera się w folderze domowym. Ustawienia z tej strony działają w nowych terminalach.
-A snippet navigation request cannot be applied to a workflow	Żądania przejścia do snippetu nie można zastosować do scenariusza
+A snippet navigation request cannot be applied to a workflow	Żądania przejścia do gotowego polecenia nie można zastosować do scenariusza
 A source or target directory changed. Refresh it and drop again.	Katalog źródłowy lub docelowy się zmienił. Odśwież go i upuść ponownie.
 A split is being created. This close was not applied and did not cancel it; retry when it finishes.	Trwa tworzenie podziału. Zamknięcia nie wykonano i nie przerwało ono tworzenia; ponów po jego zakończeniu.
 A split is being prepared; retry shortly	Trwa przygotowywanie podziału; ponów za chwilę
@@ -313,7 +313,7 @@ Broadcast was not started. These targets are unavailable:	Rozgłaszania nie rozp
 Browse	Przeglądaj
 Browse library	Przeglądaj bibliotekę
 Built-in	Wbudowany
-Built-in snippets are read-only	Wbudowanych snippetów nie można zmieniać
+Built-in snippets are read-only	Wbudowanych poleceń nie można zmieniać
 Buttons	Przyciski
 By the server	Przez serwer
 CHAR	ZNAK
@@ -378,27 +378,27 @@ Check whether the host is alive	Sprawdzaj, czy host żyje
 Checking containers	Sprawdzanie kontenerów
 Checking for transfer conflicts was cancelled	Sprawdzanie konfliktów przesyłania anulowano
 Checking resume checkpoint	Sprawdzanie punktu wznowienia
-Checking that the snippet still exists…	Sprawdzanie, czy snippet nadal istnieje…
+Checking that the snippet still exists…	Sprawdzanie, czy gotowe polecenie nadal istnieje…
 Checking the credential state failed	Nie udało się sprawdzić stanu danych logowania
 Checking the delete target…	Sprawdzanie elementu do usunięcia…
 Checking the host configuration failed	Nie udało się sprawdzić konfiguracji hosta
 Checking the host file failed	Nie udało się sprawdzić pliku hosta
 Checking the import batch status…	Sprawdzanie stanu importu…
 Checking the selected terminals…	Sprawdzanie wybranych terminali…
-Checking the snippet copy result was cancelled	Anulowano sprawdzanie wyniku kopiowania snippetu
+Checking the snippet copy result was cancelled	Anulowano sprawdzanie wyniku kopiowania gotowego polecenia
 Checking the split layout; cancel and retry if it does not finish.	Sprawdzanie układu podziału; jeśli się nie skończy, anuluj i ponów.
 Checking the sync targets…	Sprawdzanie celów synchronizacji…
 Checking the vault state failed	Nie udało się sprawdzić stanu magazynu
 Checking whether the host answers	Sprawdzam, czy host odpowiada
 Checking…	Sprawdzanie…
-Choose a JSON v1 snippet file to preview	Wybierz plik JSON v1 ze snippetami
+Choose a JSON v1 snippet file to preview	Wybierz plik JSON v1 z gotowymi poleceniami
 Choose a background image	Wybierz obraz tła
 Choose a history command	Wybierz polecenie z historii
 Choose a host on the left to start browsing	Wybierz host po lewej, aby przeglądać pliki
 Choose a host on the right to start browsing	Wybierz host po prawej, aby przeglądać pliki
-Choose a pane to fill or run snippets	Wybierz panel dla snippetów
+Choose a pane to fill or run snippets	Wybierz panel dla gotowych poleceń
 Choose a private key file or switch to pasted content	Wybierz plik klucza prywatnego lub przełącz na wklejoną treść
-Choose a snippet file…	Wybierz plik snippetów…
+Choose a snippet file…	Wybierz plik gotowych poleceń…
 Choose an SSH Config file	Wybierz plik konfiguracji SSH
 Choose both hosts and wait for their directories to load.	Wybierz oba hosty i poczekaj na wczytanie ich katalogów.
 Choose broadcast targets	Wybierz cele rozgłaszania
@@ -483,8 +483,8 @@ Close search (Esc)	Zamknij wyszukiwanie (Esc)
 Close selected tabs?	Zamknąć zaznaczone karty?
 Close sessions and window	Zamknij sesje i okno
 Close settings	Zamknij ustawienia
-Close snippet editor	Zamknij edytor snippetu
-Close snippet library manager	Zamknij bibliotekę snippetów
+Close snippet editor	Zamknij edytor gotowego polecenia
+Close snippet library manager	Zamknij bibliotekę gotowych poleceń
 Close suggestions	Zamknij podpowiedzi
 Close tab	Zamknij kartę
 Close tab tools	Zamykanie narzędzi karty
@@ -497,7 +497,7 @@ Close the current modal before starting a split.	Zamknij bieżące okno dialogow
 Close the current split when multiple panes are open.	Zamyka bieżący podział, gdy otwartych jest kilka paneli.
 Close the current terminal workspace tab.	Zamyka bieżącą kartę terminala.
 Close the filter	Zamknij filtr
-Close the snippet editor before switching workspaces	Zamknij edytor snippetu przed zmianą obszaru roboczego
+Close the snippet editor before switching workspaces	Zamknij edytor gotowego polecenia przed zmianą obszaru roboczego
 Close the tab after logging out of SSH	Zamykaj kartę po wylogowaniu z SSH
 Close tool instance	Zamykanie narzędzia
 Close tool panel	Zamknij panel narzędzia
@@ -556,7 +556,7 @@ Command output changed; choose the action again	Wyjście polecenia się zmienił
 Command panel loading was cancelled	Anulowano wczytywanie panelu poleceń
 Command result was retained, but history could not be saved	Wynik polecenia zachowano, ale nie udało się zapisać historii
 Command services are unavailable.	Usługi poleceń są niedostępne.
-Command snippets	Snippety poleceń
+Command snippets	Gotowe polecenia
 Command source: {selected_source_label}	Źródło poleceń: {}
 Command submitted to the previous terminal; the draft was kept and exit status is untracked	Polecenie wysłano do poprzedniego terminala; szkic zachowano, kod wyjścia nie jest śledzony
 Command submitted, but history could not be saved. Exit status is not tracked	Polecenie wysłano, ale nie udało się zapisać historii. Kod wyjścia nie jest śledzony
@@ -586,7 +586,7 @@ Commit result unknown; inspect the destination manually.	Wynik zatwierdzenia nie
 Committing	Zatwierdzanie
 Committing destination	Zatwierdzanie w miejscu docelowym
 Common	Często używane
-Common snippets appear here.	Tu pojawią się często używane snippety.
+Common snippets appear here.	Tu pojawią się często używane polecenia.
 Compact	Zwarta
 Complete file and directory paths from the remote working directory.	Uzupełniaj ścieżki plików i katalogów ze zdalnego katalogu roboczego.
 Completed	Ukończono
@@ -754,7 +754,7 @@ Copy rendered command	Kopiuj gotowe polecenie
 Copy selected terminal text	Kopiuj zaznaczony tekst terminala
 Copy serial number	Kopiuj numer seryjny
 Copy shortcut	Kopiuj skrót
-Copy snippet configuration path	Kopiuj ścieżkę konfiguracji snippetów
+Copy snippet configuration path	Kopiuj ścieżkę konfiguracji gotowych poleceń
 Copy tasks queued	Dodano do kolejki kopiowania
 Copy template command (edit placeholder)	Kopiuj szablon (uzupełnij wartości)
 Copy text	Kopiuj tekst
@@ -786,7 +786,7 @@ Could not load the host list	Nie udało się wczytać listy hostów
 Could not load tmux sessions.	Nie udało się wczytać sesji tmux.
 Could not lock the host configuration directory	Nie udało się zablokować folderu konfiguracji hostów
 Could not lock the host credential directory	Nie udało się zablokować folderu danych logowania
-Could not move snippets: {error}	Nie udało się przenieść snippetów: {}
+Could not move snippets: {error}	Nie udało się przenieść gotowych poleceń: {}
 Could not open file	Nie udało się otworzyć pliku
 Could not open the Dustterm Workbench window.	Nie udało się otworzyć okna Dustterm.
 Could not open the Dustterm Workbench window. Please retry.	Nie udało się otworzyć okna Dustterm. Ponów.
@@ -831,7 +831,7 @@ Create group from tab	Utwórz grupę z karty
 Create logs window	Utwórz okno logs
 Create multi-step scripts to reuse routine operations.	Twórz wieloetapowe skrypty, aby używać ich ponownie.
 Create session	Utwórz sesję
-Create snippet	Utwórz snippet
+Create snippet	Utwórz gotowe polecenie
 Create tmux session	Utwórz sesję tmux
 Create work session	Utwórz sesję work
 Created	Utworzony
@@ -924,7 +924,7 @@ Delete history entry	Usuń wpis z historii
 Delete host “{}”?	Usunąć host „{}”?
 Delete local host “{}”?	Usunąć host lokalny „{}”?
 Delete local host…	Usuń host lokalny…
-Delete my snippet	Usuń mój snippet
+Delete my snippet	Usuń moje polecenie
 Delete port forward	Usuń przekierowanie portu
 Delete profile	Usuń profil
 Delete profile ‘{name}’?	Usunąć profil „{}”?
@@ -935,7 +935,7 @@ Delete rule	Usuń regułę
 Delete selected items	Usuń zaznaczone elementy
 Delete this recovery record; evidence stays archived	Usuń ten wpis odzyskiwania; dowody zostają w archiwum
 Delete this recovery record; unfinished material remains and evidence stays archived	Usuń ten wpis odzyskiwania; niedokończone dane zostają, a dowody są w archiwum
-Delete this user snippet? Built-in snippets cannot be deleted.	Usunąć ten własny snippet? Wbudowanych snippetów nie można usunąć.
+Delete this user snippet? Built-in snippets cannot be deleted.	Usunąć to własne polecenie? Wbudowanych poleceń nie można usunąć.
 Delete tunnel	Usuń tunel
 Delete {count} selected items	Usuń zaznaczone elementy ({})
 Delete {total} items	Usuń elementy ({})
@@ -1077,7 +1077,7 @@ Each script is limited to 8,000 characters and 32,000 UTF-8 bytes	Każdy skrypt 
 Each theme needs at least a foreground or background color.	Każdy motyw wymaga przynajmniej koloru tekstu lub tła.
 Edit	Edytuj
 Edit SSH tunnel	Edytuj tunel SSH
-Edit command snippet	Edytuj snippet polecenia
+Edit command snippet	Edytuj gotowe polecenie
 Edit file {}	Edytuj plik {}
 Edit group	Edytuj grupę
 Edit host	Edytuj host
@@ -1085,7 +1085,7 @@ Edit local host	Edytuj host lokalny
 Edit profiles	Edytuj profile
 Edit rule	Edytuj regułę
 Edit rule {}	Edytuj regułę {}
-Edit snippet	Edytuj snippet
+Edit snippet	Edytuj gotowe polecenie
 Edit tunnel	Edytuj tunel
 Edit…	Edytuj…
 Emergency recovery only: validates TOML and vault decryption before writing.	Tylko do odzyskiwania haseł. Przed zapisem program sprawdza, czy klucz pasuje do zapisanych haseł.
@@ -1150,7 +1150,7 @@ Exit tmux (Ctrl-b d)	Wyjdź z tmux (Ctrl-b d)
 Exit was cancelled; a secondary window is still in use.	Zakończenie anulowano; dodatkowe okno jest jeszcze używane.
 Expand	Rozwiń
 Expand a session first	Najpierw rozwiń sesję
-Expand a snippet detail before copying its command template	Rozwiń szczegóły snippetu przed skopiowaniem szablonu polecenia
+Expand a snippet detail before copying its command template	Rozwiń szczegóły gotowego polecenia przed skopiowaniem jego szablonu
 Expand all groups	Rozwiń wszystkie grupy
 Expand group	Rozwiń grupę
 Expand output	Rozwiń wyjście
@@ -1164,7 +1164,7 @@ Expanded items: 	Rozwinięte elementy:
 Explicit overwrite is available only after a revision conflict.	Jawne nadpisanie jest dostępne dopiero po konflikcie wersji.
 Export	Eksportuj
 Export active terminal output (.log)	Eksportuj wyjście terminala (.log)
-Export snippets…	Eksportuj snippety…
+Export snippets…	Eksportuj gotowe polecenia…
 Export terminal output	Eksportuj wyjście terminala
 Exported terminal output: {} ({size_label})	Wyeksportowano wyjście terminala: {} ({})
 Exporting terminal output was cancelled	Eksport wyjścia terminala anulowano
@@ -1214,7 +1214,7 @@ Fill result unknown; check the original terminal: {detail}	Wynik wpisania niezna
 Fill terminal without executing	Wstaw do terminala bez uruchamiania
 Fill the terminal input without submitting the command	Wpisz polecenie do terminala bez uruchamiania go
 Fill the workbench.	Wypełnia obszar roboczy.
-Filling in the snippet was cancelled	Wpisywanie snippetu anulowano
+Filling in the snippet was cancelled	Wpisywanie gotowego polecenia anulowano
 Filter hosts	Filtruj hosty
 Filter lines	Filtruj linie
 Filter the selected text	Filtruj zaznaczone
@@ -1232,16 +1232,16 @@ Finish or cancel the current workflow run or editor operation first	Najpierw zak
 Finish or cancel the current workspace resource operation first	Najpierw zakończ lub anuluj bieżącą operację na zasobie obszaru roboczego
 Finish or cancel the pending deletion before creating a group.	Zakończ lub anuluj oczekujące usuwanie przed utworzeniem grupy.
 Finish or cancel the pending deletion before renaming a group.	Zakończ lub anuluj oczekujące usuwanie przed zmianą nazwy grupy.
-Finish or review the current snippet action first	Najpierw zakończ lub sprawdź bieżące działanie na snippecie
+Finish or review the current snippet action first	Najpierw zakończ lub sprawdź bieżące działanie na gotowym poleceniu
 Finish saving, closing or cleaning up the workspace first.	Najpierw zakończ zapis, zamykanie lub sprzątanie obszaru roboczego.
-Finish the current action before moving snippets	Zakończ bieżące działanie przed przeniesieniem snippetów
+Finish the current action before moving snippets	Zakończ bieżące działanie przed przeniesieniem gotowych poleceń
 Finish the current action before opening a tab	Zakończ bieżące działanie przed otwarciem karty
 Finish the current configuration operation or host edit before creating a group.	Zakończ bieżącą operację na konfiguracji lub edycję hosta przed utworzeniem grupy.
 Finish the current dialog first; the multiline text was not pasted.	Najpierw zakończ bieżące okno dialogowe; tekstu wielowierszowego nie wklejono.
 Finish the current dialog, then quit again to review unsaved settings.	Zakończ bieżące okno dialogowe, a potem zamknij program ponownie, aby przejrzeć niezapisane ustawienia.
-Finish the current snippet edit operation before navigating	Zakończ bieżącą edycję snippetu przed przejściem dalej
-Finish the current snippet operation before saving a copy	Zakończ bieżącą operację na snippecie przed zapisaniem kopii
-Finish the current snippet operation before switching	Zakończ bieżącą operację na snippecie przed przełączeniem
+Finish the current snippet edit operation before navigating	Zakończ bieżącą edycję gotowego polecenia przed przejściem dalej
+Finish the current snippet operation before saving a copy	Zakończ bieżącą operację na gotowym poleceniu przed zapisaniem kopii
+Finish the current snippet operation before switching	Zakończ bieżącą operację na gotowym poleceniu przed przełączeniem
 Finish the current workflow editor operation first	Najpierw zakończ bieżącą operację w edytorze scenariusza
 Finish the current workspace resource operation before retrying the save.	Zakończ bieżącą operację na zasobie obszaru roboczego przed ponowieniem zapisu.
 Finish the current workspace resource operation first.	Najpierw zakończ bieżącą operację na zasobie obszaru roboczego.
@@ -1250,7 +1250,7 @@ Finish the group send draft, synchronized input or unconfirmed results of this t
 Finish the operations or forward drafts of this tab first.	Najpierw zakończ operacje lub szkice przekierowań tej karty.
 Finish the pending editor decision before returning to the list	Zdecyduj o oczekującym pytaniu edytora przed powrotem do listy
 Finish the pending snippet decision before closing the editor	Zdecyduj o oczekującym pytaniu przed zamknięciem edytora
-Finish the pending snippet save, deletion, or transition first	Najpierw zakończ oczekujący zapis, usuwanie lub zmianę snippetu
+Finish the pending snippet save, deletion, or transition first	Najpierw zakończ oczekujący zapis, usuwanie lub zmianę gotowego polecenia
 Finish the resource operation of this terminal first.	Najpierw zakończ operację na zasobie tego terminala.
 Finish the resource operations or cleanup of the current window first.	Najpierw zakończ operacje na zasobach lub sprzątanie bieżącego okna.
 Finished · exit code unknown	Zakończono · nieznany kod wyjścia
@@ -1467,14 +1467,14 @@ Import SSH Config	Importuj konfigurację SSH
 Import SSH Config…	Importuj konfigurację SSH…
 Import result	Wynik importu
 Import selected	Importuj zaznaczone
-Import snippets	Importuj snippety
-Import snippets…	Importuj snippety…
+Import snippets	Importuj gotowe polecenia
+Import snippets…	Importuj gotowe polecenia…
 Import {selected_count}	Importuj {}
 Import {title}	Importuj {}
 Imported {succeeded} {}	Zaimportowano {} {}
 Imported {succeeded} · Skipped {skipped} · Failed {failed}	Zaimportowano {} · Pominięto {} · Nieudane {}
-Imported {} snippets.	Zaimportowane snippety: {}.
-Importing selected snippets…	Importowanie wybranych snippetów…
+Imported {} snippets.	Zaimportowane gotowe polecenia: {}.
+Importing selected snippets…	Importowanie wybranych gotowych poleceń…
 Importing the vault key failed	Nie udało się zaimportować klucza magazynu
 Include stopped containers	Uwzględnij zatrzymane kontenery
 Incomplete migration leftovers were found; original files are preserved.	Znaleziono pozostałości niedokończonej migracji; oryginalne pliki zachowano.
@@ -1560,7 +1560,7 @@ LINE	WIERSZ
 Last sample failed. Click refresh to retry.	Ostatni pomiar się nie udał. Kliknij odświeżanie, aby ponowić.
 Last send result	Wynik ostatniego wysłania
 Last snapshot (target unavailable)	Ostatni odczyt (host niedostępny)
-Last successful filter: {filter} · {total} snippets	Ostatni udany filtr: {} · snippety: {}
+Last successful filter: {filter} · {total} snippets	Ostatni udany filtr: {} · gotowe polecenia: {}
 Launch settings	Ustawienia uruchamiania
 Layout is not verified. Reload in Settings; explicitly retry the current layout if it differs.	Układ nie jest sprawdzony. Wczytaj go ponownie w Ustawieniach; jeśli się różni, ponów zapis obecnego układu.
 Layout is unsaved. Use the status bar to reload, verify or explicitly retry, then quit again.	Układ nie jest zapisany. Na pasku stanu wczytaj go ponownie, sprawdź lub ponów zapis, a potem zakończ program jeszcze raz.
@@ -1784,7 +1784,7 @@ Move up {label}	Przesuń w górę: {}
 Moving the terminal tab; please wait.	Trwa przenoszenie karty terminala; poczekaj.
 Moving the terminal tab; wait before exiting.	Trwa przenoszenie karty terminala; poczekaj przed zakończeniem.
 Multiline or control text cannot be inserted safely	Tekstu wielowierszowego lub ze znakami sterującymi nie można bezpiecznie wstawić
-Multiline snippets cannot be filled into the input line; review the full command before running.	Wielowierszowego snippetu nie można wpisać do wiersza poleceń; przejrzyj całe polecenie przed uruchomieniem.
+Multiline snippets cannot be filled into the input line; review the full command before running.	Polecenia z wielu linii nie można wpisać do wiersza poleceń; przejrzyj je całe przed uruchomieniem.
 Multiple Compose YAML path sets detected for the same Compose project	Wykryto kilka zestawów ścieżek Compose YAML w tym samym projekcie Compose
 Multiple working directories detected for the same Compose project	Wykryto kilka katalogów roboczych w tym samym projekcie Compose
 NPM build	Budowanie NPM
@@ -1802,7 +1802,7 @@ Network overview	Przegląd sieci
 Networks	Sieci
 New	Nowy
 New SFTP host…	Nowy host SFTP…
-New command snippet	Nowy snippet polecenia
+New command snippet	Nowe gotowe polecenie
 New default shortcuts are already active at runtime; click to write missing actions into settings while keeping existing rows.	Nowe domyślne skróty już działają; kliknij, aby dopisać brakujące akcje do ustawień bez zmiany istniejących.
 New folder	Nowy folder
 New group	Nowa grupa
@@ -1821,7 +1821,7 @@ New or import	Nowe lub importuj
 New profile	Nowy profil
 New rule	Nowa reguła
 New session name	Nazwa nowej sesji
-New snippet	Nowy snippet
+New snippet	Nowe gotowe polecenie
 New transfer tab	Nowa karta przesyłania
 New versions come from the releases on GitHub.	Nowe wersje pochodzą z wydań na GitHubie.
 New window	Nowe okno
@@ -1887,7 +1887,7 @@ No matching hosts	Brak pasujących hostów
 No matching items	Brak pasujących pozycji
 No matching rules.	Brak pasujących reguł.
 No matching settings found.	Nie znaleziono pasujących ustawień.
-No matching snippets.	Brak pasujących snippetów.
+No matching snippets.	Brak pasujących gotowych poleceń.
 No monitorable NPU	Brak NPU do monitorowania
 No monitorable device	Brak urządzenia do monitorowania
 No new hosts available to import	Brak nowych hostów do zaimportowania
@@ -1909,8 +1909,8 @@ No serial port is connected	Brak podłączonych portów
 No session action available	Brak dostępnych akcji sesji
 No sessions	Brak sesji
 No shells found; enter a program path manually.	Nie znaleziono powłok; wpisz ścieżkę programu ręcznie.
-No snippets in the library match.	Żaden snippet nie pasuje.
-No snippets to import.	Brak snippetów do importu.
+No snippets in the library match.	Żadne gotowe polecenie nie pasuje.
+No snippets to import.	Brak gotowych poleceń do importu.
 No split operation was produced.	Podział nie został utworzony.
 No split operation was produced. Please retry.	Podział nie został utworzony. Ponów.
 No splits were opened.	Nie otwarto żadnego podziału.
@@ -1977,14 +1977,14 @@ One KEY=VALUE per line	Jedna para KLUCZ=WARTOŚĆ w wierszu
 One argument per line	Jeden argument w wierszu
 One or more terminal targets changed or are unavailable	Co najmniej jeden terminal docelowy się zmienił lub jest niedostępny
 Only SSH and SFTP support sign-in without authentication	Logowanie bez danych obsługują tylko SSH i SFTP
-Only a built-in snippet can be saved as a user copy	Jako własną kopię można zapisać tylko wbudowany snippet
+Only a built-in snippet can be saved as a user copy	Jako własną kopię można zapisać tylko wbudowane polecenie
 Only containers on a remote SSH host can be pinned.	Przypiąć można tylko kontenery na zdalnym hoście SSH.
 Only hidden items	Tylko ukryte elementy
 Only letters, digits, _, ., and - are allowed	Dozwolone są tylko litery, cyfry oraz _, . i -
 Only regular files and directories are supported	Obsługiwane są tylko zwykłe pliki i katalogi
 Only regular files and folders can be dragged out.	Przeciągać na zewnątrz można tylko zwykłe pliki i foldery.
 Only regular files can be opened in the editor.	W edytorze można otwierać tylko zwykłe pliki.
-Only saved user snippets can be deleted	Usuwać można tylko zapisane własne snippety
+Only saved user snippets can be deleted	Usuwać można tylko zapisane własne polecenia
 Only single-line commands can be filled; copy multiline content instead	Wpisać można tylko polecenia jednowierszowe; treść wielowierszową skopiuj
 Only terminal tabs can be moved	Przenosić można tylko karty terminali
 Only the group is deleted; 1 host in this group will become ungrouped.	Usunięta zostanie tylko grupa; 1 host z tej grupy pozostanie bez grupy.
@@ -1995,7 +1995,7 @@ Open	Otwórz
 Open Compose YAML	Otwórz Compose YAML
 Open SFTP	Otwórz SFTP
 Open Settings using the IntelliJ IDEA shortcut.	Otwiera Ustawienia skrótem znanym z IntelliJ IDEA.
-Open a built-in snippet before saving a copy	Otwórz wbudowany snippet przed zapisaniem kopii
+Open a built-in snippet before saving a copy	Otwórz wbudowane polecenie przed zapisaniem kopii
 Open a connection from host navigation or create a local terminal.	Otwórz połączenie z listy hostów lub utwórz terminal lokalny.
 Open a file to start editing	Otwórz plik, aby edytować
 Open a new independent application window.	Otwiera nowe, niezależne okno programu.
@@ -2030,7 +2030,7 @@ Open recordings folder	Otwórz folder nagrań
 Open setting: {}	Otwórz ustawienie: {}
 Open settings	Otwórz ustawienia
 Open settings folder	Otwórz folder ustawień
-Open snippets	Otwórz snippety
+Open snippets	Otwórz gotowe polecenia
 Open system information	Otwórz informacje o systemie
 Open terminal	Otwórz terminal
 Open terminal for {}	Otwórz terminal: {}
@@ -2043,7 +2043,7 @@ Open the dual-pane file browser and SFTP transfer workbench	Otwórz dwupanelową
 Open the last tabs at start	Otwieraj ostatnie karty przy starcie
 Open the port forwarding tool window.	Otwiera przekierowanie portów.
 Open the shortcut and action list directly.	Otwiera od razu listę skrótów i akcji.
-Open the snippets tool window.	Otwiera snippety.
+Open the snippets tool window.	Otwiera gotowe polecenia.
 Open the system information tool window.	Otwiera informacje o systemie.
 Open the tmux session manager tool window.	Otwiera zarządzanie sesjami tmux.
 Open this tab in its matching file workspace.	Otwórz tę kartę w jej obszarze plików.
@@ -2268,7 +2268,7 @@ Readback is complete and the draft is preserved. Saving again will start a new C
 Readback matches the edited key; the save is confirmed	Odczyt zgadza się ze zmienionym kluczem; zapis potwierdzono
 Reading SSH Config…	Odczytywanie konfiguracji SSH…
 Reading SSH known_hosts failed; the strict check refused the connection	Nie udało się odczytać SSH known_hosts; ścisłe sprawdzanie odrzuciło połączenie
-Reading and checking the snippet file…	Odczyt i sprawdzanie pliku snippetów…
+Reading and checking the snippet file…	Odczyt i sprawdzanie pliku gotowych poleceń…
 Reading and restoring the workspace.	Odczyt i przywracanie obszaru roboczego.
 Reading back…	Ponowny odczyt…
 Reading command-block state for the active terminal.	Odczytywanie stanu bloków poleceń aktywnego terminala.
@@ -2365,7 +2365,7 @@ Refresh recordings	Odśwież nagrania
 Refresh serial devices	Odśwież urządzenia szeregowe
 Refresh server info	Odśwież informacje o serwerze
 Refresh sessions and wait for verification to finish.	Odśwież sesje i poczekaj na koniec sprawdzania.
-Refresh snippets	Odśwież snippety
+Refresh snippets	Odśwież gotowe polecenia
 Refresh terminal log status	Odśwież stan dziennika terminala
 Refresh tmux sessions	Odśwież sesje tmux
 Refresh to read the current path.	Odśwież, aby odczytać bieżącą ścieżkę.
@@ -2545,12 +2545,12 @@ Run result is unknown; check the original terminal	Wynik uruchomienia jest niezn
 Run status: {}{current}	Stan uruchomienia: {}{}
 Run target: {target}	Cel uruchomienia: {}
 Run the project's production build script	Uruchamia skrypt budowania projektu
-Run the snippet in the current terminal	Uruchom snippet w bieżącym terminalu
+Run the snippet in the current terminal	Uruchom gotowe polecenie w bieżącym terminalu
 Run workflow	Uruchom scenariusz
 Running	Działa
 Running step {} of {}: {}	Wykonywanie kroku {} z {}: {}
 Running tasks in this session will stop, and Dustterm cannot restore it.	Zadania działające w tej sesji zostaną zatrzymane i Dustterm ich nie przywróci.
-Running this snippet needs explicit confirmation	Uruchomienie tego snippetu wymaga potwierdzenia
+Running this snippet needs explicit confirmation	Uruchomienie tego gotowego polecenia wymaga potwierdzenia
 Running workflow…	Uruchamianie scenariusza…
 Runtime	Środowisko
 Runtime value	Wartość przy uruchomieniu
@@ -2685,7 +2685,7 @@ Save and close	Zapisz i zamknij
 Save and continue	Zapisz i kontynuuj
 Save and quit	Zapisz i zakończ
 Save as host…	Zapisz jako host…
-Save as snippet…	Zapisz jako snippet…
+Save as snippet…	Zapisz jako gotowe polecenie…
 Save cancellation was requested; waiting for the file operation's actual result.	Zażądano anulowania zapisu; oczekiwanie na rzeczywisty wynik operacji na pliku.
 Save changes	Zapisz zmiany
 Save conflict	Konflikt zapisu
@@ -2697,12 +2697,12 @@ Save only	Tylko zapisz
 Save or discard current changes before deleting	Zapisz lub odrzuć bieżące zmiany przed usunięciem
 Save or discard the profile changes before changing the default.	Zapisz lub odrzuć zmiany profilu przed zmianą domyślnego.
 Save or discard the profile changes before deleting it.	Zapisz lub odrzuć zmiany profilu przed jego usunięciem.
-Save or finish the snippet, workflow and command drafts of this tab first.	Najpierw zapisz lub zakończ szkice snippetu, scenariusza i polecenia tej karty.
+Save or finish the snippet, workflow and command drafts of this tab first.	Najpierw zapisz lub zakończ szkice gotowego polecenia, scenariusza i polecenia tej karty.
 Save outcome is not confirmed	Wynik zapisu nie jest potwierdzony
 Save permissions	Zapisz uprawnienia
 Save rule	Zapisz regułę
 Save to My	Zapisz w „Moje”
-Save to my snippets	Zapisz w moich snippetach
+Save to my snippets	Zapisz w moich poleceniach
 Saved	Zapisano
 Saved (.cast) · {bytes_written} B	Zapisano (.cast) · {} B
 Saved forward definition: {}	Zapisano definicję przekierowania: {}
@@ -2722,7 +2722,7 @@ Saving the credential failed	Nie udało się zapisać danych logowania
 Saving the forward definition was cancelled	Zapis definicji przekierowania anulowano
 Saving the host was cancelled	Zapis hosta anulowano
 Saving the local host was cancelled	Anulowano zapis hosta lokalnego
-Saving the snippet copy was cancelled	Anulowano zapis kopii snippetu
+Saving the snippet copy was cancelled	Anulowano zapis kopii gotowego polecenia
 Saving the window position before closing timed out; closing continues with the previous state.	Przekroczono czas zapisu położenia okna przed zamknięciem; zamykanie używa poprzedniego stanu.
 Saving the window state stopped; see the window state notice	Zapis stanu okna zatrzymano; zobacz powiadomienie o stanie okna
 Saving workflow…	Zapisywanie scenariusza…
@@ -2761,7 +2761,7 @@ Search names, commands, or tags	Szukaj: nazwa, polecenie lub tag
 Search projects, services, images, ports, or IDs	Szukaj projektów, usług, obrazów, portów lub ID
 Search queries cannot exceed 1 KiB.	Szukany tekst nie może przekraczać 1 KiB.
 Search settings	Szukaj w ustawieniach
-Search snippets	Szukaj snippetów
+Search snippets	Szukaj gotowych poleceń
 Search tabs, panes, files, hosts, or commands…	Szukaj kart, paneli, plików, hostów lub poleceń…
 Search terminal	Szukaj w terminalu
 Search the current terminal.	Szuka w bieżącym terminalu.
@@ -2783,11 +2783,11 @@ Select a host first.	Najpierw wybierz host.
 Select a host on the opposite side	Wybierz host po drugiej stronie
 Select a local transfer directory	Wybierz lokalny katalog przesyłania
 Select a rule to edit.	Wybierz regułę do edycji.
-Select a saved snippet and bind a terminal first	Najpierw wybierz zapisany snippet i terminal
+Select a saved snippet and bind a terminal first	Najpierw wybierz zapisane gotowe polecenie i terminal
 Select a saved workflow first	Najpierw wybierz zapisany scenariusz
 Select a shell executable	Wybierz program powłoki
-Select a snippet and bind a terminal	Wybierz snippet i terminal
-Select a snippet first	Najpierw wybierz snippet
+Select a snippet and bind a terminal	Wybierz gotowe polecenie i terminal
+Select a snippet first	Najpierw wybierz gotowe polecenie
 Select a source host first	Najpierw wybierz host źródłowy
 Select a terminal pane before filling a command	Wybierz panel terminala przed wpisaniem polecenia
 Select a terminal session first	Najpierw wybierz sesję terminala
@@ -2797,10 +2797,10 @@ Select an SSH host or focus a local terminal to manage tmux sessions.	Wybierz ho
 Select an SSH host or switch to an active terminal to monitor this target.	Wybierz host SSH lub przejdź do aktywnego terminala, aby monitorować ten cel.
 Select an SSH host.	Wybierz host SSH.
 Select an SSH private key	Wybierz klucz prywatny SSH
-Select an editable user snippet	Wybierz własny snippet, który można edytować
+Select an editable user snippet	Wybierz własne polecenie, które można edytować
 Select an explicit SSH host before creating a forward.	Wybierz host SSH przed utworzeniem przekierowania.
 Select an item to copy	Zaznacz element do skopiowania
-Select at least one valid snippet.	Wybierz co najmniej jeden poprawny snippet.
+Select at least one valid snippet.	Wybierz co najmniej jedno poprawne polecenie.
 Select broadcast target	Wybierz cel rozgłaszania
 Select broadcast target: {title}	Wybierz cel rozgłaszania: {}
 Select detected shell	Wybierz wykrytą powłokę
@@ -2825,7 +2825,7 @@ Select {name}	Zaznacz {}
 Select {}	Zaznacz {}
 Select {} terminal theme	Wybierz motyw terminala {}
 Selected {selected_count}	Wybrano {}
-Selecting opens the snippets panel	Wybór otwiera panel snippetów
+Selecting opens the snippets panel	Wybór otwiera panel gotowych poleceń
 Selecting the whole terminal was cancelled	Zaznaczanie całego terminala anulowano
 Selection tools for the focused terminal are not ready.	Narzędzia zaznaczania dla aktywnego terminala nie są gotowe.
 Send	Wyślij
@@ -2843,7 +2843,7 @@ Sending	Wysyłanie
 Sending the request to the primary Dustterm instance timed out; it may have been accepted, so check that instance before retrying	Przekroczono czas wysyłania żądania do działającej kopii Dustterm; mogło zostać przyjęte, więc sprawdź ją przed ponowieniem
 Sending to the selected terminals…	Wysyłanie do wybranych terminali…
 Sending…	Wysyłanie…
-Sensitive snippet added to the command draft; it will not be recorded	Snippet z danymi poufnymi dodano do szkicu polecenia; nie trafi do historii
+Sensitive snippet added to the command draft; it will not be recorded	Gotowe polecenie z danymi poufnymi dodano do szkicu polecenia; nie trafi do historii
 Sent the default tmux detach shortcut Ctrl+B,d; verify the terminal output, then refresh sessions. For a custom prefix, use the shortcut reference.	Wysłano domyślny skrót odłączenia tmux Ctrl+B,d; sprawdź wynik w terminalu i odśwież sesje. Przy własnym prefiksie skorzystaj ze ściągi skrótów.
 Sent to terminal; history could not be saved	Wysłano do terminala; nie udało się zapisać historii
 Sent {sent}/{}; {attempted_failed} outcomes failed or are unknown, {not_sent} were not sent, {receipt_unconfirmed} delivery receipts were unconfirmed, and {history_unconfirmed} history records were not confirmed.	Wysłano {}/{}; nieudane lub o nieznanym wyniku: {}, niewysłane: {}, niepotwierdzone dostarczenia: {}, niepotwierdzone wpisy historii: {}.
@@ -2982,30 +2982,30 @@ Skip conflicting items.	Pomiń elementy w konflikcie.
 Skip conflicts	Pomiń konflikty
 Skipped	Pominięto
 Skipped {issues_count}	Pominięto {}
-Snippet	Snippet
-Snippet catalog lookup was cancelled	Anulowano wyszukiwanie w katalogu snippetów
-Snippet catalog query was cancelled	Anulowano zapytanie do katalogu snippetów
-Snippet categories	Kategorie snippetów
-Snippet command cannot be empty	Polecenie snippetu nie może być puste
-Snippet command is empty	Polecenie snippetu jest puste
-Snippet configuration validation is unavailable.	Sprawdzanie konfiguracji snippetów jest niedostępne.
-Snippet copy was cancelled	Kopiowanie snippetu anulowano
-Snippet deletion was cancelled	Anulowano usuwanie snippetu
-Snippet execution is unavailable	Uruchamianie snippetów jest niedostępne
-Snippet export was cancelled	Eksport snippetów anulowano
+Snippet	Gotowe polecenie
+Snippet catalog lookup was cancelled	Anulowano wyszukiwanie w katalogu gotowych poleceń
+Snippet catalog query was cancelled	Anulowano zapytanie do katalogu gotowych poleceń
+Snippet categories	Kategorie gotowych poleceń
+Snippet command cannot be empty	Treść gotowego polecenia nie może być pusta
+Snippet command is empty	Treść gotowego polecenia jest pusta
+Snippet configuration validation is unavailable.	Sprawdzanie konfiguracji gotowych poleceń jest niedostępne.
+Snippet copy was cancelled	Kopiowanie gotowego polecenia anulowano
+Snippet deletion was cancelled	Anulowano usuwanie gotowego polecenia
+Snippet execution is unavailable	Uruchamianie gotowych poleceń jest niedostępne
+Snippet export was cancelled	Eksport gotowych poleceń anulowano
 Snippet favorite update was cancelled	Anulowano zmianę ulubionych
-Snippet has no revision; unsafe deletion was blocked	Snippet nie ma numeru wersji; niebezpieczne usunięcie zablokowano
-Snippet library	Biblioteka snippetów
-Snippet library…	Biblioteka snippetów…
-Snippet loading was cancelled	Anulowano wczytywanie snippetów
-Snippet name	Nazwa snippetu
-Snippet no longer exists	Tego snippetu już nie ma
-Snippet save was cancelled	Zapis snippetu anulowano
-Snippet title cannot be empty	Nazwa snippetu nie może być pusta
-Snippet: {title} · Target: {target}	Snippet: {} · Cel: {}
-Snippets	Snippety
-Snippets are no longer in the toolbar	Snippetów nie ma już na pasku narzędzi
-Snippets are no longer in the workspace	Snippetów nie ma już w obszarze roboczym
+Snippet has no revision; unsafe deletion was blocked	Gotowe polecenie nie ma numeru wersji; niebezpieczne usunięcie zablokowano
+Snippet library	Biblioteka gotowych poleceń
+Snippet library…	Biblioteka gotowych poleceń…
+Snippet loading was cancelled	Anulowano wczytywanie gotowych poleceń
+Snippet name	Nazwa gotowego polecenia
+Snippet no longer exists	Tego gotowego polecenia już nie ma
+Snippet save was cancelled	Zapis gotowego polecenia anulowano
+Snippet title cannot be empty	Nazwa gotowego polecenia nie może być pusta
+Snippet: {title} · Target: {target}	Gotowe polecenie: {} · Cel: {}
+Snippets	Gotowe polecenia
+Snippets are no longer in the toolbar	Gotowych poleceń nie ma już na pasku narzędzi
+Snippets are no longer in the workspace	Gotowych poleceń nie ma już w obszarze roboczym
 Software flow control	Programowa kontrola przepływu
 Some data files need attention	Niektóre pliki danych wymagają uwagi
 Some data needs confirmation; keep the current folder intact	Część danych wymaga potwierdzenia; nie ruszaj obecnego folderu
@@ -3134,7 +3134,7 @@ Switch to workspace tab 7.	Przechodzi do karty 7.
 Switch to workspace tab 8.	Przechodzi do karty 8.
 Switch to workspace tab 9.	Przechodzi do karty 9.
 Switch to {other_label}	Przełącz na {}
-Switching snippets clears this run's variable values; saving only saves the snippet definition.	Zmiana snippetu czyści wartości zmiennych tego uruchomienia; zapis obejmuje tylko definicję snippetu.
+Switching snippets clears this run's variable values; saving only saves the snippet definition.	Zmiana gotowego polecenia czyści wartości zmiennych tego uruchomienia; zapis obejmuje tylko jego definicję.
 Symlinks and special entries are not editable here.	Dowiązań symbolicznych i wpisów specjalnych nie można tu edytować.
 Sync	Synchronizacja
 Synchronize input, paste and shortcuts across selected panes. Keep their command lines aligned.	Synchronizuje wpisywanie, wklejanie i skróty w wybranych panelach. Pilnuj, aby ich wiersze poleceń były takie same.
@@ -3245,7 +3245,7 @@ Text filtered	Tekst ukryty
 Text link	Odnośnik tekstowy
 Text search	Szukanie tekstu
 Text unavailable	Tekst niedostępny
-That snippet no longer exists; search again	Tego snippetu już nie ma; wyszukaj ponownie
+That snippet no longer exists; search again	Tego gotowego polecenia już nie ma; wyszukaj ponownie
 That terminal pane no longer exists; search again.	Tego panelu terminala już nie ma; wyszukaj ponownie.
 That workspace file is no longer open; search again.	Ten plik nie jest już otwarty; wyszukaj ponownie.
 That workspace tab has closed; search again.	Ta karta się zamknęła; wyszukaj ponownie.
@@ -3367,7 +3367,7 @@ The command history database couldn't be read; the original is preserved.	Nie ud
 The command history database is damaged; the original is preserved.	Baza historii poleceń jest uszkodzona; oryginał zachowano.
 The command history version is unsupported; the original is preserved.	Wersja historii poleceń nie jest obsługiwana; oryginał zachowano.
 The command or terminal target changed; no text was inserted.	Polecenie lub cel terminala się zmieniły; nie wstawiono tekstu.
-The command output changed before it could be read. Start the snippet again.	Wyjście polecenia zmieniło się przed odczytem. Rozpocznij tworzenie snippetu ponownie.
+The command output changed before it could be read. Start the snippet again.	Wyjście polecenia zmieniło się przed odczytem. Rozpocznij tworzenie gotowego polecenia ponownie.
 The command output identity changed. Try again.	Tożsamość wyjścia polecenia się zmieniła. Spróbuj ponownie.
 The command prompt of the current shell dialect cannot be confirmed safely	Nie można bezpiecznie potwierdzić wiersza poleceń tej powłoki
 The command service is unavailable.	Usługa poleceń jest niedostępna.
@@ -3437,11 +3437,11 @@ The credential fields do not match the authentication mode	Dane logowania nie zg
 The credential fields do not match the connection protocol	Dane logowania nie pasują do typu połączenia
 The credential reference format is invalid	Odwołanie do danych logowania ma zły format
 The credential type is invalid	Rodzaj danych logowania jest nieprawidłowy
-The current command block changed. Start the snippet again.	Bieżący blok polecenia się zmienił. Rozpocznij tworzenie snippetu ponownie.
-The current command output exceeds the retained range. No snippet was created.	Wyjście bieżącego polecenia przekracza zachowany zakres. Snippetu nie utworzono.
-The current command output has expired. No snippet was created.	Wyjście bieżącego polecenia straciło ważność. Snippetu nie utworzono.
-The current command output is unavailable. No snippet was created.	Wyjście bieżącego polecenia jest niedostępne. Snippetu nie utworzono.
-The current command output text is unavailable. No snippet was created.	Tekst wyjścia bieżącego polecenia jest niedostępny. Snippetu nie utworzono.
+The current command block changed. Start the snippet again.	Bieżący blok polecenia się zmienił. Rozpocznij tworzenie gotowego polecenia ponownie.
+The current command output exceeds the retained range. No snippet was created.	Wyjście bieżącego polecenia przekracza zachowany zakres. Gotowego polecenia nie utworzono.
+The current command output has expired. No snippet was created.	Wyjście bieżącego polecenia straciło ważność. Gotowego polecenia nie utworzono.
+The current command output is unavailable. No snippet was created.	Wyjście bieżącego polecenia jest niedostępne. Gotowego polecenia nie utworzono.
+The current command output text is unavailable. No snippet was created.	Tekst wyjścia bieżącego polecenia jest niedostępny. Gotowego polecenia nie utworzono.
 The current configuration state does not allow deleting this local host.	Obecny stan konfiguracji nie pozwala usunąć tego hosta lokalnego.
 The current connection does not support this feature	Bieżące połączenie nie obsługuje tej funkcji
 The current container target cannot create SSH tunnels directly. Switch back to the host SSH target to manage port forwarding.	Z bieżącego kontenera nie można bezpośrednio tworzyć tuneli SSH. Wróć do hosta SSH, aby zarządzać przekierowaniem portów.
@@ -3459,7 +3459,7 @@ The current pane resource is unavailable; retry or reconnect from the workspace 
 The current pane target cannot be used to create a split	Celu bieżącego panelu nie można użyć do utworzenia podziału
 The current position is not saved: {}	Nie zapisano położenia: {}
 The current profile list was read. The scan write was not retried.	Odczytano bieżącą listę profili. Zapisu po skanowaniu nie ponowiono.
-The current shell is outside the shell range of this built-in snippet	Ten wbudowany snippet nie obsługuje bieżącej powłoki
+The current shell is outside the shell range of this built-in snippet	To wbudowane polecenie nie obsługuje bieżącej powłoki
 The current stored version is now loaded; the previous save was not replayed.	Wczytano obecnie zapisaną wersję; poprzedniego zapisu nie powtórzono.
 The current tab is not a directory	Bieżąca karta nie jest katalogiem
 The current terminal has no available file target	Bieżący terminal nie ma dostępnego celu plików
@@ -3777,14 +3777,14 @@ The operation timed out.	Przekroczono czas operacji.
 The operation was cancelled	Operację anulowano
 The operation was cancelled.	Operację anulowano.
 The opposite directory is not ready	Katalog po drugiej stronie nie jest gotowy
-The original command block is no longer available. No snippet was created.	Pierwotny blok polecenia nie jest już dostępny. Snippetu nie utworzono.
+The original command block is no longer available. No snippet was created.	Pierwotny blok polecenia nie jest już dostępny. Gotowego polecenia nie utworzono.
 The original folder was moved to a sibling backup folder, but initializing the new folder then failed.	Oryginalny folder przeniesiono do sąsiedniego folderu kopii, ale przygotowanie nowego folderu się nie powiodło.
 The original folder will be moved intact to a timestamped backup folder next to it. No original files will be deleted.	Oryginalny folder zostanie przeniesiony w całości do sąsiedniego folderu kopii z datą i godziną. Żaden oryginalny plik nie zostanie usunięty.
 The original program is by kongweiguang. Dustterm is a changed version of it, first changed on December 27, 2026.	Autorem oryginalnego programu jest kongweiguang. Dustterm to jego zmieniona wersja, zmieniana od 27 grudnia 2026.
 The original save target is unavailable. Its outcome remains unknown; do not retry.	Pierwotny cel zapisu jest niedostępny. Jego wynik pozostaje nieznany; nie ponawiaj.
 The original target could not be retained for retry.	Pierwotnego celu nie udało się zachować do ponowienia.
 The original terminal must still have the same clean, trusted prompt.	Pierwotny terminal musi mieć nadal ten sam pusty, zaufany znak zachęty.
-The original terminal target is no longer available. No snippet was created.	Pierwotny cel terminala nie jest już dostępny. Snippetu nie utworzono.
+The original terminal target is no longer available. No snippet was created.	Pierwotny cel terminala nie jest już dostępny. Gotowego polecenia nie utworzono.
 The original terminal was reviewed; the prior result remains unknown and a new run is now allowed	Pierwotny terminal sprawdzono; poprzedni wynik pozostaje nieznany, a nowe uruchomienie jest już możliwe
 The original window still holds the terminal, but restoring the tab state failed.	Pierwotne okno nadal ma terminal, ale stanu karty nie udało się przywrócić.
 The pane changed state before the restore failure could be recorded.	Stan panelu zmienił się, zanim zapisano błąd przywracania.
@@ -3932,7 +3932,7 @@ The selected path cannot be represented as text.	Wybranej ścieżki nie da się 
 The selected path cannot be represented by this configuration format.	Wybranej ścieżki nie da się zapisać w tym formacie konfiguracji.
 The selected path is not valid UTF-8. Choose another path.	Wybrana ścieżka nie jest poprawnym UTF-8. Wybierz inną.
 The selected policy applies to every conflict in this batch.	Wybrana reguła dotyczy każdego konfliktu w tej grupie zadań.
-The selected snippet changed; no command was copied	Wybrany snippet się zmienił; polecenia nie skopiowano
+The selected snippet changed; no command was copied	Wybrane gotowe polecenie się zmieniło; niczego nie skopiowano
 The selected target is unavailable; select again before sending.	Wybrany cel jest niedostępny; wybierz ponownie przed wysłaniem.
 The selected targets are no longer in the current directory; select them again.	Zaznaczonych celów nie ma już w bieżącym katalogu; zaznacz je ponownie.
 The send check was cancelled.	Sprawdzanie przed wysłaniem anulowano.
@@ -3986,30 +3986,30 @@ The shortcut list contains duplicate action IDs.	Lista skrótów zawiera powtór
 The shortcut scope is invalid: {error}	Zakres skrótu jest nieprawidłowy: {}
 The single-instance identity of the isolated workspace could not be calculated	Nie udało się wyliczyć tożsamości odizolowanego obszaru roboczego
 The single-instance listener is not ready; check the startup state again	Nasłuch jednej kopii programu nie jest gotowy; sprawdź stan uruchamiania ponownie
-The snippet ID exists in multiple sources. Choose its source from the catalog	Snippet o tym ID istnieje w kilku źródłach. Wybierz jego źródło w katalogu
-The snippet catalog changed; reloading the first page	Katalog snippetów się zmienił; wczytywanie pierwszej strony od nowa
-The snippet catalog has not loaded yet.	Snippety jeszcze się nie wczytały.
-The snippet catalog identity changed	Tożsamość katalogu snippetów się zmieniła
-The snippet changed after confirmation; preview it again	Snippet się zmienił po potwierdzeniu; obejrzyj podgląd ponownie
-The snippet changed before it was filled in; select it again and check	Snippet się zmienił przed wpisaniem; wybierz go ponownie i sprawdź
-The snippet changed outside Dustterm. Your draft is preserved and save will check its original revision.	Snippet zmieniono poza Dustterm. Twój szkic zachowano, a zapis sprawdzi jego pierwotną wersję.
-The snippet content or revision changed; reopen it before copying	Treść lub wersja snippetu się zmieniła; otwórz go ponownie przed kopiowaniem
-The snippet copy result is still unknown; its original ID is retained for another check	Wynik kopiowania snippetu jest nadal nieznany; pierwotne ID zachowano do kolejnego sprawdzenia
-The snippet draft changed during refresh; the local draft was preserved.	Szkic snippetu zmienił się podczas odświeżania; lokalny szkic zachowano.
-The snippet draft has unsaved changes. Save, discard, or cancel the switch	Szkic snippetu ma niezapisane zmiany. Zapisz, odrzuć lub anuluj przełączenie
-The snippet editor is unavailable.	Edytor snippetów jest niedostępny.
-The snippet file service is unavailable.	Usługa plików snippetów jest niedostępna.
-The snippet from that source no longer exists	Snippetu z tego źródła już nie ma
-The snippet no longer exists	Snippetu już nie ma
-The snippet preview was cancelled	Podgląd snippetów anulowano
-The snippet service is not configured	Usługa snippetów nie jest skonfigurowana
-The snippet source changed; no command template was copied	Źródło snippetu się zmieniło; szablonu polecenia nie skopiowano
-The snippet target is not a visible terminal	Cel snippetu nie jest widocznym terminalem
-The snippet view of the current tab is not ready	Widok snippetów bieżącej karty nie jest gotowy
-The snippet's target session changed or was closed	Sesja docelowa snippetu się zmieniła lub została zamknięta
-The snippet's target session is not running	Sesja docelowa snippetu nie działa
-The snippets page could not be moved to the workspace	Strony snippetów nie udało się przenieść do obszaru roboczego
-The snippets tool could not be moved to the toolbar	Narzędzia snippetów nie udało się przenieść na pasek narzędzi
+The snippet ID exists in multiple sources. Choose its source from the catalog	Gotowe polecenie o tym ID istnieje w kilku źródłach. Wybierz jego źródło w katalogu
+The snippet catalog changed; reloading the first page	Katalog gotowych poleceń się zmienił; wczytywanie pierwszej strony od nowa
+The snippet catalog has not loaded yet.	Gotowe polecenia jeszcze się nie wczytały.
+The snippet catalog identity changed	Tożsamość katalogu gotowych poleceń się zmieniła
+The snippet changed after confirmation; preview it again	Gotowe polecenie zmieniło się po potwierdzeniu; obejrzyj podgląd ponownie
+The snippet changed before it was filled in; select it again and check	Gotowe polecenie zmieniło się przed wpisaniem; wybierz je ponownie i sprawdź
+The snippet changed outside Dustterm. Your draft is preserved and save will check its original revision.	Gotowe polecenie zmieniono poza Dustterm. Twój szkic zachowano, a zapis sprawdzi jego pierwotną wersję.
+The snippet content or revision changed; reopen it before copying	Treść lub wersja gotowego polecenia się zmieniła; otwórz je ponownie przed kopiowaniem
+The snippet copy result is still unknown; its original ID is retained for another check	Wynik kopiowania gotowego polecenia jest nadal nieznany; pierwotne ID zachowano do kolejnego sprawdzenia
+The snippet draft changed during refresh; the local draft was preserved.	Szkic gotowego polecenia zmienił się podczas odświeżania; lokalny szkic zachowano.
+The snippet draft has unsaved changes. Save, discard, or cancel the switch	Szkic gotowego polecenia ma niezapisane zmiany. Zapisz, odrzuć lub anuluj przełączenie
+The snippet editor is unavailable.	Edytor gotowych poleceń jest niedostępny.
+The snippet file service is unavailable.	Usługa plików gotowych poleceń jest niedostępna.
+The snippet from that source no longer exists	Gotowego polecenia z tego źródła już nie ma
+The snippet no longer exists	Gotowego polecenia już nie ma
+The snippet preview was cancelled	Podgląd gotowych poleceń anulowano
+The snippet service is not configured	Usługa gotowych poleceń nie jest skonfigurowana
+The snippet source changed; no command template was copied	Źródło gotowego polecenia się zmieniło; szablonu nie skopiowano
+The snippet target is not a visible terminal	Cel gotowego polecenia nie jest widocznym terminalem
+The snippet view of the current tab is not ready	Widok gotowych poleceń bieżącej karty nie jest gotowy
+The snippet's target session changed or was closed	Sesja docelowa gotowego polecenia się zmieniła lub została zamknięta
+The snippet's target session is not running	Sesja docelowa gotowego polecenia nie działa
+The snippets page could not be moved to the workspace	Strony gotowych poleceń nie udało się przenieść do obszaru roboczego
+The snippets tool could not be moved to the toolbar	Narzędzia gotowych poleceń nie udało się przenieść na pasek narzędzi
 The source directory changed. Reopen the menu.	Katalog źródłowy się zmienił. Otwórz menu ponownie.
 The source folder changed. Refresh and try again.	Folder źródłowy się zmienił. Odśwież i spróbuj ponownie.
 The source folder is not ready. Refresh it and try again.	Folder źródłowy nie jest gotowy. Odśwież go i spróbuj ponownie.
@@ -4148,7 +4148,7 @@ The terminal move target changed	Cel przenoszenia terminala się zmienił
 The terminal moved back to the main window, but the source window's move did not finish; try again.	Terminal wrócił do głównego okna, ale przenoszenie w oknie źródłowym się nie zakończyło; spróbuj ponownie.
 The terminal moved to the new window, but the source window's move did not finish; try again.	Terminal przeszedł do nowego okna, ale przenoszenie w oknie źródłowym się nie zakończyło; spróbuj ponownie.
 The terminal moved to the target window, but the source workspace is still locked for the move.	Terminal przeszedł do okna docelowego, ale źródłowy obszar roboczy jest nadal zablokowany na czas przenoszenia.
-The terminal or snippet changed; review it before running	Terminal lub snippet się zmienił; sprawdź przed uruchomieniem
+The terminal or snippet changed; review it before running	Terminal lub gotowe polecenie się zmieniły; sprawdź przed uruchomieniem
 The terminal or target changed; no tmux detach keys were sent. Review the target again.	Terminal lub cel się zmienił; klawiszy odłączenia tmux nie wysłano. Sprawdź cel ponownie.
 The terminal pane changed. Reload command history.	Panel terminala się zmienił. Wczytaj historię poleceń ponownie.
 The terminal pane does not belong to the current tab	Panel terminala nie należy do bieżącej karty
@@ -4199,7 +4199,7 @@ The terminal still has input to write; accept the suggestion later.	Terminal ma 
 The terminal suggestion append context is invalid	Kontekst dopisywania podpowiedzi terminala jest nieprawidłowy
 The terminal tab does not exist	Tej karty terminala nie ma
 The terminal tab or split identity is already in use	Tożsamość karty lub podziału terminala jest już zajęta
-The terminal target changed. Start the snippet again.	Cel terminala się zmienił. Rozpocznij tworzenie snippetu ponownie.
+The terminal target changed. Start the snippet again.	Cel terminala się zmienił. Rozpocznij tworzenie gotowego polecenia ponownie.
 The terminal target changed; reopen the context menu.	Cel terminala się zmienił; otwórz menu kontekstowe ponownie.
 The terminal target changed; the files were not processed.	Cel terminala się zmienił; plików nie przetworzono.
 The terminal target changed; the step awaiting confirmation was cancelled	Cel terminala się zmienił; krok czekający na potwierdzenie anulowano
@@ -4261,7 +4261,7 @@ The unstarted pane cancellation could not be verified; close was not committed.	
 The update could not be downloaded or its signature is wrong. Nothing was installed.	Nie udało się pobrać aktualizacji albo jej podpis jest nieprawidłowy. Nic nie zostało zainstalowane.
 The update will be installed when Dustterm closes.	Aktualizacja zainstaluje się po zamknięciu programu.
 The use case returned a cancellation result; the remote action may have taken effect. Refreshing the original target.	Operacja zwróciła wynik „anulowano”, ale działanie zdalne mogło się wykonać. Odświeżanie pierwotnego celu.
-The user copy is confirmed. The current built-in detail and runtime variables were kept	Własną kopię potwierdzono. Bieżące szczegóły wbudowanego snippetu i zmienne zachowano
+The user copy is confirmed. The current built-in detail and runtime variables were kept	Własną kopię potwierdzono. Bieżące szczegóły wbudowanego polecenia i zmienne zachowano
 The user's home directory could not be determined	Nie udało się ustalić folderu domowego użytkownika
 The username cannot be empty	Nazwa użytkownika nie może być pusta
 The usual login: the server shows its message and the last login. Dustterm sees plain text only, so jumping between commands, copying the last output and suggestions for the current directory do not work.	Zwykłe logowanie: serwer sam pokazuje powitanie i ostatnie logowanie. Dustterm widzi tylko tekst, więc nie działają skoki między poleceniami, kopiowanie ostatniego wyniku ani podpowiedzi dla bieżącego folderu.
@@ -4474,7 +4474,7 @@ This recovery action does not require a background migration.	To działanie odzy
 This rule changed externally. The draft is retained; review it before cancelling or editing again.	Tę regułę zmieniono z zewnątrz. Szkic zachowano; sprawdź go przed anulowaniem lub dalszą edycją.
 This rule was removed from settings; the draft was not saved.	Tę regułę usunięto z ustawień; szkicu nie zapisano.
 This source did not provide POSIX mode metadata; editing is unavailable.	To źródło nie podało uprawnień POSIX; edycja jest niedostępna.
-This suggestion requires opening the snippets panel	Ta podpowiedź wymaga otwarcia panelu snippetów
+This suggestion requires opening the snippets panel	Ta podpowiedź wymaga otwarcia panelu gotowych poleceń
 This system or this security key cannot protect the vault	Ten system lub ten klucz nie potrafi chronić magazynu
 This target cannot be opened from the host menu.	Tego celu nie można otworzyć z menu hosta.
 This temporary external connection cannot be restored after restart. The original tab was kept.	Tego tymczasowego połączenia zewnętrznego nie można przywrócić po ponownym uruchomieniu. Pierwotną kartę zachowano.
@@ -4597,7 +4597,7 @@ Unsupported configuration version	Nieobsługiwana wersja konfiguracji
 Unsupported terminal target	Nieobsługiwany terminal docelowy
 Unsupported: {name}	Nieobsługiwane: {}
 Until Dustterm closes	Zamknięciu programu
-Untitled snippet	Snippet bez nazwy
+Untitled snippet	Gotowe polecenie bez nazwy
 Updates	Aktualizacje
 Updating favorite {title}	Aktualizowanie ulubionego: {}
 Updating favorite “{title}”: {}	Zmiana ulubionego „{}”: {}
@@ -4626,14 +4626,14 @@ Use regular expressions	Używaj wyrażeń regularnych
 Use regular expressions ({regex_shortcut_hint})	Używaj wyrażeń regularnych ({})
 Use stored configuration	Użyj zapisanej konfiguracji
 Use terminal default color	Użyj domyślnego koloru terminala
-Use the Dustterm configuration loader to validate the current snippet directory.	Sprawdza bieżący katalog snippetów mechanizmem wczytywania konfiguracji Dustterm.
+Use the Dustterm configuration loader to validate the current snippet directory.	Sprawdza bieżący katalog gotowych poleceń mechanizmem wczytywania konfiguracji Dustterm.
 Use the project menu to start this Compose project.	Użyj menu projektu, aby uruchomić ten projekt Compose.
 Use up to 8 fallback fonts, each 1–128 characters.	Użyj do 8 czcionek zapasowych, każda 1–128 znaków.
 Use when a service is stuck or needs to reload its configuration.	Przydatne, gdy usługa się zawiesiła lub musi wczytać konfigurację ponownie.
 Use {} highlight palette	Użyj palety wyróżnień {}
 User	Użytkownik
 User input	Wpisane przez użytkownika
-User snippet definition no longer exists	Tego snippetu już nie ma
+User snippet definition no longer exists	Tego gotowego polecenia już nie ma
 Username	Nazwa użytkownika
 Username (optional)	Nazwa użytkownika (opcjonalnie)
 Username cannot be empty	Nazwa użytkownika nie może być pusta
@@ -4782,7 +4782,7 @@ Writing to the serial session failed	Zapis do portu szeregowego nie powiódł si
 Yellow	Żółty
 You can reload tmux sessions for this target.	Możesz wczytać ponownie sesje tmux dla tego celu.
 You can retry collecting system metrics for this target.	Możesz ponowić zbieranie pomiarów systemu dla tego celu.
-You do not have any snippets yet.	Nie masz jeszcze snippetów.
+You do not have any snippets yet.	Nie masz jeszcze gotowych poleceń.
 You have the newest version.	Masz najnowszą wersję.
 Your data is from a newer version of Dustterm	Twoje dane pochodzą z nowszej wersji Dustterm
 Your user may not use Docker on this host. Add it to the group docker there (sudo usermod -aG docker USER) and start Dustterm again. Note that this group has the same power as root	Twoje konto nie ma uprawnień do Dockera na tym hoście. Dodaj je tam do grupy docker (sudo usermod -aG docker KONTO) i uruchom Dustterm ponownie. Pamiętaj, że ta grupa daje tyle samo co root
@@ -4855,7 +4855,7 @@ security	bezpieczeństwo
 service	usługi
 session no longer exists	sesja już nie istnieje
 session state: {lifecycle_en}	stan sesji: {lifecycle_en}
-snippets	snippety
+snippets	gotowe polecenia
 source and target are the same directory.	źródło i cel to ten sam katalog.
 source and target identify the same item.	źródło i cel to ten sam element.
 special item	element specjalny
@@ -4912,7 +4912,7 @@ workflows	scenariusze
 {days}d {hours}h	{} d {} godz.
 {en_subsystem} has an item to review; original files are preserved.	{en_subsystem}: element do sprawdzenia; oryginalne pliki zachowano.
 {en_subsystem} is temporarily unavailable; original files are preserved.	{en_subsystem}: chwilowo niedostępne; oryginalne pliki zachowano.
-{error} · Loaded snippets remain available. Retry to load more.	{} · Wczytane snippety pozostają dostępne. Ponów, aby wczytać więcej.
+{error} · Loaded snippets remain available. Retry to load more.	{} · Wczytane gotowe polecenia pozostają dostępne. Ponów, aby wczytać więcej.
 {error} · Retained the last successful “{filter}” results; older entries are unavailable.	{} · Zachowano ostatnie udane wyniki dla „{}”; starsze wpisy są niedostępne.
 {error}. Staged files are retained at {}	{}. Pliki tymczasowe zachowano w {}
 {failed_count} transfers failed{}.	Nieudane przesyłania: {}{}.
@@ -4960,7 +4960,7 @@ workflows	scenariusze
 {target_label}; Host ID: {id}	{}; ID hosta: {}
 {title} {label} color	Kolor {} {}
 {total_disks}	{}
-{total} snippets	Snippety: {}
+{total} snippets	Gotowe polecenia: {}
 {total} total / {running} running	razem {} / działa {}
 {visible_count} / {total_entry_count} items	Elementy: {} / {}
 {} / {MAX_BROADCAST_TARGETS} selected	Wybrano {} / {}
