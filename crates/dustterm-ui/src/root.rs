@@ -3318,6 +3318,7 @@ impl RootView {
                 PreferencesEvent::SettingsSaved(settings) => {
                     root.apply_settings_snapshot(settings.clone(), window, cx);
                     root.complete_tool_rail_placement_focus(window, cx);
+                    root.show_settings_saved(cx);
                     cx.emit(RootViewEvent::PreferencesCommitted);
                 }
                 PreferencesEvent::SettingsPreview(settings) => {

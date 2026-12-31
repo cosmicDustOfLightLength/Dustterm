@@ -1032,14 +1032,12 @@ impl PreferencesPanel {
             .or(self.status.as_deref())
             .map(str::to_owned)
             .or_else(|| {
+                // The program says that the settings were saved in a bubble.
                 self.settings_success_status
+                    .filter(|state| *state != super::panel::SettingsSuccessStatus::Saved)
                     .map(|state| state.message(crate::locale::current_language()).to_owned())
             });
         div().when_some(message, |row, message| {
-            let saving = self
-                .settings
-                .as_ref()
-                .is_some_and(|draft| draft.status() == super::DraftStatus::Saving);
             let failed = self.settings_error.is_some()
                 || self.status_is_error
                 || !self.settings_input_errors.is_empty()
@@ -1052,25 +1050,15 @@ impl PreferencesPanel {
                             | super::DraftStatus::OutcomeUnknown
                     )
                 });
-            let is_saved_success = !failed
-                && !saving
-                && self.status.is_none()
-                && self.settings_success_status == Some(super::panel::SettingsSuccessStatus::Saved);
-            let tone = if failed {
-                theme.error
-            } else if is_saved_success {
-                theme.success
-            } else {
-                theme.muted
-            };
+            let tone = if failed { theme.error } else { theme.muted };
             row.rounded(theme.control_radius)
                 .border_1()
-                .border_color(tone.opacity(if failed || is_saved_success {
+                .border_color(tone.opacity(if failed {
                     0.24
                 } else {
                     0.2
                 }))
-                .bg(tone.opacity(if failed || is_saved_success {
+                .bg(tone.opacity(if failed {
                     0.08
                 } else {
                     0.06
@@ -1080,17 +1068,12 @@ impl PreferencesPanel {
                 .text_size(theme.text_xs)
                 .text_color(if failed {
                     theme.error
-                } else if is_saved_success {
-                    theme.settings_saved_foreground()
                 } else {
                     theme.muted
                 })
                 .flex()
                 .items_center()
                 .gap_2()
-                .when(is_saved_success, |notice| {
-                    notice.child(Icon::new(IconName::Check).size(theme.metrics.icon_size))
-                })
                 .child(crate::locale::text(message))
         })
     }

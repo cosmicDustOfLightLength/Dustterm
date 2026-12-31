@@ -205,10 +205,6 @@ impl ThemeTokens {
         }
     }
 
-    pub(crate) fn settings_saved_foreground(self) -> Hsla {
-        self.success
-    }
-
     pub(crate) fn settings_choice_foreground(self, selected: bool) -> Hsla {
         if selected {
             self.foreground

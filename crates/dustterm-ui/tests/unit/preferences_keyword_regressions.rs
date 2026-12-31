@@ -1044,6 +1044,13 @@ fn keyword_narrow_window_keeps_scroll_regions_operable(app: &mut TestAppContext)
         Some(new_id)
     );
 
+    // The page may already be at its end, so leave some place below.
+    visual.update(|_, cx| {
+        let scroll = &panel.read(cx).content_scroll;
+        let offset = scroll.offset();
+        scroll.set_offset(point(offset.x, (offset.y + px(40.)).min(px(0.))));
+    });
+    draw(visual);
     let (outer_before, list_before, outer_max, list) = visual.update(|_, cx| {
         let panel = panel.read(cx);
         (

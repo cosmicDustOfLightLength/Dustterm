@@ -3503,6 +3503,26 @@ fn project_workbench_viewport(
     }
 }
 
+const SETTINGS_SAVED: &str = "Settings saved";
+const STATUS_TOAST_TIME: Duration = Duration::from_secs(4);
+const SETTINGS_SAVED_TIME: Duration = Duration::from_secs(2);
+
+impl RootView {
+    /// One bubble for any number of changes: another save only starts its time again.
+    pub(super) fn show_settings_saved(&mut self, cx: &mut Context<Self>) {
+        let other_message = self
+            .status
+            .as_ref()
+            .is_some_and(|status| !crate::locale::is_text(status, &[SETTINGS_SAVED]));
+        if other_message || !self.preferences_tab_is_selected() {
+            return;
+        }
+        self.status = Some(crate::locale::text(SETTINGS_SAVED));
+        self.status_toast_observed = None;
+        cx.notify();
+    }
+}
+
 fn track_workbench_status_toast(root: &mut RootView, obscured: bool, cx: &mut Context<RootView>) {
     if obscured {
         if root.status_toast_observed.is_some() {
@@ -3524,8 +3544,13 @@ fn track_workbench_status_toast(root: &mut RootView, obscured: bool, cx: &mut Co
     };
     tracing::info!(shown = %message, "Message shown to the user");
     let revision = root.status_toast_revision;
+    let time = if crate::locale::is_text(&message, &[SETTINGS_SAVED]) {
+        SETTINGS_SAVED_TIME
+    } else {
+        STATUS_TOAST_TIME
+    };
     cx.spawn(async move |this, cx| {
-        cx.background_executor().timer(Duration::from_secs(4)).await;
+        cx.background_executor().timer(time).await;
         let _ = this.update(cx, |root, cx| {
             let same_message = root
                 .status

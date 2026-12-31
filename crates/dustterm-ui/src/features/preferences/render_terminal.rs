@@ -41,7 +41,7 @@ use super::{
         settings_readable_width, settings_row, settings_scroll_page, settings_section_heading,
     },
     panel::{
-        PreferencesPanel, SettingsInputs, SettingsSuccessStatus,
+        PreferencesPanel, SettingsInputs,
         color_fields::{ColorField, ColorTarget, OWN_TERMINAL_COLORS, TerminalSlot},
     },
     render_app_palette::color_field_row,
@@ -996,12 +996,6 @@ impl PreferencesPanel {
             state,
             Some(DraftStatus::Failed | DraftStatus::ExternalConflict | DraftStatus::OutcomeUnknown)
         );
-        let saved = state == Some(DraftStatus::Ready)
-            && !dirty
-            && !invalid
-            && self.settings_error.is_none()
-            && self.status.is_none()
-            && self.settings_success_status == Some(SettingsSuccessStatus::Saved);
         let message = if invalid {
             crate::locale::text("Not saved. Review the marked fields.")
         } else if failed || self.settings_error.is_some() {
@@ -1016,8 +1010,6 @@ impl PreferencesPanel {
             crate::locale::text("Waiting to save…")
         } else if let Some(status) = self.status.as_deref() {
             SharedString::from(status.to_owned())
-        } else if saved {
-            crate::locale::text("Settings saved")
         } else {
             crate::locale::text("Changes save automatically")
         };
@@ -1046,9 +1038,6 @@ impl PreferencesPanel {
                         theme.error
                     } else {
                         theme.muted
-                    })
-                    .when(saved, |row| {
-                        row.child(Icon::new(IconName::Check).size_3().flex_shrink_0())
                     })
                     .child(div().flex_1().min_w_0().child(crate::locale::text(message)))
                     .when_some(self.render_save_recovery_action(cx), |row, action| {
