@@ -239,6 +239,24 @@ impl PreferencesPanel {
                                 cx,
                             );
                         }),
+                    )).child(policy_switch(
+                        PolicySwitchSpec {
+                            id: "serial-notify-changes",
+                            label: crate::locale::text("Notify about connected and disconnected ports"),
+                            description: Some(crate::locale::text(
+                                "Shows a desktop notification when a serial port is plugged in or unplugged, also while you use Dustterm. Does not depend on the settings under Notifications.",
+                            )),
+                            checked: settings.notify_changes,
+                            disabled: locked,
+                            divider: true,
+                        },
+                        theme,
+                        cx.listener(|panel, enabled: &bool, _, cx| {
+                            panel.edit_settings(
+                                |settings| settings.serial_ports.notify_changes = *enabled,
+                                cx,
+                            );
+                        }),
                     )))
                     .child(
                         settings_group(theme).child(

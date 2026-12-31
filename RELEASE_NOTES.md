@@ -4,6 +4,10 @@ The newest version is at the top. Dustterm also shows the notes of a new version
 
 ## 0.1.15
 
+### Added
+
+- **Notify about connected and disconnected ports** in **Settings → Serial ports**: a desktop notification for every serial port that is plugged in or unplugged. It is off by default.
+
 ### Fixed
 
 - The check whether a host is alive keeps its interval. Until now the time of a check, up to several seconds for a host that does not answer, was added to every interval.

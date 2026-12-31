@@ -3434,7 +3434,7 @@ impl RootView {
                     navigation.watch_reachability(service, cx);
                 }
                 if let Some(service) = serial_ports {
-                    navigation.watch_serial_ports(service, cx);
+                    navigation.watch_serial_ports(service, services.notifications.clone(), cx);
                 }
                 if let Some(service) = android {
                     navigation.watch_android_devices(service, cx);

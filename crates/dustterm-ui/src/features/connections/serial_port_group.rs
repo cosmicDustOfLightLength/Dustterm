@@ -3,6 +3,8 @@
 use std::{path::PathBuf, sync::Arc, time::Duration};
 
 use dustterm_application::{
+    ApplicationTaskExecutor,
+    platform::DesktopNotificationService,
     connections::{
         SerialPortDescriptor, SerialPortService,
         management::{HostGroup, HostManagementService, ManagedHost},
@@ -171,26 +173,43 @@ impl HostNavigation {
     pub(crate) fn watch_serial_ports(
         &mut self,
         service: Arc<SerialPortService>,
+        notifications: Option<Arc<DesktopNotificationService>>,
         cx: &mut Context<Self>,
     ) {
         cx.spawn(async move |this, cx| {
+            // The ports of the last listing; nothing is known after a pause in the listings.
+            let mut known: Option<Vec<SerialPortDescriptor>> = None;
             loop {
                 let Ok(executor) = this.update(cx, |navigation, _| {
                     let saved = |host: &ManagedHost| host.protocol == RemoteProtocol::Serial;
-                    (navigation.serial_ports.visible() || navigation.rows.iter().any(saved))
+                    (navigation.serial_ports.visible()
+                        || navigation.serial_ports.settings.notify_changes
+                        || navigation.rows.iter().any(saved))
                         .then(|| navigation.executor.clone())
                 }) else {
                     return;
                 };
+                if executor.is_none() {
+                    known = None;
+                }
                 if let Some(executor) = executor {
                     let service = service.clone();
                     let ports = executor
+                        .clone()
                         .run(move |cancel| async move { service.list(cancel).await })
                         .await;
                     // After a failed listing the last known ports stay until the next try.
                     if let Ok(ports) = ports {
+                        let changes = known.as_deref().map(|known| port_changes(known, &ports));
+                        known = Some(ports.clone());
                         let _ = this.update(cx, |navigation, cx| {
                             navigation.set_connected_ports(ports, cx);
+                            if navigation.serial_ports.settings.notify_changes
+                                && let Some((notifications, changes)) =
+                                    notifications.clone().zip(changes)
+                            {
+                                announce(notifications, changes, executor, cx);
+                            }
                         });
                     }
                 }
@@ -220,6 +239,67 @@ impl HostNavigation {
         }
         cx.notify();
     }
+}
+
+struct PortChanges {
+    connected: Vec<String>,
+    disconnected: Vec<String>,
+}
+
+fn port_changes(before: &[SerialPortDescriptor], now: &[SerialPortDescriptor]) -> PortChanges {
+    let missing_in = |other: &[SerialPortDescriptor], ports: &[SerialPortDescriptor]| {
+        let mut ports: Vec<_> = ports
+            .iter()
+            .filter(|port| !other.iter().any(|known| known.name == port.name))
+            .collect();
+        ports.sort_by(|left, right| compare_serial_port_names(&left.name, &right.name));
+        ports
+            .into_iter()
+            .map(|port| match serial_port_description(port) {
+                Some(description) => format!("{}: {description}", port.name),
+                None => port.name.clone(),
+            })
+            .collect()
+    };
+    PortChanges {
+        connected: missing_in(before, now),
+        disconnected: missing_in(now, before),
+    }
+}
+
+/// Runs beside the listing of ports, because a system service may answer slowly.
+fn announce(
+    notifications: Arc<DesktopNotificationService>,
+    changes: PortChanges,
+    executor: ApplicationTaskExecutor,
+    cx: &mut Context<HostNavigation>,
+) {
+    if changes.connected.is_empty() && changes.disconnected.is_empty() {
+        return;
+    }
+    cx.spawn(async move |_, _| {
+        let result = executor
+            .run(move |_| async move {
+                for (connected, ports) in
+                    [(false, changes.disconnected), (true, changes.connected)]
+                {
+                    if !ports.is_empty() {
+                        notifications
+                            .notify_serial_ports(connected, &ports.join(", "))
+                            .await?;
+                    }
+                }
+                Ok(())
+            })
+            .await;
+        if let Err(error) = result {
+            tracing::warn!(
+                event = "SERIAL_PORT_NOTIFICATION_FAILED",
+                code = error.public_code().as_str()
+            );
+        }
+    })
+    .detach();
 }
 
 /// Items for a port that is not saved: the speed of the next connection and saving it as a host.
@@ -273,4 +353,33 @@ pub(super) fn serial_port_menu(
                 });
             }),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn port(name: &str, product: Option<&str>) -> SerialPortDescriptor {
+        SerialPortDescriptor {
+            name: name.to_owned(),
+            manufacturer: None,
+            product: product.map(str::to_owned),
+            vendor_id: None,
+            product_id: None,
+            busy: false,
+        }
+    }
+
+    #[test]
+    fn only_plugged_in_and_unplugged_ports_are_announced() {
+        let before = [port("COM3", None), port("COM5", Some("CP210x (COM5)"))];
+        let mut taken = port("COM3", None);
+        taken.busy = true;
+        let now = [taken, port("COM16", Some("USB-SERIAL CH340 (COM16)")), port("COM7", None)];
+        let changes = port_changes(&before, &now);
+        assert_eq!(changes.connected, ["COM7", "COM16: USB-SERIAL CH340"]);
+        assert_eq!(changes.disconnected, ["COM5: CP210x"]);
+        let none = port_changes(&now, &now);
+        assert!(none.connected.is_empty() && none.disconnected.is_empty());
+    }
 }

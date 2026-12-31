@@ -1973,6 +1973,7 @@ Notification threshold (seconds)	Próg powiadomień (sekundy)
 Notification threshold must be between 0 and 3,600 seconds.	Próg powiadomień musi wynosić od 0 do 3600 sekund.
 Notification throttle interval	Odstęp między powiadomieniami
 Notifications	Powiadomienia
+Notify about connected and disconnected ports	Powiadamiaj o podłączonych i odłączonych portach
 Notify important events only	Powiadamiaj tylko o ważnych zdarzeniach
 Notify only in the background	Powiadamiaj tylko w tle
 OS	System
@@ -2877,6 +2878,8 @@ Serial device path must be valid UTF-8	Ścieżka urządzenia szeregowego musi by
 Serial line settings belong in serial options, not host tags	Ustawienia linii szeregowej wpisz w opcjach portu, nie w tagach hosta
 Serial parameters belong in the serial settings, not in the host tags	Parametry portu szeregowego wpisz w jego ustawieniach, nie w tagach hosta
 Serial port	Port szeregowy
+Serial port connected	Podłączono port szeregowy
+Serial port disconnected	Odłączono port szeregowy
 Serial ports	Porty szeregowe
 Serial settings are missing. Edit the host configuration.	Brakuje ustawień portu szeregowego. Zmień konfigurację hosta.
 Serial target	Cel szeregowy
@@ -2985,6 +2988,7 @@ Show {remaining} more interfaces	Pokaż jeszcze {} interfejsów
 Show {remaining} more processes	Pokaż jeszcze {} procesów
 Showing {loaded_count} of {total}	Pokazano {} z {}
 Shown in the corner of the icon of a host, a port or a phone that has an open tab.	Widać ją w rogu ikony hosta, portu lub telefonu, który ma otwartą kartę.
+Shows a desktop notification when a serial port is plugged in or unplugged, also while you use Dustterm. Does not depend on the settings under Notifications.	Pokazuje powiadomienie na pulpicie, gdy port szeregowy zostanie podłączony lub odłączony, także gdy używasz Dustterm. Nie zależy od ustawień w sekcji Powiadomienia.
 Shows how fast data passes right now next to the RX and TX lamps of a phone with an open terminal.	Przy lampkach RX i TX telefonu z otwartym terminalem widać, jak szybko w tej chwili płyną dane.
 Shows how fast data passes right now next to the RX and TX lamps of an open port. Make the host list wider if the numbers do not fit.	Przy lampkach RX i TX otwartego portu widać, jak szybko w tej chwili płyną dane. Jeśli liczby się nie mieszczą, poszerz listę hostów.
 Shutting down the expired recovery instance failed	Nie udało się zamknąć nieaktualnej kopii odzyskiwania

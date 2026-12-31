@@ -335,6 +335,21 @@ impl DesktopNotificationService {
         Ok(())
     }
 
+    /// Has its own setting, so the other rules for notifications do not hold it back.
+    pub async fn notify_serial_ports(&self, connected: bool, ports: &str) -> AppResult<()> {
+        let title = if connected {
+            "Serial port connected"
+        } else {
+            "Serial port disconnected"
+        };
+        self.port
+            .send(NotificationPayload {
+                title: title.to_owned(),
+                body: sanitize_notification_text(ports, 180),
+            })
+            .await
+    }
+
     pub async fn notify(
         &self,
         event: DesktopNotificationEvent,
