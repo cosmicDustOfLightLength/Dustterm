@@ -7,6 +7,7 @@ The newest version is at the top. Dustterm also shows the notes of a new version
 ### Added
 
 - **Notify about connected and disconnected ports** in **Settings → Serial ports**: a desktop notification for every serial port that is plugged in or unplugged. It is off by default.
+- AT commands for a modem on a serial port among the ready-made commands (**Snippets**): SIM card, signal, network registration, APN, SMS and more. Search for "modem".
 - Files for Linux: `.deb` for Ubuntu 24.04 and Debian 13, `.rpm` for Fedora 40, and newer. The `.AppImage` starts on other systems of the same age without installation. NixOS installs Dustterm from its configuration, see the README.
 
 ### Fixed

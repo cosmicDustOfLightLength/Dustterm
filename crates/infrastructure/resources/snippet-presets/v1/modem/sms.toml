@@ -1,0 +1,22 @@
+schema_version=1
+id="snippet.builtin.modem.sms"
+catalog_version="1.0.0"
+pack="modem"
+category="modem"
+sort_order=170
+title="Read SMS messages"
+description="Turns on the text mode and lists all messages; new ones become read"
+template="AT+CMGF=1;+CMGL=\"ALL\""
+command_spec="at"
+scope="any"
+platforms=[]
+shells=[]
+capabilities=[]
+tags=["modem","at","serial","gsm","lte"]
+risk="change"
+duration="instant"
+default_action="insert"
+owner="dustterm"
+tested_version="3GPP TS 27.005"
+updated_at="2026-12-31"
+source={name="3GPP TS 27.005",url="https://www.3gpp.org/dynareport/27005.htm"}

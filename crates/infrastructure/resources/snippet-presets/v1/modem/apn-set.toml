@@ -1,0 +1,23 @@
+schema_version=1
+id="snippet.builtin.modem.apn_set"
+catalog_version="1.0.0"
+pack="modem"
+category="modem"
+sort_order=150
+title="Set the APN"
+description="Changes the APN of the first data connection (IPv4)"
+template="AT+CGDCONT=1,\"IP\",\"{{ apn }}\""
+command_spec="at"
+scope="any"
+platforms=[]
+shells=[]
+capabilities=[]
+tags=["modem","at","serial","gsm","lte"]
+risk="change"
+duration="instant"
+default_action="insert"
+variables=[{name="apn",label="APN",description="APN of the operator, for example internet",kind="host",required=true,render_strategy="validated_raw"}]
+owner="dustterm"
+tested_version="3GPP TS 27.007"
+updated_at="2026-12-31"
+source={name="3GPP TS 27.007",url="https://www.3gpp.org/dynareport/27007.htm"}

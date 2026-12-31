@@ -1,5 +1,5 @@
-//! Built-in read-only snippets, frozen at v0.3.45 (Kerminal commit
-//! `17c5d4be46172ca508f92546bfae5fe5ef477f11`, folder `src-tauri/snippet-presets/v1`).
+//! Built-in read-only snippets. Those outside the folder `modem` come from v0.3.45 of Kerminal
+//! (commit `17c5d4be46172ca508f92546bfae5fe5ef477f11`, folder `src-tauri/snippet-presets/v1`).
 
 use std::{collections::HashSet, sync::LazyLock};
 
@@ -150,6 +150,78 @@ const BUILTIN_DOCUMENTS: &[(&str, &str)] = &[
         "web/web-processes.toml",
         include_str!("../../resources/snippet-presets/v1/web/web-processes.toml"),
     ),
+    (
+        "modem/check.toml",
+        include_str!("../../resources/snippet-presets/v1/modem/check.toml"),
+    ),
+    (
+        "modem/identity.toml",
+        include_str!("../../resources/snippet-presets/v1/modem/identity.toml"),
+    ),
+    (
+        "modem/clear-errors.toml",
+        include_str!("../../resources/snippet-presets/v1/modem/clear-errors.toml"),
+    ),
+    (
+        "modem/imei.toml",
+        include_str!("../../resources/snippet-presets/v1/modem/imei.toml"),
+    ),
+    (
+        "modem/sim-state.toml",
+        include_str!("../../resources/snippet-presets/v1/modem/sim-state.toml"),
+    ),
+    (
+        "modem/imsi.toml",
+        include_str!("../../resources/snippet-presets/v1/modem/imsi.toml"),
+    ),
+    (
+        "modem/signal.toml",
+        include_str!("../../resources/snippet-presets/v1/modem/signal.toml"),
+    ),
+    (
+        "modem/signal-lte.toml",
+        include_str!("../../resources/snippet-presets/v1/modem/signal-lte.toml"),
+    ),
+    (
+        "modem/operator.toml",
+        include_str!("../../resources/snippet-presets/v1/modem/operator.toml"),
+    ),
+    (
+        "modem/operator-scan.toml",
+        include_str!("../../resources/snippet-presets/v1/modem/operator-scan.toml"),
+    ),
+    (
+        "modem/registration.toml",
+        include_str!("../../resources/snippet-presets/v1/modem/registration.toml"),
+    ),
+    (
+        "modem/registration-lte.toml",
+        include_str!("../../resources/snippet-presets/v1/modem/registration-lte.toml"),
+    ),
+    (
+        "modem/registration-5g.toml",
+        include_str!("../../resources/snippet-presets/v1/modem/registration-5g.toml"),
+    ),
+    (
+        "modem/apn.toml",
+        include_str!("../../resources/snippet-presets/v1/modem/apn.toml"),
+    ),
+    (
+        "modem/apn-set.toml",
+        include_str!("../../resources/snippet-presets/v1/modem/apn-set.toml"),
+    ),
+    (
+        "modem/address.toml",
+        include_str!("../../resources/snippet-presets/v1/modem/address.toml"),
+    ),
+    (
+        "modem/sms.toml",
+        include_str!("../../resources/snippet-presets/v1/modem/sms.toml"),
+    ),
+    (
+        "modem/restart.toml",
+        include_str!("../../resources/snippet-presets/v1/modem/restart.toml"),
+    ),
 ];
 
 pub(super) fn builtin_snippet_catalog() -> AppResult<Vec<SnippetCatalogItem>> {
@@ -177,8 +249,8 @@ fn load_builtin_catalog() -> Result<Vec<SnippetCatalogItem>, ()> {
             || document.updated_at.trim().is_empty()
             || document.source.name.trim().is_empty()
             || document.source.url.trim().is_empty()
-            || document.platforms.is_empty()
-            || document.shells.is_empty()
+            // Commands of a modem do not run in a shell, so they name neither.
+            || document.platforms.is_empty() != document.shells.is_empty()
         {
             return Err(());
         }

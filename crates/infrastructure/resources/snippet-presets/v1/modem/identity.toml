@@ -1,0 +1,22 @@
+schema_version=1
+id="snippet.builtin.modem.identity"
+catalog_version="1.0.0"
+pack="modem"
+category="modem"
+sort_order=20
+title="Model and firmware"
+description="Shows the maker, the model and usually the firmware version"
+template="ATI"
+command_spec="at"
+scope="any"
+platforms=[]
+shells=[]
+capabilities=[]
+tags=["modem","at","serial","gsm","lte"]
+risk="inspect"
+duration="instant"
+default_action="insert"
+owner="dustterm"
+tested_version="ITU-T V.250"
+updated_at="2026-12-31"
+source={name="ITU-T V.250",url="https://www.itu.int/rec/T-REC-V.250"}

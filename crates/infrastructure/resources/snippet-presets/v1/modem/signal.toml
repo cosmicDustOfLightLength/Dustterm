@@ -1,0 +1,22 @@
+schema_version=1
+id="snippet.builtin.modem.signal"
+catalog_version="1.0.0"
+pack="modem"
+category="modem"
+sort_order=70
+title="Signal strength"
+description="The first number: 0–31, more is better, 99 means unknown"
+template="AT+CSQ"
+command_spec="at"
+scope="any"
+platforms=[]
+shells=[]
+capabilities=[]
+tags=["modem","at","serial","gsm","lte"]
+risk="inspect"
+duration="instant"
+default_action="insert"
+owner="dustterm"
+tested_version="3GPP TS 27.007"
+updated_at="2026-12-31"
+source={name="3GPP TS 27.007",url="https://www.3gpp.org/dynareport/27007.htm"}

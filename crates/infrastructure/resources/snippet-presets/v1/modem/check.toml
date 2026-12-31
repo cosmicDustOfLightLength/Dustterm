@@ -1,0 +1,22 @@
+schema_version=1
+id="snippet.builtin.modem.check"
+catalog_version="1.0.0"
+pack="modem"
+category="modem"
+sort_order=10
+title="Check the modem"
+description="The modem answers OK. No answer: try another port or speed"
+template="AT"
+command_spec="at"
+scope="any"
+platforms=[]
+shells=[]
+capabilities=[]
+tags=["modem","at","serial","gsm","lte"]
+risk="inspect"
+duration="instant"
+default_action="insert"
+owner="dustterm"
+tested_version="ITU-T V.250"
+updated_at="2026-12-31"
+source={name="ITU-T V.250",url="https://www.itu.int/rec/T-REC-V.250"}

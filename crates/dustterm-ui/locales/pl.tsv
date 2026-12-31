@@ -26,9 +26,11 @@
 15 min	15 min
 1–8; leave empty to inherit the global setting	1–8; puste pole oznacza ustawienie globalne
 20 items	20 elementów
+2G and 3G registration	Rejestracja w 2G i 3G
 30 s	30 s
 300–4,000,000 · device dependent	300–4 000 000 · zależnie od urządzenia
 5 min	5 min
+5G registration	Rejestracja w 5G
 ; Ctrl+Enter also works	; działa też Ctrl+Enter
 ; clicking a row keeps selecting	; kliknięcie wiersza zaznacza kolejne
 ; close this tab again to retry.	; zamknij tę kartę jeszcze raz, aby ponowić.
@@ -130,6 +132,7 @@ A workspace group ID could not be generated	Nie udało się wygenerować ID grup
 A workspace group with this name already exists	Grupa o tej nazwie już istnieje w obszarze roboczym
 A workspace session is opening	Trwa otwieranie sesji
 A workspace tab identity conflicted; no transfer tab was created.	Tożsamość karty obszaru roboczego jest w konflikcie; karty przesyłania nie utworzono.
+APN of the operator, for example internet	APN operatora, na przykład internet
 About	O programie
 Accent	Akcent
 Accept key	Klawisz akceptacji
@@ -365,6 +368,7 @@ Change	Zmień
 Change permissions	Zmień uprawnienia
 Changes content	Zmienia zawartość
 Changes save automatically	Zmiany zapisują się automatycznie
+Changes the APN of the first data connection (IPv4)	Zmienia APN pierwszego połączenia danych (IPv4)
 Check batch status	Sprawdź stan grupy
 Check every	Sprawdzaj co
 Check now	Sprawdź teraz
@@ -375,6 +379,7 @@ Check the config path or choose another SSH Config file.	Sprawdź ścieżkę kon
 Check the directory permissions or restore the configuration directory from a backup.	Sprawdź uprawnienia katalogu lub przywróć katalog konfiguracji z kopii.
 Check the file permissions or restore this file from a backup.	Sprawdź uprawnienia pliku lub przywróć go z kopii.
 Check the host connection and file path, then retry.	Sprawdź połączenie z hostem i ścieżkę pliku, a potem ponów.
+Check the modem	Sprawdź modem
 Check whether the host is alive	Sprawdzaj, czy host żyje
 Checking containers	Sprawdzanie kontenerów
 Checking for transfer conflicts was cancelled	Sprawdzanie konfliktów przesyłania anulowano
@@ -851,6 +856,7 @@ Current location verified: {}	Potwierdzono bieżące położenie: {}
 Current matching configuration (not proof of prior save success): {}	Obecna pasująca konfiguracja (nie dowodzi udanego wcześniejszego zapisu): {}
 Current mode	Bieżące uprawnienia
 Current name: {current_name}. Renaming does not close the session.	Obecna nazwa: {}. Zmiana nazwy nie zamyka sesji.
+Current network	Obecna sieć
 Current pane	Bieżący panel
 Current profile adopted.	Przyjęto bieżący profil.
 Current source	Bieżące źródło
@@ -1140,6 +1146,7 @@ Environment variables	Zmienne środowiskowe
 Environment: one KEY=VALUE per line	Środowisko: jedna para KLUCZ=WARTOŚĆ w wierszu
 Error	Błąd
 Errors	Błędy
+Errors in words	Błędy słownie
 Establishing the forward or remote listener timed out.	Przekroczono czas uruchamiania nasłuchu przekierowania.
 Even	Parzysta
 Exact target: {}	Dokładny cel: {}
@@ -1227,6 +1234,7 @@ Find ({shortcut_prefix}F)	Znajdź ({}F)
 Find and replace ({shortcut_prefix}H)	Znajdź i zamień ({}H)
 Find in terminal	Znajdź w terminalu
 Find large files	Znajdź duże pliki
+Find networks	Szukaj sieci
 Find text	Szukany tekst
 Finish or cancel the current configuration write or deletion before importing SSH Config.	Zakończ lub anuluj bieżący zapis albo usuwanie konfiguracji przed importem konfiguracji SSH.
 Finish or cancel the current deletion confirmation before starting another.	Zakończ lub anuluj bieżące potwierdzenie usunięcia przed rozpoczęciem kolejnego.
@@ -1460,6 +1468,9 @@ Hosts cannot be moved during read-only recovery.	W trybie odzyskiwania tylko do 
 I checked the original terminal	Sprawdziłem pierwotny terminal
 I checked the original terminal; allow another action	Sprawdziłem pierwotny terminal; pozwól na kolejne działanie
 I have written it down	Mam zapisany
+IMEI number	Numer IMEI
+IMSI number	Numer IMSI
+IP address of the modem	Adres IP modemu
 Icon	Ikona
 Icon of an open tab in the host list	Ikona otwartej karty na liście hostów
 Icon of the group	Ikona grupy
@@ -1504,6 +1515,7 @@ Inspect the original terminal for the unknown result and explicitly finish its r
 Inspect windows & panes	Przeglądaj okna i panele
 Install and restart	Zainstaluj i uruchom ponownie
 Installing	Instalowanie
+Instead of plain ERROR the modem tells what is wrong	Zamiast samego ERROR modem pisze, co jest nie tak
 Insufficient permissions for the local file	Brak uprawnień do lokalnego pliku
 Insufficient permissions for the remote file	Brak uprawnień do zdalnego pliku
 Insufficient permissions on the target	Brak uprawnień w miejscu docelowym
@@ -1568,6 +1580,8 @@ Kubernetes Pods	Pody Kubernetes
 Kubernetes namespace	Przestrzeń nazw Kubernetes
 LF = new line	LF = nowa linia
 LINE	WIERSZ
+LTE registration	Rejestracja w LTE
+LTE signal quality	Jakość sygnału LTE
 Last sample failed. Click refresh to retry.	Ostatni pomiar się nie udał. Kliknij odświeżanie, aby ponowić.
 Last send result	Wynik ostatniego wysłania
 Last snapshot (target unavailable)	Ostatni odczyt (host niedostępny)
@@ -1619,6 +1633,8 @@ Listening ports	Nasłuchujące porty
 Listing Android phones was cancelled	Anulowano odczyt listy telefonów z Androidem
 Listing serial devices was cancelled	Anulowano odczyt listy portów szeregowych
 Listing the host directory failed	Nie udało się odczytać folderu hostów
+Lists the data connections with their APN	Wypisuje połączenia danych razem z ich APN
+Lists the networks in range. It can take a few minutes; do not type anything until the answer	Wypisuje sieci w zasięgu. Może trwać kilka minut; nic nie wpisuj do czasu odpowiedzi
 Literal	Dosłownie
 Live sampling	Odczyt na żywo
 Live shell state	Bieżący stan powłoki
@@ -1754,6 +1770,7 @@ Minimum contrast must be between 1.0 and 21.0.	Minimalny kontrast musi wynosić 
 Mint	Miętowy
 Missing group ({id})	Brak grupy ({})
 Model	Model
+Model and firmware	Model i wersja
 Modified time unavailable	Czas modyfikacji niedostępny
 More actions	Więcej akcji
 More actions for Compose project {}	Więcej akcji dla projektu Compose {}
@@ -1990,6 +2007,7 @@ On. The key vault is unlocked.	Włączone. Magazyn kluczy jest odblokowany.
 One KEY=VALUE per line	Jedna para KLUCZ=WARTOŚĆ w wierszu
 One argument per line	Jeden argument w wierszu
 One or more terminal targets changed or are unavailable	Co najmniej jeden terminal docelowy się zmienił lub jest niedostępny
+Only 5G SA modems. The second number: 1 home network, 5 roaming, 2 searching, 3 denied	Tylko modemy 5G SA. Druga liczba: 1 sieć domowa, 5 roaming, 2 szuka, 3 odmowa
 Only SSH and SFTP support sign-in without authentication	Logowanie bez danych obsługują tylko SSH i SFTP
 Only a built-in snippet can be saved as a user copy	Jako własną kopię można zapisać tylko wbudowane polecenie
 Only containers on a remote SSH host can be pinned.	Przypiąć można tylko kontenery na zdalnym hoście SSH.
@@ -2254,10 +2272,12 @@ Quit without saving	Zakończ bez zapisywania
 Quitting Dustterm	Zamykanie Dustterma
 Quitting will discard unsaved settings, profiles, keyword rules, and pending inputs.	Zamknięcie odrzuci niezapisane ustawienia, profile, reguły słów i wpisane dane.
 Quote empty or multiline items; double quotes inside an item.	Elementy puste lub wielowierszowe ujmij w cudzysłów; cudzysłów wewnątrz elementu wpisz podwójnie.
+READY: the card works; SIM PIN: it waits for the PIN	READY: karta działa; SIM PIN: czeka na PIN
 REC	REC
 Raw stats JSON	Surowe statystyki JSON
 Raw text	Surowy tekst
 Re-enable anytime in Settings → Terminal → Interaction and connections.	Włączysz to ponownie w Ustawienia → Terminal → Obsługa i połączenia.
+Read SMS messages	Czytaj SMS-y
 Read back	Odczytaj ponownie
 Read back and close file	Odczytaj ponownie i zamknij plik
 Read back and quit	Odczytaj ponownie i zakończ
@@ -2483,6 +2503,7 @@ Resources	Zasoby
 Resources and runtime	Zasoby i środowisko
 Restart	Uruchom ponownie
 Restart container	Uruchom kontener ponownie
+Restart the modem	Restart modemu
 Restarting	Ponowne uruchamianie
 Restarting the terminal was cancelled	Ponowne uruchamianie terminala anulowano
 Restarting {name} stops and then starts the container.	Ponowne uruchomienie {} zatrzymuje kontener i włącza go na nowo.
@@ -2592,6 +2613,7 @@ SFTP transfer finished	Przesyłanie SFTP zakończone
 SFTP transfer finished; some items failed	Przesyłanie SFTP zakończone; część elementów się nie udała
 SFTP workbench	Przesyłanie SFTP
 SFTP workspace	Obszar SFTP
+SIM card state	Stan karty SIM
 SOCKS5 dynamic destination	Dynamiczny cel SOCKS5
 SSH Agent	SSH Agent
 SSH Agent connection timed out	Przekroczono czas połączenia z agentem SSH
@@ -2903,6 +2925,7 @@ Session · {session_id}	Sesja · {}
 Session, window, and pane management	Zarządzanie sesjami, oknami i panelami
 Session: {session_name}\n\nEnding it disconnects all clients and stops tasks running in the session. This cannot be undone.	Sesja: {}\n\nZakończenie odłącza wszystkich klientów i zatrzymuje zadania działające w sesji. Tego nie można cofnąć.
 Set as default	Ustaw jako domyślny
+Set the APN	Ustaw APN
 Setting the serial DTR failed	Nie udało się ustawić linii DTR
 Setting the serial RTS failed	Nie udało się ustawić linii RTS
 Setting the serial speed failed	Nie udało się ustawić prędkości portu szeregowego
@@ -2937,6 +2960,7 @@ Shortcuts	Skróty
 Shortcuts are read-only until the settings are editable again.	Skróty są tylko do odczytu, dopóki nie można edytować ustawień.
 Shorten the input to restore suggestions.	Skróć wpis, aby wróciły podpowiedzi.
 Show	Pokaż
+Show APN settings	Pokaż APN
 Show All	Pokaż wszystko
 Show Android phones	Pokazuj telefony z Androidem
 Show Dustterm	Pokaż Dustterm
@@ -2991,11 +3015,17 @@ Shown in the corner of the icon of a host, a port or a phone that has an open ta
 Shows a desktop notification when a serial port is plugged in or unplugged, also while you use Dustterm. Does not depend on the settings under Notifications.	Pokazuje powiadomienie na pulpicie, gdy port szeregowy zostanie podłączony lub odłączony, także gdy używasz Dustterm. Nie zależy od ustawień w sekcji Powiadomienia.
 Shows how fast data passes right now next to the RX and TX lamps of a phone with an open terminal.	Przy lampkach RX i TX telefonu z otwartym terminalem widać, jak szybko w tej chwili płyną dane.
 Shows how fast data passes right now next to the RX and TX lamps of an open port. Make the host list wider if the numbers do not fit.	Przy lampkach RX i TX otwartego portu widać, jak szybko w tej chwili płyną dane. Jeśli liczby się nie mieszczą, poszerz listę hostów.
+Shows the addresses of the open data connections	Pokazuje adresy otwartych połączeń danych
+Shows the maker, the model and usually the firmware version	Pokazuje producenta, model i zwykle wersję oprogramowania
+Shows the operator and the radio technology	Pokazuje operatora i technologię radiową
+Shows the serial number of the modem	Pokazuje numer seryjny modemu
+Shows the subscriber number stored on the SIM card	Pokazuje numer abonenta zapisany na karcie SIM
 Shutting down the expired recovery instance failed	Nie udało się zamknąć nieaktualnej kopii odzyskiwania
 Shutting down the old single-instance listener failed	Nie udało się zamknąć starego nasłuchu
 Shutting down the recovery window's single-instance listener failed	Nie udało się zamknąć nasłuchu okna odzyskiwania
 Shutting down the restored primary listener failed	Nie udało się zamknąć przywróconego nasłuchu
 Side panels	Panele boczne
+Signal strength	Siła sygnału
 Simplified Chinese	Chiński uproszczony
 Size	Rozmiar
 Skip conflicting items.	Pomiń elementy w konflikcie.
@@ -3625,6 +3655,7 @@ The file workspace tab type changed	Rodzaj karty obszaru plików się zmienił
 The file workspace target could not be restored; the original data was kept.	Celu obszaru plików nie udało się przywrócić; oryginalne dane zachowano.
 The file workspace type changed	Rodzaj obszaru plików się zmienił
 The file's parent directory could not be determined	Nie udało się ustalić katalogu nadrzędnego pliku
+The first number: 0–31, more is better, 99 means unknown	Pierwsza liczba: 0–31, więcej znaczy lepiej, 99 to brak danych
 The fixed broadcast target is no longer valid; this input was not sent.	Ustalony cel rozgłaszania jest nieaktualny; tego wpisu nie wysłano.
 The focused terminal cannot accept input; the attach command was not sent.	Aktywny terminal nie przyjmuje wpisywania; polecenia podłączenia nie wysłano.
 The focused terminal does not match this list; switch to the matching terminal.	Aktywny terminal nie zgadza się z tą listą; przejdź do właściwego terminala.
@@ -3725,6 +3756,7 @@ The key vault is locked. Click to unlock it.	Magazyn kluczy jest zablokowany. Kl
 The key vault is unlocked and locks in {time}. Click to lock it.	Magazyn kluczy jest odblokowany, zablokuje się za {time}. Kliknij, żeby zablokować.
 The key vault is unlocked until Dustterm closes. Click to lock it.	Magazyn kluczy jest odblokowany do zamknięcia programu. Kliknij, żeby zablokować.
 The last legacy data migration was interrupted and can be resumed; original files are untouched.	Ostatnią migrację starych danych przerwano i można ją wznowić; oryginalne pliki są nienaruszone.
+The last two numbers are RSRQ (0–34) and RSRP (0–97); 255 means unknown	Dwie ostatnie liczby to RSRQ (0–34) i RSRP (0–97); 255 to brak danych
 The latest workspace cannot be overwritten safely; reload it first	Najnowszego obszaru roboczego nie można bezpiecznie nadpisać; najpierw wczytaj go ponownie
 The latest workspace has no restorable v3 snapshot	Najnowszy obszar roboczy nie ma zapisu v3, który można przywrócić
 The launch configuration is loading. Wait before saving.	Trwa wczytywanie konfiguracji uruchamiania. Poczekaj przed zapisem.
@@ -3784,6 +3816,8 @@ The master password was not given, so the key vault stays locked	Nie podano has�
 The message from another Dustterm copy is invalid	Wiadomość od innej kopii Dustterm jest nieprawidłowa
 The migration journal is damaged; original files are preserved.	Dziennik migracji jest uszkodzony; oryginalne pliki zachowano.
 The migration journal is incomplete; original files are preserved.	Dziennik migracji jest niepełny; oryginalne pliki zachowano.
+The modem answers OK. No answer: try another port or speed	Modem odpowiada OK. Brak odpowiedzi: spróbuj innego portu lub prędkości
+The modem starts again. The serial port may disappear for a moment	Modem startuje od nowa. Port szeregowy może na chwilę zniknąć
 The network address or port is invalid	Adres sieciowy lub port jest nieprawidłowy
 The new pane could not start and can be safely retried.	Nowy panel się nie uruchomił i można bezpiecznie ponowić.
 The new split was cancelled; the original terminal is unchanged.	Nowy podział anulowano; pierwotny terminal jest bez zmian.
@@ -3939,6 +3973,7 @@ The saved workspace was removed. The current layout and drafts are retained; ver
 The scan budget was reached; this list may be incomplete.	Osiągnięto limit skanowania; lista może być niepełna.
 The scan contains duplicate aliases and cannot be safely selected.	Wynik skanowania zawiera powtórzone aliasy i nie można z niego bezpiecznie wybierać.
 The search index is no longer valid. Re-enter the query.	Indeks wyszukiwania stracił ważność. Wpisz zapytanie ponownie.
+The second number: 1 home network, 5 roaming, 2 searching, 3 denied	Druga liczba: 1 sieć domowa, 5 roaming, 2 szuka, 3 odmowa
 The security key did not work	Klucz sprzętowy nie zadziałał
 The security key was not used, so the key vault stays locked	Klucz sprzętowy nie został użyty, więc magazyn kluczy pozostaje zablokowany
 The selected container is no longer in the current snapshot. Return to the list and refresh.	Wybranego kontenera nie ma już w bieżącym odczycie. Wróć do listy i odśwież.
@@ -4594,6 +4629,7 @@ Turn off	Wyłącz
 Turn off the vault protection first	Najpierw wyłącz ochronę magazynu
 Turn on	Włącz
 Turning off the vault protection failed	Nie udało się wyłączyć ochrony magazynu
+Turns on the text mode and lists all messages; new ones become read	Włącza tryb tekstowy i wypisuje wszystkie wiadomości; nowe staną się przeczytane
 Type	Typ
 Type the master password to open the saved passwords and private keys.	Wpisz hasło główne, żeby otworzyć zapisane hasła i klucze prywatne.
 URL	Adres URL
@@ -4867,6 +4903,7 @@ lines	wiersze
 local CLI	lokalne CLI
 logs	logi
 memory	pamięć
+modem	modem
 network	sieć
 not found	nie znaleziono
 only regular files and directories are accepted; links and special files are not followed.	obsługiwane są tylko zwykłe pliki i katalogi; dowiązania i pliki specjalne są pomijane.
