@@ -25,6 +25,18 @@ fn render_quotes_shell_argument() {
 }
 
 #[test]
+fn spaces_in_a_placeholder_are_allowed_and_other_braces_stay() {
+    let mut definition = snippet(SnippetVariableRenderStrategy::ShellArg);
+    definition.command = "docker ps --format '{{.Names}}' | grep {{ path }}".to_owned();
+    let values = BTreeMap::from([("path".to_owned(), "web".to_owned())]);
+
+    let result = render_snippet_definition(&definition, &values, SnippetRenderDialect::Posix)
+        .expect("a spaced placeholder should render");
+
+    assert_eq!(result.command, "docker ps --format '{{.Names}}' | grep 'web'");
+}
+
+#[test]
 fn validated_raw_rejects_shell_metacharacters() {
     let definition = snippet(SnippetVariableRenderStrategy::ValidatedRaw);
     let values = BTreeMap::from([("path".to_owned(), "value; touch marker".to_owned())]);

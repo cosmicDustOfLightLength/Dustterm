@@ -39,10 +39,6 @@ const BUILTIN_DOCUMENTS: &[(&str, &str)] = &[
         include_str!("../../resources/snippet-presets/v1/core/docker-logs.toml"),
     ),
     (
-        "core/docker-resources.toml",
-        include_str!("../../resources/snippet-presets/v1/core/docker-resources.toml"),
-    ),
-    (
         "core/docker-stats.toml",
         include_str!("../../resources/snippet-presets/v1/core/docker-stats.toml"),
     ),
@@ -55,16 +51,8 @@ const BUILTIN_DOCUMENTS: &[(&str, &str)] = &[
         include_str!("../../resources/snippet-presets/v1/core/find-large-files.toml"),
     ),
     (
-        "core/git-status.toml",
-        include_str!("../../resources/snippet-presets/v1/core/git-status.toml"),
-    ),
-    (
         "core/http-head.toml",
         include_str!("../../resources/snippet-presets/v1/core/http-head.toml"),
-    ),
-    (
-        "core/large-files.toml",
-        include_str!("../../resources/snippet-presets/v1/core/large-files.toml"),
     ),
     (
         "core/listening-ports.toml",
@@ -85,14 +73,6 @@ const BUILTIN_DOCUMENTS: &[(&str, &str)] = &[
     (
         "core/ping-host.toml",
         include_str!("../../resources/snippet-presets/v1/core/ping-host.toml"),
-    ),
-    (
-        "core/process-cpu.toml",
-        include_str!("../../resources/snippet-presets/v1/core/process-cpu.toml"),
-    ),
-    (
-        "core/process-memory.toml",
-        include_str!("../../resources/snippet-presets/v1/core/process-memory.toml"),
     ),
     (
         "core/search-text.toml",

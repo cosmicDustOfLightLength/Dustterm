@@ -278,7 +278,7 @@ pub fn render_snippet_definition(
         resolved.insert(variable.name.as_str(), rendered);
     }
 
-    let placeholders = Regex::new(r"\{\{([A-Za-z_][A-Za-z0-9_]*)\}\}")
+    let placeholders = Regex::new(r"\{\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}\}")
         .map_err(|_| AppError::infrastructure("The snippet placeholder parser is unavailable"))?;
     let mut rendered = String::with_capacity(definition.command.len());
     let mut last_end = 0;

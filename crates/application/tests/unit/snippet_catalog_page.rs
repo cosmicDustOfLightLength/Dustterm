@@ -116,7 +116,7 @@ async fn full_catalog_pages_and_preferences_cross_legacy_limits() {
     let mut request = page_request(SnippetCatalogSection::Library, 100);
     let mut visited = Vec::new();
     loop {
-        let page = match build_catalog_page(catalog.clone(), &request, 100) {
+        let page = match build_catalog_page(catalog.clone(), &request, 100, str::to_owned) {
             SnippetCatalogPageOutcome::Page(page) => page,
             SnippetCatalogPageOutcome::StaleCursor => panic!("cursor"),
         };
@@ -154,6 +154,7 @@ fn common_is_global_and_orders_favorites_then_usage_stably() {
         catalog,
         &page_request(SnippetCatalogSection::Common, 20),
         20,
+        str::to_owned,
     ));
 
     assert_eq!(page.total, 4);
@@ -186,6 +187,7 @@ fn common_fallback_and_cross_section_search_keep_catalog_semantics() {
         catalog.clone(),
         &page_request(SnippetCatalogSection::Common, 20),
         20,
+        str::to_owned,
     ));
     assert_eq!(common.total, 8);
     assert_eq!(
@@ -199,7 +201,21 @@ fn common_fallback_and_cross_section_search_keep_catalog_semantics() {
 
     let mut search = page_request(SnippetCatalogSection::Mine, 20);
     search.query = Some("other-pack-hit".to_owned());
-    let results = expect_page(build_catalog_page(catalog, &search, 20));
+    let results = expect_page(build_catalog_page(catalog, &search, 20, str::to_owned));
+    assert_eq!(results.total, 1);
+    assert_eq!(results.items[0].origin, SnippetCatalogOrigin::Builtin);
+}
+
+#[test]
+fn search_finds_the_shown_text_of_a_built_in_snippet_only() {
+    let catalog = vec![
+        item("files", SnippetCatalogOrigin::Builtin, "core"),
+        item("files", SnippetCatalogOrigin::User, "mine"),
+    ];
+    let mut search = page_request(SnippetCatalogSection::Library, 20);
+    search.query = Some("PLIKI".to_owned());
+    let shown = |text: &str| text.replace("files", "Duże pliki");
+    let results = expect_page(build_catalog_page(catalog, &search, 20, shown));
     assert_eq!(results.total, 1);
     assert_eq!(results.items[0].origin, SnippetCatalogOrigin::Builtin);
 }
@@ -211,7 +227,7 @@ fn cursor_rejects_catalog_preference_and_filter_changes() {
         item("second", SnippetCatalogOrigin::Builtin, "core"),
     ];
     let request = page_request(SnippetCatalogSection::Library, 1);
-    let first = expect_page(build_catalog_page(catalog.clone(), &request, 1));
+    let first = expect_page(build_catalog_page(catalog.clone(), &request, 1, str::to_owned));
     let cursor = first.next_cursor.unwrap();
 
     let mut catalog_changed = catalog.clone();
@@ -219,7 +235,7 @@ fn cursor_rejects_catalog_preference_and_filter_changes() {
     let mut stale_request = request.clone();
     stale_request.cursor = Some(cursor.clone());
     assert!(matches!(
-        build_catalog_page(catalog_changed, &stale_request, 1),
+        build_catalog_page(catalog_changed, &stale_request, 1, str::to_owned),
         SnippetCatalogPageOutcome::StaleCursor
     ));
 
@@ -227,13 +243,13 @@ fn cursor_rejects_catalog_preference_and_filter_changes() {
     preference_changed[0].favorite = true;
     stale_request.cursor = Some(cursor.clone());
     assert!(matches!(
-        build_catalog_page(preference_changed, &stale_request, 1),
+        build_catalog_page(preference_changed, &stale_request, 1, str::to_owned),
         SnippetCatalogPageOutcome::StaleCursor
     ));
 
     stale_request.section = SnippetCatalogSection::Mine;
     assert!(matches!(
-        build_catalog_page(catalog, &stale_request, 1),
+        build_catalog_page(catalog, &stale_request, 1, str::to_owned),
         SnippetCatalogPageOutcome::StaleCursor
     ));
 }

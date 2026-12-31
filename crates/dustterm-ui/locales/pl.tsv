@@ -100,6 +100,9 @@ A session for this host failed to open	Nie udało się otworzyć sesji dla tego 
 A shell key binding is already in use and was preserved. Check it and reconnect.	Skrót klawiszowy powłoki jest już zajęty i został zachowany. Sprawdź go i połącz ponownie.
 A shell started by the server always opens in the home directory. The settings on this page apply to new terminals only.	Powłoka uruchomiona przez serwer zawsze otwiera się w folderze domowym. Ustawienia z tej strony działają w nowych terminalach.
 A snippet navigation request cannot be applied to a workflow	Żądania przejścia do gotowego polecenia nie można zastosować do scenariusza
+A snippet placeholder is incomplete	Pole w podwójnych klamrach jest niedokończone
+A snippet variable failed validation	Wartość pola nie pasuje do jego rodzaju
+A snippet variable is too long or contains control characters	Wartość pola jest za długa albo zawiera niedozwolone znaki
 A source or target directory changed. Refresh it and drop again.	Katalog źródłowy lub docelowy się zmienił. Odśwież go i upuść ponownie.
 A split is being created. This close was not applied and did not cancel it; retry when it finishes.	Trwa tworzenie podziału. Zamknięcia nie wykonano i nie przerwało ono tworzenia; ponów po jego zakończeniu.
 A split is being prepared; retry shortly	Trwa przygotowywanie podziału; ponów za chwilę
@@ -686,6 +689,7 @@ Container logs	Logi kontenera
 Container logs service is unavailable.	Logi kontenera są niedostępne.
 Container name	Nazwa kontenera
 Container name matches; ready to delete.	Nazwa się zgadza, można usunąć.
+Container name or ID	Nazwa lub ID kontenera
 Container no longer exists	Kontener już nie istnieje
 Container output cancelled; click Logs or Resources to retry.	Anulowano odczyt wyjścia kontenera; kliknij Logi lub Zasoby, aby ponowić.
 Container read cancelled	Odczyt kontenerów anulowano
@@ -876,6 +880,7 @@ Customize language, appearance mode, app color scheme, density, and workbench ba
 Cut	Wytnij
 Cyan	Turkusowy
 DNS lookup	Zapytanie DNS
+DNS name to look up	Nazwa DNS do sprawdzenia
 Dark	Ciemny
 Dark theme	Motyw ciemny
 Data bits	Bity danych
@@ -982,6 +987,7 @@ Directories are not ready; check or refresh	Katalogi nie są gotowe; sprawdź lu
 Directory	Katalog
 Directory not loaded	Katalog nie jest wczytany
 Directory path	Ścieżka katalogu
+Directory to search recursively	Katalog do przeszukania razem z podkatalogami
 Disabled	Wyłączone
 Discard	Odrzuć
 Discard and continue	Odrzuć i kontynuuj
@@ -1346,13 +1352,16 @@ Group send in progress…	Trwa wysyłanie grupowe…
 Group: {label}, pinned, {count} items, {state_en}. {action_en}.	Grupa: {}, przypięta, elementy: {}, {state_en}. {action_en}.
 Group: {label}, {count} items, {state_en}. {action_en}.	Grupa: {}, elementy: {}, {state_en}. {action_en}.
 Groups cannot be pinned during read-only configuration recovery.	Podczas odzyskiwania konfiguracji tylko do odczytu nie można przypinać grup.
+HTTP address to check	Adres HTTP do sprawdzenia
 HTTP client error (4xx)	Błąd klienta HTTP (4xx)
 HTTP errors	Błędy HTTP
+HTTP or HTTPS address	Adres HTTP lub HTTPS
 HTTP request timing	Czasy żądania HTTP
 HTTP response headers	Nagłówki odpowiedzi HTTP
 HTTP server error (5xx)	Błąd serwera HTTP (5xx)
 Hardware flow control	Sprzętowa kontrola przepływu
 Has the same network endpoint as another host in this preview	Ma ten sam adres co inny host w tym podglądzie
+Helm Releases	Wydania Helm
 Hex data to send	Dane szesnastkowe do wysłania
 Hex receive	Odbiór szesnastkowy
 Hidden	Ukryte
@@ -1422,6 +1431,7 @@ Host listener	Nasłuch na hoście
 Host moved to ‘{}’.	Host przeniesiono do „{}”.
 Host name	Nazwa hosta
 Host name must contain 1 to 128 visible characters	Nazwa hosta musi mieć od 1 do 128 widocznych znaków
+Host name or IP address	Nazwa hosta lub adres IP
 Host navigation is not configured.	Nawigacja hostów nie jest skonfigurowana.
 Host navigation is unavailable, so the host was not selected.	Lista hostów jest niedostępna, więc hosta nie wybrano.
 Host navigation is unavailable; the container terminal cannot be opened.	Lista hostów jest niedostępna; nie można otworzyć terminala kontenera.
@@ -1548,6 +1558,7 @@ Key vault	Magazyn kluczy
 Key vault padlock	Kłódka magazynu kluczy
 Keyboard shortcuts	Skróty klawiszowe
 Keyboard-interactive (keyboard-interactive)	Interaktywnie z klawiatury (keyboard-interactive)
+Keyword	Szukany tekst
 Keyword highlights	Wyróżnianie słów
 Keyword note must be at most 160 characters.	Notatka do słowa kluczowego może mieć do 160 znaków.
 Keyword or expression	Słowo kluczowe lub wyrażenie
@@ -1555,6 +1566,8 @@ Keyword pattern is required and must be at most 256 characters.	Wzorzec słowa k
 Keyword rule IDs must be non-empty and unique.	ID reguł słów kluczowych muszą być niepuste i niepowtarzalne.
 Kind	Rodzaj
 Known-hosts storage is unavailable; the connection was not resumed.	Lista znanych serwerów jest niedostępna; nie połączono.
+Kubernetes Pods	Pody Kubernetes
+Kubernetes namespace	Przestrzeń nazw Kubernetes
 LF = new line	LF = nowa linia
 LINE	WIERSZ
 Last sample failed. Click refresh to retry.	Ostatni pomiar się nie udał. Kliknij odświeżanie, aby ponowić.
@@ -1790,7 +1803,9 @@ Multiple working directories detected for the same Compose project	Wykryto kilka
 NPM build	Budowanie NPM
 Name	Nazwa
 Name of the group	Nazwa grupy
+Name of the systemd unit	Nazwa usługi systemd
 Names cannot contain control characters.	Nazwa nie może zawierać znaków sterujących.
+Namespace	Przestrzeń nazw
 Native desktop terminal and remote workbench	Natywny terminal i zdalne środowisko pracy
 Navigation changed while SFTP was preparing. Select the host again to open it.	Widok zmienił się podczas przygotowywania SFTP. Wybierz host ponownie, aby go otworzyć.
 Neither the data folder nor its parent folder is available	Folder danych ani jego folder nadrzędny nie są dostępne
@@ -2758,6 +2773,8 @@ Search keywords, notes, or match modes	Szukaj słów, notatek lub trybów
 Search name, image, or Compose project	Szukaj: nazwa, obraz lub projekt Compose
 Search names, addresses, protocols, or groups	Szukaj nazw, adresów, protokołów lub grup
 Search names, commands, or tags	Szukaj: nazwa, polecenie lub tag
+Search only in this mount, for example /var	Szuka tylko na tym dysku, na przykład /var
+Search path	Gdzie szukać
 Search projects, services, images, ports, or IDs	Szukaj projektów, usług, obrazów, portów lub ID
 Search queries cannot exceed 1 KiB.	Szukany tekst nie może przekraczać 1 KiB.
 Search settings	Szukaj w ustawieniach
@@ -2872,6 +2889,7 @@ Server	Serwer
 Server info	Informacje o serwerze
 Server information	Informacje o serwerze
 ServerAliveInterval must be 0 to 600 seconds	ServerAliveInterval musi mieścić się w zakresie 0–600 sekund
+Service	Usługa
 Service log	Log usługi
 Service running on this device	Usługa działająca na tym urządzeniu
 Service status	Stan usługi
@@ -3003,7 +3021,7 @@ Snippet no longer exists	Tego gotowego polecenia już nie ma
 Snippet save was cancelled	Zapis gotowego polecenia anulowano
 Snippet title cannot be empty	Nazwa gotowego polecenia nie może być pusta
 Snippet: {title} · Target: {target}	Gotowe polecenie: {} · Cel: {}
-Snippets	Gotowe polecenia
+Snippets	Polecenia
 Snippets are no longer in the toolbar	Gotowych poleceń nie ma już na pasku narzędzi
 Snippets are no longer in the workspace	Gotowych poleceń nie ma już w obszarze roboczym
 Software flow control	Programowa kontrola przepływu
@@ -3244,6 +3262,7 @@ Text	Tekst
 Text filtered	Tekst ukryty
 Text link	Odnośnik tekstowy
 Text search	Szukanie tekstu
+Text to search for	Tekst do znalezienia
 Text unavailable	Tekst niedostępny
 That snippet no longer exists; search again	Tego gotowego polecenia już nie ma; wyszukaj ponownie
 That terminal pane no longer exists; search again.	Tego panelu terminala już nie ma; wyszukaj ponownie.
@@ -3868,6 +3887,7 @@ The remote refused the SSH PTY request	Serwer odmówił utworzenia terminala SSH
 The remote refused the SSH shell request	Serwer odmówił uruchomienia powłoki SSH
 The remote shell dialect is unknown; the path was not inserted.	Rodzaj zdalnej powłoki jest nieznany; ścieżki nie wstawiono.
 The remote terminal connection was interrupted; you can retry	Połączenie ze zdalnym terminalem zostało przerwane; możesz ponowić
+The rendered command is too long	Gotowe polecenie jest za długie
 The replacement plan was invalid. The document was not changed.	Plan zamiany był nieprawidłowy. Dokumentu nie zmieniono.
 The replacement would exceed the editor's 10 MiB limit. The document was not changed.	Po zamianie dokument przekroczyłby limit edytora 10 MiB. Dokumentu nie zmieniono.
 The requested host or group was not found	Nie znaleziono wskazanego hosta lub grupy
@@ -3995,17 +4015,22 @@ The snippet changed before it was filled in; select it again and check	Gotowe po
 The snippet changed outside Dustterm. Your draft is preserved and save will check its original revision.	Gotowe polecenie zmieniono poza Dustterm. Twój szkic zachowano, a zapis sprawdzi jego pierwotną wersję.
 The snippet content or revision changed; reopen it before copying	Treść lub wersja gotowego polecenia się zmieniła; otwórz je ponownie przed kopiowaniem
 The snippet copy result is still unknown; its original ID is retained for another check	Wynik kopiowania gotowego polecenia jest nadal nieznany; pierwotne ID zachowano do kolejnego sprawdzenia
+The snippet definition failed validation	Sprawdź tytuł, treść polecenia i nazwy pól w podwójnych klamrach
 The snippet draft changed during refresh; the local draft was preserved.	Szkic gotowego polecenia zmienił się podczas odświeżania; lokalny szkic zachowano.
 The snippet draft has unsaved changes. Save, discard, or cancel the switch	Szkic gotowego polecenia ma niezapisane zmiany. Zapisz, odrzuć lub anuluj przełączenie
 The snippet editor is unavailable.	Edytor gotowych poleceń jest niedostępny.
 The snippet file service is unavailable.	Usługa plików gotowych poleceń jest niedostępna.
 The snippet from that source no longer exists	Gotowego polecenia z tego źródła już nie ma
+The snippet has input for an undeclared variable	Podano wartość pola, którego nie ma w poleceniu
+The snippet is missing a required variable	Uzupełnij wymagane pola
 The snippet no longer exists	Gotowego polecenia już nie ma
 The snippet preview was cancelled	Podgląd gotowych poleceń anulowano
+The snippet refers to an unknown variable	Polecenie używa nieznanego pola
 The snippet service is not configured	Usługa gotowych poleceń nie jest skonfigurowana
 The snippet source changed; no command template was copied	Źródło gotowego polecenia się zmieniło; szablonu nie skopiowano
 The snippet target is not a visible terminal	Cel gotowego polecenia nie jest widocznym terminalem
 The snippet view of the current tab is not ready	Widok gotowych poleceń bieżącej karty nie jest gotowy
+The snippet's context binding does not match the current session	To polecenie jest przypisane do innego hosta lub obszaru roboczego
 The snippet's target session changed or was closed	Sesja docelowa gotowego polecenia się zmieniła lub została zamknięta
 The snippet's target session is not running	Sesja docelowa gotowego polecenia nie działa
 The snippets page could not be moved to the workspace	Strony gotowych poleceń nie udało się przenieść do obszaru roboczego
@@ -4283,6 +4308,7 @@ The window state is in read-only recovery; the original file was kept	Stan okna 
 The window state store is unavailable; the default window layout is used this time.	Zapis stanu okna jest niedostępny; tym razem użyto domyślnego układu okna.
 The window state writer is unavailable	Zapis stanu okna jest niedostępny
 The workflow changed outside Dustterm. Your draft is preserved and save will check its original revision.	Scenariusz zmieniono poza Dustterm. Twój szkic zachowano, a zapis sprawdzi jego pierwotną wersję.
+The workflow definition failed validation	Sprawdź nazwę scenariusza i jego kroki
 The workflow draft has unsaved changes. Choose how to proceed before switching.	Szkic scenariusza ma niezapisane zmiany. Zdecyduj, co z nimi zrobić, przed przełączeniem.
 The workflow draft has unsaved changes. Save, discard, or cancel the switch	Szkic scenariusza ma niezapisane zmiany. Zapisz, odrzuć lub anuluj przełączenie
 The workflow editor is unavailable.	Edytor scenariuszy jest niedostępny.
@@ -4567,6 +4593,7 @@ Turn on	Włącz
 Turning off the vault protection failed	Nie udało się wyłączyć ochrony magazynu
 Type	Typ
 Type the master password to open the saved passwords and private keys.	Wpisz hasło główne, żeby otworzyć zapisane hasła i klucze prywatne.
+URL	Adres URL
 Unable to collect system metrics for this target.	Nie udało się zebrać pomiarów systemu dla tego celu.
 Unable to load {} containers	Nie można wczytać kontenerów {}
 Unable to preview Compose YAML	Nie można pokazać Compose YAML
@@ -4867,6 +4894,7 @@ storage	dyski
 symbolic link	dowiązanie symboliczne
 symbolic links and special files are not transferred.	dowiązania symboliczne i pliki specjalne nie są przesyłane.
 system	system
+systemd unit whose log to read	Usługa systemd, której log odczytać
 terminal	z terminalem
 terminals	z terminalem
 the container file system	system plików kontenera

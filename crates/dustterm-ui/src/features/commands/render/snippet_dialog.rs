@@ -547,6 +547,16 @@ impl CommandsView {
         let send_in_flight = self.snippet_terminal_fill_in_flight();
         let validation_errors =
             validate_selected_snippet_variables(self, self.snippet_validation_attempted, cx);
+        // Only the texts of the built-in commands have translations; those have no revision.
+        let builtin =
+            self.selected_snippet.as_ref().is_some_and(|selected| selected.revision.is_none());
+        let shown = |text: String| {
+            if builtin {
+                crate::locale::text(text).to_string()
+            } else {
+                text
+            }
+        };
         self.snippet_variables
             .iter()
             .enumerate()
@@ -562,9 +572,9 @@ impl CommandsView {
                         edited_name
                     }
                 } else {
-                    edited_label
+                    shown(edited_label)
                 };
-                let description = field.description.read(cx).value().trim().to_owned();
+                let description = shown(field.description.read(cx).value().trim().to_owned());
                 let current_value = field.input.read(cx).value().to_string();
                 let suggestions = if sensitive {
                     Vec::new()

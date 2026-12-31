@@ -216,9 +216,12 @@ impl CommandsService {
         Ok(Some(context.shell_dialect))
     }
 
+    /// `shown` gives the text that the user sees for a text of a built-in snippet, so the search
+    /// finds it in the language of the interface too.
     pub async fn list_snippet_page(
         &self,
         request: SnippetCatalogPageRequest,
+        shown: fn(&str) -> String,
     ) -> AppResult<SnippetCatalogPageOutcome> {
         if request
             .query
@@ -236,7 +239,7 @@ impl CommandsService {
             })
             .await?;
         all_items = decorate_catalog_preferences(self, all_items).await?;
-        Ok(build_catalog_page(all_items, &request, page_size))
+        Ok(build_catalog_page(all_items, &request, page_size, shown))
     }
 }
 
@@ -244,6 +247,7 @@ fn build_catalog_page(
     all_items: Vec<SnippetCatalogItem>,
     request: &SnippetCatalogPageRequest,
     page_size: usize,
+    shown: fn(&str) -> String,
 ) -> SnippetCatalogPageOutcome {
     let fingerprint = page_fingerprint(&all_items, request, page_size);
     let fallback = if request.section == SnippetCatalogSection::Common
@@ -273,7 +277,7 @@ fn build_catalog_page(
         .map(str::trim)
         .filter(|query| !query.is_empty())
         .map(str::to_lowercase);
-    let mut matching = select_catalog_items(all_items, request, query.as_deref());
+    let mut matching = select_catalog_items(all_items, request, query.as_deref(), shown);
     if request.section == SnippetCatalogSection::Common && query.is_none() {
         let mut common = matching
             .drain(..)
@@ -367,6 +371,7 @@ fn select_catalog_items(
     items: Vec<SnippetCatalogItem>,
     request: &SnippetCatalogPageRequest,
     query: Option<&str>,
+    shown: fn(&str) -> String,
 ) -> Vec<SnippetCatalogItem> {
     items
         .into_iter()
@@ -380,13 +385,18 @@ fn select_catalog_items(
                     SnippetCatalogSection::Mine => item.origin == SnippetCatalogOrigin::User,
                     SnippetCatalogSection::Library => item.origin == SnippetCatalogOrigin::Builtin,
                 };
-            scope_matches && section_matches && query.is_none_or(|query| matches_query(item, query))
+            scope_matches && section_matches && query.is_none_or(|query| matches_query(item, query, shown))
         })
         .collect()
 }
 
-fn matches_query(item: &SnippetCatalogItem, query: &str) -> bool {
-    item.id.to_lowercase().contains(query)
+fn matches_query(item: &SnippetCatalogItem, query: &str, shown: fn(&str) -> String) -> bool {
+    let shown_matches = item.origin == SnippetCatalogOrigin::Builtin
+        && [&item.title, &item.description, &item.category]
+            .into_iter()
+            .any(|text| shown(text).to_lowercase().contains(query));
+    shown_matches
+        || item.id.to_lowercase().contains(query)
         || item.title.to_lowercase().contains(query)
         || item.description.to_lowercase().contains(query)
         || item.template.to_lowercase().contains(query)

@@ -445,7 +445,11 @@ impl CommandsView {
                             "Snippet catalog query was cancelled",
                         )));
                     }
-                    commands.list_snippet_page(request).await
+                    commands
+                        .list_snippet_page(request, |text| {
+                            crate::locale::text(text.to_owned()).to_string()
+                        })
+                        .await
                 })
                 .await;
             let _ = this.update(cx, |view, cx| {

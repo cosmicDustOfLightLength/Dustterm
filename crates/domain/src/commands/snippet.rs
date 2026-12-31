@@ -459,8 +459,9 @@ fn placeholders_are_declared(command: &str, declared: &HashSet<&str>) -> bool {
         let Some(close) = after_open.find("}}") else {
             return false;
         };
-        let name = &after_open[..close];
-        if !valid_variable_name(name) || !declared.contains(name) {
+        let name = after_open[..close].trim();
+        // Other text in braces belongs to the command, as in `docker ps --format '{{.Names}}'`.
+        if valid_variable_name(name) && !declared.contains(name) {
             return false;
         }
         remaining = &after_open[close + 2..];

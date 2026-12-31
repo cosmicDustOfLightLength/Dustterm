@@ -44,7 +44,7 @@ async fn frozen_v2_resources_project_complete_catalog_metadata() {
         })
         .await
         .unwrap();
-    assert_eq!(catalog.len(), 39);
+    assert_eq!(catalog.len(), 34);
 
     let mut ids = catalog
         .iter()
@@ -52,7 +52,15 @@ async fn frozen_v2_resources_project_complete_catalog_metadata() {
         .collect::<Vec<_>>();
     ids.sort_unstable();
     ids.dedup();
-    assert_eq!(ids.len(), 39);
+    assert_eq!(ids.len(), 34);
+    let mut commands = catalog.iter().map(|item| item.template.as_str()).collect::<Vec<_>>();
+    commands.sort_unstable();
+    commands.dedup();
+    assert_eq!(commands.len(), 34, "the same command is listed twice");
+    assert!(
+        commands.iter().all(|command| !command.contains('\n')),
+        "a command of many lines cannot be inserted into the prompt"
+    );
     assert!(catalog.iter().all(|item| {
         item.origin == SnippetCatalogOrigin::Builtin
             && item.command_spec.is_some()
@@ -80,12 +88,12 @@ async fn list_merges_builtin_and_user_catalog_with_legacy_filters() {
         })
         .await
         .unwrap();
-    assert_eq!(all.len(), 40);
+    assert_eq!(all.len(), 35);
     assert_eq!(
         all.iter()
             .filter(|item| item.origin == SnippetCatalogOrigin::Builtin)
             .count(),
-        39
+        34
     );
     assert_eq!(
         all.iter()
@@ -102,7 +110,7 @@ async fn list_merges_builtin_and_user_catalog_with_legacy_filters() {
         })
         .await
         .unwrap();
-    assert_eq!(builtin_only.len(), 39);
+    assert_eq!(builtin_only.len(), 34);
     assert!(
         builtin_only
             .iter()

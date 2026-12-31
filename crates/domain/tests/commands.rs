@@ -87,6 +87,17 @@ fn snippet_requires_well_formed_declared_placeholders() {
         .is_ok()
     );
     assert!(
+        snippet("docker logs {{ container }}", vec![text_variable("container")])
+            .validate()
+            .is_ok()
+    );
+    assert!(
+        snippet("docker logs {{ missing }}", vec![text_variable("container")])
+            .validate()
+            .is_err()
+    );
+    assert!(snippet("docker ps --format '{{.Names}} {{json .}}'", vec![]).validate().is_ok());
+    assert!(
         snippet("docker logs {{missing}}", vec![text_variable("container")])
             .validate()
             .is_err()
