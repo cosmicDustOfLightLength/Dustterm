@@ -19,6 +19,10 @@ If you still have 0.1.9 or older, download and start the `setup.exe` file by han
 - Program logs are off by default. Log files older than 5 days are deleted; until now up to 8 were kept.
 - **Settings saved** is a short bubble in the corner of the window instead of a line at the end of the page. Further changes keep the same bubble; they do not queue up.
 
+### Fixed
+
+- The **tmux** panel works with tmux 3.4 and 3.5, for example on Debian 13: it showed "A tmux session row has missing fields".
+
 ### Removed
 
 - The Command Palette with its button and its `Ctrl+Shift+P` shortcut. Quick Open (`Ctrl+P`) stays.

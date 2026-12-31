@@ -227,6 +227,18 @@ fn parses_pane_index_and_preserves_empty_legacy_text() {
 }
 
 #[test]
+fn rows_of_tmux_3_5_with_a_separator_written_as_text_are_read() {
+    let session =
+        parse_session("$0\\037pr\u{f3}ba\\0371\\0372\\037/tmp/037\\0371700000000\\037".as_bytes(), &target())
+            .expect("session of tmux 3.5");
+    assert_eq!(session.name, "pr\u{f3}ba");
+    assert_eq!((session.clients, session.windows), (1, 2));
+    assert_eq!(session.current_path.as_deref(), Some("/tmp/037"));
+    assert_eq!(session.created_at, Some(1_700_000_000));
+    assert_eq!(session.activity_at, None);
+}
+
+#[test]
 fn rejects_incomplete_or_invalid_index_rows() {
     let incomplete = "@3\u{1f}4\u{1f}editor";
     assert!(parse_window(incomplete.as_bytes(), &target()).is_err());

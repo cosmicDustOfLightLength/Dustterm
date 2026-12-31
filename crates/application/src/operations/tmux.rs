@@ -804,9 +804,15 @@ fn target_program_and_scope(target: &TmuxTarget) -> (String, Vec<String>) {
     )
 }
 
+/// tmux 3.4 and 3.5 print the separator as the text `\037`; older and newer ones leave it alone.
+fn plain_separators(line: &str) -> String {
+    line.replace("\\037", &FIELD_SEPARATOR.to_string())
+}
+
 fn parse_session(line: &[u8], target: &TmuxTarget) -> AppResult<TmuxSession> {
     let text = std::str::from_utf8(line)
         .map_err(|_| AppError::infrastructure("A tmux session row is not valid UTF-8"))?;
+    let text = plain_separators(text);
     let fields: Vec<_> = text.split(FIELD_SEPARATOR).collect();
     if fields.len() != 7 || fields[0].is_empty() || fields[1].is_empty() {
         return Err(AppError::infrastructure("A tmux session row has missing fields"));
@@ -835,6 +841,7 @@ fn parse_session(line: &[u8], target: &TmuxTarget) -> AppResult<TmuxSession> {
 fn parse_window(line: &[u8], target: &TmuxTarget) -> AppResult<TmuxWindow> {
     let text = std::str::from_utf8(line)
         .map_err(|_| AppError::infrastructure("A tmux window row is not valid UTF-8"))?;
+    let text = plain_separators(text);
     let fields: Vec<_> = text.split(FIELD_SEPARATOR).collect();
     if fields.len() != 10 || fields[0].is_empty() || fields[2].is_empty() {
         return Err(AppError::infrastructure("A tmux window row has missing fields"));
@@ -857,6 +864,7 @@ fn parse_window(line: &[u8], target: &TmuxTarget) -> AppResult<TmuxWindow> {
 fn parse_pane(line: &[u8], target: &TmuxTarget) -> AppResult<TmuxPane> {
     let text = std::str::from_utf8(line)
         .map_err(|_| AppError::infrastructure("A tmux pane row is not valid UTF-8"))?;
+    let text = plain_separators(text);
     let fields: Vec<_> = text.split(FIELD_SEPARATOR).collect();
     if fields.len() != 11 || fields[0].is_empty() || fields[1].is_empty() || fields[2].is_empty() {
         return Err(AppError::infrastructure("A tmux pane row has missing fields"));
