@@ -41,6 +41,7 @@ mod changes;
 mod close;
 #[path = "panel/color_sampling.rs"]
 mod color_sampling;
+pub(super) mod color_fields;
 #[path = "panel/connectivity.rs"]
 mod connectivity;
 #[path = "panel/desktop_about.rs"]
@@ -370,6 +371,7 @@ pub struct PreferencesPanel {
     screen_color_sampling: color_sampling::ScreenColorSamplingState,
     settings_autosave: autosave::SettingsAutosaveState,
     pub(super) keyword_editor: terminal::KeywordEditorState,
+    pub(super) color_fields: Vec<color_fields::ColorField>,
     pub(super) suggestion_selects: terminal::SuggestionSelects,
     pub(super) connectivity: connectivity::ConnectivityState,
     pub(super) vault_protection: vault_protection::VaultProtectionState,
@@ -489,6 +491,7 @@ impl PreferencesPanel {
             executor,
         } = services;
         let keyword_editor = terminal::KeywordEditorState::new(window, cx);
+        let color_fields = color_fields::ColorField::all(window, cx);
         let suggestion_selects = terminal::SuggestionSelects::new(window, cx);
         let connectivity = connectivity::ConnectivityState::new(executor.clone(), window, cx);
         let vault_protection = vault_protection::VaultProtectionState::new(window, cx);
@@ -576,6 +579,7 @@ impl PreferencesPanel {
             screen_color_sampling: color_sampling::ScreenColorSamplingState::default(),
             settings_autosave: autosave::SettingsAutosaveState::default(),
             keyword_editor,
+            color_fields,
             updates: None,
             adb: None,
             suggestion_selects,
@@ -1420,6 +1424,7 @@ impl PreferencesPanel {
                 }
             });
         }
+        self.sync_color_fields(settings, window, cx);
         set_input(
             &self.settings_inputs.notification_min_duration,
             (f64::from(settings.desktop_notifications.min_duration_ms) / 1000.).to_string(),

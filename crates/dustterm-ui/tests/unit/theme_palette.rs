@@ -104,11 +104,40 @@ fn system_appearance_preserves_the_selected_palette() {
 }
 
 #[test]
+fn an_own_palette_can_copy_the_others_and_stays_readable() {
+    use dustterm_application::preferences::settings::{AppColorRole, CustomAppColors, HexColor};
+    for scheme in AppColorScheme::ALL {
+        for (mode, dark) in [(ThemeMode::Dark, true), (ThemeMode::Light, false)] {
+            let mut custom = CustomAppColors::default();
+            *custom.mode_mut(dark) = super::copied_app_palette(scheme, dark);
+            let own = |custom: &CustomAppColors| {
+                ThemeTokens::for_colors(WindowAppearance::Dark, mode, AppColorScheme::Custom, custom)
+            };
+            let copy = own(&custom);
+            let ready = ThemeTokens::for_scheme(WindowAppearance::Dark, mode, scheme);
+            assert_eq!(copy.background, ready.background, "{scheme:?}");
+            assert_eq!(copy.accent, ready.accent, "{scheme:?}");
+            assert!(contrast(copy.foreground, copy.hover, copy.panel) >= 4.5);
+
+            // White text on a white window would leave nothing to click.
+            for role in [AppColorRole::Panel, AppColorRole::Text, AppColorRole::Button] {
+                custom.mode_mut(dark).set(role, Some(HexColor(0xffffff)));
+            }
+            let white = own(&custom);
+            assert!(contrast(white.foreground, white.panel, white.panel) >= 4.4);
+            assert!(contrast(white.primary_foreground, white.primary, white.panel) >= 4.5);
+        }
+    }
+}
+
+#[test]
 fn palette_families_have_distinct_visible_colors() {
+    // The own palette begins with the colours of another one.
+    let schemes = &AppColorScheme::ALL[..AppColorScheme::ALL.len() - 1];
     for mode in [ThemeMode::Light, ThemeMode::Dark] {
-        for (index, scheme) in AppColorScheme::ALL.iter().enumerate() {
+        for (index, scheme) in schemes.iter().enumerate() {
             let left = ThemeTokens::for_scheme(WindowAppearance::Dark, mode, *scheme);
-            for other in AppColorScheme::ALL.iter().skip(index + 1) {
+            for other in schemes.iter().skip(index + 1) {
                 let right = ThemeTokens::for_scheme(WindowAppearance::Dark, mode, *other);
                 assert!(
                     left.background != right.background || left.accent != right.accent,

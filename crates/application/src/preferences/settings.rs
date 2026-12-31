@@ -11,7 +11,7 @@ mod terminal;
 
 use self::keybindings::default_keybindings;
 pub use advanced::{
-    AndroidSettings, HostListSettings, DesktopNotificationSettings, SERIAL_LAMP_BLINK, SERIAL_SPEEDS, SerialPortSettings, StartupSettings, UpdateSettings, VAULT_LOCK_TIMES,
+    AndroidSettings, AppColorRole, CustomAppColors, CustomPalette, HexColor, HostListSettings, DesktopNotificationSettings, SERIAL_LAMP_BLINK, SERIAL_SPEEDS, SerialPortSettings, StartupSettings, UpdateSettings, VAULT_LOCK_TIMES,
     VaultSettings,
     SftpPerformanceSettings, ToolRailPanelPlacement, ToolRailSettings, ToolRailToolId,
     ToolbarItemId, ToolbarZone, WorkbenchActionItemId, WorkbenchLayoutSettings,
@@ -32,6 +32,8 @@ pub struct SettingsSnapshot {
     pub theme_mode: ThemeMode,
     #[serde(default)]
     pub app_color_scheme: AppColorScheme,
+    #[serde(default)]
+    pub custom_app_colors: CustomAppColors,
     pub interface_language: InterfaceLanguage,
     pub interface_density: InterfaceDensity,
     /// Size of the whole interface in percent; the terminal font keeps its own size.
@@ -77,6 +79,7 @@ impl Default for SettingsSnapshot {
         Self {
             theme_mode: ThemeMode::Dark,
             app_color_scheme: AppColorScheme::default(),
+            custom_app_colors: CustomAppColors::default(),
             interface_language: InterfaceLanguage::System,
             interface_density: InterfaceDensity::Compact,
             interface_scale: default_interface_scale(),
@@ -179,16 +182,19 @@ pub enum AppColorScheme {
     Claude,
     #[serde(rename = "vscode")]
     VsCode,
+    /// Colours of the user, in `custom_app_colors`.
+    Custom,
 }
 
 impl AppColorScheme {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Dustterm,
         Self::JetBrains,
         Self::Fleet,
         Self::Xcode,
         Self::Claude,
         Self::VsCode,
+        Self::Custom,
     ];
 
     pub const fn as_str(self) -> &'static str {
@@ -199,6 +205,7 @@ impl AppColorScheme {
             Self::Xcode => "xcode",
             Self::Claude => "claude",
             Self::VsCode => "vscode",
+            Self::Custom => "custom",
         }
     }
 }

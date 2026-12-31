@@ -1,7 +1,10 @@
 //! Colours of the application palettes; terminal colours are separate.
 
 use gpui_kit::{Hsla, Rgba, rgb};
-use dustterm_application::preferences::AppColorScheme;
+use dustterm_application::preferences::{
+    AppColorScheme,
+    settings::{AppColorRole, CustomAppColors, CustomPalette, HexColor},
+};
 
 #[derive(Clone, Copy)]
 pub(super) struct AppPalette {
@@ -25,7 +28,7 @@ pub(super) struct AppPalette {
     pub error: Hsla,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 struct PaletteHex {
     background: u32,
     sidebar: u32,
@@ -41,9 +44,86 @@ struct PaletteHex {
     selected: u32,
 }
 
-pub(super) fn palette(scheme: AppColorScheme, dark: bool) -> AppPalette {
-    let colors = match (scheme, dark) {
-        (AppColorScheme::Dustterm, true) => PaletteHex {
+/// How much of the second colour is in the mix, from 0 to 1.
+fn mix(first: u32, second: u32, part: f32) -> u32 {
+    [16, 8, 0].into_iter().fold(0, |mixed, shift| {
+        let (first, second) = ((first >> shift & 0xff) as f32, (second >> shift & 0xff) as f32);
+        mixed | ((first + (second - first) * part).round() as u32) << shift
+    })
+}
+
+/// Makes a colour lighter or darker until it can be read on the surface.
+fn readable(color: u32, surface: u32, contrast: f32) -> u32 {
+    let rgb = |color: u32| dustterm_terminal::snapshot::TerminalRgb {
+        red: (color >> 16) as u8,
+        green: (color >> 8) as u8,
+        blue: color as u8,
+    };
+    let color = super::enforce_minimum_contrast(rgb(color), rgb(surface), contrast);
+    u32::from(color.red) << 16 | u32::from(color.green) << 8 | u32::from(color.blue)
+}
+
+fn custom_hex(custom: &CustomPalette, dark: bool) -> PaletteHex {
+    let usual = palette_hex(AppColorScheme::Dustterm, dark);
+    let color = |role| custom_color(custom, dark, role).0;
+    let panel = color(AppColorRole::Panel);
+    let foreground = readable(color(AppColorRole::Text), panel, 4.5);
+    let accent = readable(color(AppColorRole::Accent), panel, 3.);
+    let primary = color(AppColorRole::Button);
+    let chosen = PaletteHex {
+        background: color(AppColorRole::Background),
+        sidebar: color(AppColorRole::Sidebar),
+        panel,
+        foreground,
+        muted: readable(color(AppColorRole::MutedText), panel, 3.),
+        accent,
+        primary,
+        border: color(AppColorRole::Border),
+        ..usual
+    };
+    if chosen == usual {
+        return usual;
+    }
+    PaletteHex {
+        secondary: mix(panel, foreground, 0.05),
+        hover: mix(panel, foreground, 0.09),
+        primary_hover: mix(primary, if dark { 0xffffff } else { 0x000000 }, 0.1),
+        selected: mix(panel, accent, 0.18),
+        ..chosen
+    }
+}
+
+/// The colour that a picker shows, also when the user has not chosen it yet.
+pub(super) fn custom_color(custom: &CustomPalette, dark: bool, role: AppColorRole) -> HexColor {
+    custom.get(role).unwrap_or_else(|| scheme_color(AppColorScheme::Dustterm, dark, role))
+}
+
+fn scheme_color(scheme: AppColorScheme, dark: bool, role: AppColorRole) -> HexColor {
+    let colors = palette_hex(scheme, dark);
+    HexColor(match role {
+        AppColorRole::Background => colors.background,
+        AppColorRole::Sidebar => colors.sidebar,
+        AppColorRole::Panel => colors.panel,
+        AppColorRole::Text => colors.foreground,
+        AppColorRole::MutedText => colors.muted,
+        AppColorRole::Accent => colors.accent,
+        AppColorRole::Button => colors.primary,
+        AppColorRole::Border => colors.border,
+    })
+}
+
+/// A ready palette as the beginning of the user's own one.
+pub(super) fn copied_palette(scheme: AppColorScheme, dark: bool) -> CustomPalette {
+    let mut copy = CustomPalette::default();
+    for role in AppColorRole::ALL {
+        copy.set(*role, Some(scheme_color(scheme, dark, *role)));
+    }
+    copy
+}
+
+fn palette_hex(scheme: AppColorScheme, dark: bool) -> PaletteHex {
+    match (scheme, dark) {
+        (AppColorScheme::Dustterm | AppColorScheme::Custom, true) => PaletteHex {
             background: 0x111416,
             sidebar: 0x1b2023,
             panel: 0x171b1e,
@@ -57,7 +137,7 @@ pub(super) fn palette(scheme: AppColorScheme, dark: bool) -> AppPalette {
             border: 0x2f373e,
             selected: 0x1b3533,
         },
-        (AppColorScheme::Dustterm, false) => PaletteHex {
+        (AppColorScheme::Dustterm | AppColorScheme::Custom, false) => PaletteHex {
             background: 0xf6f7f9,
             sidebar: 0xebeff2,
             panel: 0xffffff,
@@ -211,7 +291,19 @@ pub(super) fn palette(scheme: AppColorScheme, dark: bool) -> AppPalette {
             border: 0xcecece,
             selected: 0xd6e8fa,
         },
+    }
+}
+
+pub(super) fn palette(scheme: AppColorScheme, dark: bool, custom: &CustomAppColors) -> AppPalette {
+    let colors = if scheme == AppColorScheme::Custom {
+        custom_hex(custom.mode(dark), dark)
+    } else {
+        palette_hex(scheme, dark)
     };
+    let button = Rgba::from(rgb(colors.primary));
+    let (black, white) = (rgb(0x000000), rgb(0xffffff));
+    // The text of a button is white unless the user chose a light button.
+    let primary_foreground = if contrast_ratio(white, button) >= 3. { white } else { black };
     AppPalette {
         background: rgb(colors.background).into(),
         sidebar: rgb(colors.sidebar).into(),
@@ -223,7 +315,7 @@ pub(super) fn palette(scheme: AppColorScheme, dark: bool) -> AppPalette {
         accent: rgb(colors.accent).into(),
         primary: rgb(colors.primary).into(),
         primary_hover: rgb(colors.primary_hover).into(),
-        primary_foreground: rgb(0xffffff).into(),
+        primary_foreground: primary_foreground.into(),
         dark_foreground: rgb(0x000000).into(),
         border: rgb(colors.border).into(),
         selected: rgb(colors.selected).into(),

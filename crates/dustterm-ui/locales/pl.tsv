@@ -128,6 +128,7 @@ A workspace group with this name already exists	Grupa o tej nazwie już istnieje
 A workspace session is opening	Trwa otwieranie sesji
 A workspace tab identity conflicted; no transfer tab was created.	Tożsamość karty obszaru roboczego jest w konflikcie; karty przesyłania nie utworzono.
 About	O programie
+Accent	Akcent
 Accept key	Klawisz akceptacji
 Action completed.	Akcja wykonana.
 Active pane: {}	Aktywny panel: {}
@@ -280,6 +281,7 @@ Blue	Niebieski
 Bold	Pogrubiona
 Bookmark current path	Dodaj bieżącą ścieżkę do zakładek
 Bookmark this path	Dodaj tę ścieżkę do zakładek
+Borders	Krawędzie
 Both passwords have to be the same	Oba hasła muszą być takie same
 Bottom	Dół
 Bottom left	Lewy dolny róg
@@ -303,6 +305,7 @@ Browse	Przeglądaj
 Browse library	Przeglądaj bibliotekę
 Built-in	Wbudowany
 Built-in snippets are read-only	Wbudowanych snippetów nie można zmieniać
+Buttons	Przyciski
 By the server	Przez serwer
 CHAR	ZNAK
 CLI Spec	CLI Spec
@@ -729,6 +732,7 @@ Copy container overview	Kopiuj podsumowanie kontenera
 Copy current path	Kopiuj bieżącą ścieżkę
 Copy diagnostics	Kopiuj diagnostykę
 Copy file path	Kopiuj ścieżkę pliku
+Copy from a palette	Skopiuj z palety
 Copy full path	Kopiuj pełną ścieżkę
 Copy host IP / hostname	Kopiuj IP / nazwę hosta
 Copy host configuration…	Kopiuj konfigurację hosta…
@@ -1560,6 +1564,7 @@ Left sidebar · Bottom right	Lewy panel · dół z prawej
 Legacy migration	Stara migracja
 Legacy migration material is damaged; original files are preserved.	Dane starej migracji są uszkodzone; oryginalne pliki zachowano.
 Legacy migration material is damaged; the original is preserved.	Dane starej migracji są uszkodzone; oryginał zachowano.
+Less important text	Tekst mniej ważny
 Library	Biblioteka
 License	Licencja
 Light	Jasny
@@ -2964,6 +2969,7 @@ Shutting down the expired recovery instance failed	Nie udało się zamknąć nie
 Shutting down the old single-instance listener failed	Nie udało się zamknąć starego nasłuchu
 Shutting down the recovery window's single-instance listener failed	Nie udało się zamknąć nasłuchu okna odzyskiwania
 Shutting down the restored primary listener failed	Nie udało się zamknąć przywróconego nasłuchu
+Side panels	Panele boczne
 Simplified Chinese	Chiński uproszczony
 Size	Rozmiar
 Skip conflicting items.	Pomiń elementy w konflikcie.
@@ -3464,6 +3470,7 @@ The current window is not connected to the window coordinator.	Bieżące okno ni
 The current window's workspace layout will replace the saved layout, discarding the other changes. Open terminals, files, and editor drafts will not be reloaded.	Układ bieżącego okna zastąpi zapisany układ i odrzuci tamte zmiany. Otwarte terminale, pliki i szkice nie zostaną wczytane ponownie.
 The current workflow is running or awaiting confirmation; finish it first	Bieżący scenariusz działa lub czeka na potwierdzenie; najpierw go zakończ
 The current workspace could not be restored	Nie udało się przywrócić bieżącego obszaru roboczego
+The dark and the light theme have their own colors; change the appearance mode to set the other one. Text that could not be read becomes lighter or darker by itself.	Motyw ciemny i jasny mają osobne kolory; żeby ustawić drugi, zmień tryb wyglądu. Tekst, którego nie dałoby się odczytać, sam się rozjaśni lub ściemni.
 The data folder does not exist or is not a regular directory	Folder danych nie istnieje lub nie jest zwykłym katalogiem
 The data folder does not exist or is not a regular directory.	Folder danych nie istnieje lub nie jest zwykłym katalogiem.
 The data folder has a migration blocker that needs recovery.	Folder danych ma przeszkodę w migracji, która wymaga odzyskiwania.
@@ -4704,6 +4711,7 @@ Window state	Stan okna
 Window state version {version} is not supported; the original file was kept and will not be written.	Wersja stanu okna {} nie jest obsługiwana; oryginalny plik zachowano i nie będzie zapisywany.
 Window {}, {}	Okno {}, {}
 Windows ACL (POSIX permissions not supported)	Windows ACL (uprawnienia POSIX nie są obsługiwane)
+Windows and menus	Okna i menu
 Windows local permissions use ACLs; this view does not read or change them.	Uprawnienia lokalne w Windows korzystają z list ACL; ten widok ich nie odczytuje ani nie zmienia.
 With extras of Dustterm	Z dodatkami Dustterma
 Without bindings, the catalog default scope applies.	Bez powiązań obowiązuje domyślny zakres katalogu.

@@ -4,7 +4,7 @@ use dustterm_application::preferences::{
     AppColorScheme, BackgroundFit, DesktopNotificationSettings,
     InterfaceDensity, InterfaceLanguage, KeybindingPreference,
     SettingsSnapshot, SftpPerformanceSettings, TerminalSettings, ThemeMode, ToolRailSettings, WindowBackdrop,
-    WorkbenchLayoutSettings, settings::{AndroidSettings, HostListSettings, SerialPortSettings, StartupSettings, UpdateSettings, VaultSettings},
+    WorkbenchLayoutSettings, settings::{AndroidSettings, CustomAppColors, HostListSettings, SerialPortSettings, StartupSettings, UpdateSettings, VaultSettings},
 };
 use serde::{Deserialize, Serialize};
 use toml_edit::DocumentMut;
@@ -52,6 +52,7 @@ struct AppearanceSettings {
     background_opacity: u8,
     window_opacity: u8,
     window_backdrop: WindowBackdrop,
+    custom_colors: CustomAppColors,
 }
 
 impl Default for SettingsDocument {
@@ -75,6 +76,7 @@ impl SettingsDocument {
                 background_opacity: settings.background_opacity,
                 window_opacity: settings.window_opacity,
                 window_backdrop: settings.window_backdrop,
+                custom_colors: settings.custom_app_colors,
             },
             terminal: settings.terminal,
             keybindings: settings.keybindings,
@@ -96,6 +98,7 @@ impl SettingsDocument {
         SettingsSnapshot {
             theme_mode: self.theme_mode,
             app_color_scheme: self.appearance.color_scheme,
+            custom_app_colors: self.appearance.custom_colors,
             interface_language: self.appearance.interface_language,
             interface_density: self.interface_density,
             interface_scale: self.appearance.interface_scale,

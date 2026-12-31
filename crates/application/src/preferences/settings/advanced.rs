@@ -150,6 +150,103 @@ pub(super) fn normalize_icon(icon: &mut String) {
     }
 }
 
+/// A colour written as `#RRGGBB`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(into = "String")]
+pub struct HexColor(pub u32);
+
+impl HexColor {
+    pub fn parse(text: &str) -> Option<Self> {
+        let digits = text.trim().strip_prefix('#')?;
+        if digits.len() != 6 || !digits.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+            return None;
+        }
+        u32::from_str_radix(digits, 16).ok().map(Self)
+    }
+}
+
+impl From<HexColor> for String {
+    fn from(color: HexColor) -> Self {
+        format!("#{:06X}", color.0)
+    }
+}
+
+/// A colour with a mistake counts as not chosen, so it cannot spoil the whole file.
+fn lenient_color<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<HexColor>, D::Error> {
+    let text = Option::<String>::deserialize(deserializer)?;
+    Ok(text.as_deref().and_then(HexColor::parse))
+}
+
+macro_rules! custom_palette {
+    ($($(#[$note:meta])* $field:ident $role:ident,)*) => {
+        /// Colours chosen for the `custom` palette; the others come from the usual one.
+        #[derive(Debug, Clone, Copy, Default, Deserialize, Serialize, PartialEq, Eq)]
+        #[serde(rename_all = "camelCase", default)]
+        pub struct CustomPalette {
+            $(
+                $(#[$note])*
+                #[serde(deserialize_with = "lenient_color", skip_serializing_if = "Option::is_none")]
+                pub $field: Option<HexColor>,
+            )*
+        }
+
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        pub enum AppColorRole { $($role,)* }
+
+        impl AppColorRole {
+            pub const ALL: &'static [Self] = &[$(Self::$role,)*];
+
+            pub const fn id(self) -> &'static str {
+                match self { $(Self::$role => stringify!($field),)* }
+            }
+        }
+
+        impl CustomPalette {
+            pub fn get(&self, role: AppColorRole) -> Option<HexColor> {
+                match role { $(AppColorRole::$role => self.$field,)* }
+            }
+
+            pub fn set(&mut self, role: AppColorRole, color: Option<HexColor>) {
+                match role { $(AppColorRole::$role => self.$field = color,)* }
+            }
+        }
+    };
+}
+
+custom_palette! {
+    background Background,
+    /// The host list and the bars at the edges.
+    sidebar Sidebar,
+    /// Windows, menus and groups of settings.
+    panel Panel,
+    foreground Text,
+    muted MutedText,
+    accent Accent,
+    /// The main buttons and switches.
+    primary Button,
+    border Border,
+}
+
+/// The `custom` palette, separately for the dark and the light mode.
+#[derive(Debug, Clone, Copy, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct CustomAppColors {
+    pub dark: CustomPalette,
+    pub light: CustomPalette,
+}
+
+impl CustomAppColors {
+    pub fn mode(&self, dark: bool) -> &CustomPalette {
+        if dark { &self.dark } else { &self.light }
+    }
+
+    pub fn mode_mut(&mut self, dark: bool) -> &mut CustomPalette {
+        if dark { &mut self.dark } else { &mut self.light }
+    }
+}
+
 /// The order of the host list set with the mouse.
 #[derive(Debug, Clone, Default, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", default)]

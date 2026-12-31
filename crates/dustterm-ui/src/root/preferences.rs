@@ -118,6 +118,7 @@ pub(super) fn appearance_only_update(
     };
     let mut comparable = previous.clone();
     comparable.app_color_scheme = next.app_color_scheme;
+    comparable.custom_app_colors = next.custom_app_colors;
     comparable.background_enabled = next.background_enabled;
     comparable.background_fit = next.background_fit;
     comparable.background_image_path = next.background_image_path.clone();
@@ -236,6 +237,7 @@ pub(super) fn apply_snapshot(
     cx.set_global(BackgroundMaterialSettings::from_snapshot(&snapshot));
     cx.set_global(ActiveInterfaceDensity(snapshot.interface_density));
     cx.set_interface_zoom(f32::from(snapshot.interface_scale) / 100.);
+    crate::theme::set_custom_app_colors(snapshot.custom_app_colors, cx);
     apply_app_theme(
         root.theme_mode,
         snapshot.app_color_scheme,

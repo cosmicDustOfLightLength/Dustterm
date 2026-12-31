@@ -1581,6 +1581,20 @@ fn app_color_scheme_keyboard_navigation_changes_selection(app: &mut TestAppConte
 
     press(visual, "right");
     draw(visual);
+    assert!(radio_focused(visual, &crate::locale::text("Custom")));
+    visual.update(|_, cx| {
+        use dustterm_application::preferences::settings::AppColorRole;
+        let settings = panel.read(cx).settings_snapshot().unwrap();
+        assert_eq!(settings.app_color_scheme, AppColorScheme::Custom);
+        // The own palette begins as the one used until now.
+        let accent = settings.custom_app_colors.dark.get(AppColorRole::Accent);
+        let usual = crate::theme::copied_app_palette(AppColorScheme::VsCode, true);
+        assert_eq!(accent, usual.get(AppColorRole::Accent));
+        assert!(accent.is_some());
+    });
+
+    press(visual, "right");
+    draw(visual);
     assert!(radio_focused(visual, "Dustterm"));
     assert_eq!(
         visual.update(|_, cx| panel.read(cx).settings_snapshot().unwrap().app_color_scheme),

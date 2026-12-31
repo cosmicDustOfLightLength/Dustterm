@@ -4,7 +4,10 @@ use std::{borrow::BorrowMut, time::Duration};
 
 use gpui_kit::component::{Theme as KitTheme, ThemeMode as KitThemeMode};
 use gpui_kit::{App, Context, Global, Hsla, Pixels, Window, WindowAppearance, px};
-use dustterm_application::preferences::{AppColorScheme, ThemeMode};
+use dustterm_application::preferences::{
+    AppColorScheme, ThemeMode,
+    settings::{AppColorRole, CustomAppColors, CustomPalette, HexColor},
+};
 
 mod kit;
 mod materials;
@@ -29,6 +32,32 @@ pub(crate) const UI_TRANSITION_DURATION: Duration = Duration::from_millis(140);
 struct ActiveAppColorScheme(AppColorScheme);
 
 impl Global for ActiveAppColorScheme {}
+
+/// Colours of the `custom` palette.
+#[derive(Clone, Copy, Default)]
+struct ActiveCustomColors(CustomAppColors);
+
+impl Global for ActiveCustomColors {}
+
+pub(crate) fn set_custom_app_colors(colors: CustomAppColors, cx: &mut App) {
+    cx.set_global(ActiveCustomColors(colors));
+}
+
+fn custom_app_colors(cx: &App) -> CustomAppColors {
+    cx.try_global::<ActiveCustomColors>().copied().unwrap_or_default().0
+}
+
+pub(crate) fn custom_app_color(
+    custom: &CustomPalette,
+    dark: bool,
+    role: AppColorRole,
+) -> HexColor {
+    palette::custom_color(custom, dark, role)
+}
+
+pub(crate) fn copied_app_palette(scheme: AppColorScheme, dark: bool) -> CustomPalette {
+    palette::copied_palette(scheme, dark)
+}
 
 #[derive(Clone, Copy, Default)]
 struct LastNativeWindowAppearance(Option<Option<WindowAppearance>>);
@@ -218,7 +247,7 @@ impl ThemeTokens {
             self.panel,
             background,
             self.dark_foreground,
-            self.primary_foreground,
+            gpui_kit::rgb(0xffffff).into(),
         )
     }
 
@@ -234,7 +263,8 @@ impl ThemeTokens {
             .copied()
             .unwrap_or_default()
             .0;
-        let mut theme = Self::for_palette_with_materials(dark, scheme, settings);
+        let mut theme =
+            Self::for_colors_with_materials(dark, scheme, &custom_app_colors(cx), settings);
         let scale = window.rem_size().as_f32() / 16.;
         theme.text_xs = px(12. * scale);
         theme.text_sm = px(14. * scale);
@@ -245,17 +275,24 @@ impl ThemeTokens {
         theme
     }
 
+    #[cfg(test)]
     pub(crate) fn for_scheme(
         appearance: WindowAppearance,
         mode: ThemeMode,
         scheme: AppColorScheme,
     ) -> Self {
-        let dark = match mode {
-            ThemeMode::Dark => true,
-            ThemeMode::Light => false,
-            ThemeMode::System => is_dark_appearance(appearance),
-        };
-        Self::for_palette_with_materials(dark, scheme, BackgroundMaterialSettings::default())
+        Self::for_colors(appearance, mode, scheme, &CustomAppColors::default())
+    }
+
+    pub(crate) fn for_colors(
+        appearance: WindowAppearance,
+        mode: ThemeMode,
+        scheme: AppColorScheme,
+        custom: &CustomAppColors,
+    ) -> Self {
+        let dark = is_dark_mode(mode, appearance);
+        let settings = BackgroundMaterialSettings::default();
+        Self::for_colors_with_materials(dark, scheme, custom, settings)
     }
 
     pub(crate) fn rail_button_variant(
@@ -276,12 +313,22 @@ impl ThemeTokens {
             .active(surface)
     }
 
+    #[cfg(test)]
     fn for_palette_with_materials(
         dark: bool,
         scheme: AppColorScheme,
         settings: BackgroundMaterialSettings,
     ) -> Self {
-        let colors = palette::palette(scheme, dark);
+        Self::for_colors_with_materials(dark, scheme, &CustomAppColors::default(), settings)
+    }
+
+    fn for_colors_with_materials(
+        dark: bool,
+        scheme: AppColorScheme,
+        custom: &CustomAppColors,
+        settings: BackgroundMaterialSettings,
+    ) -> Self {
+        let colors = palette::palette(scheme, dark, custom);
         let floating_surface = colors.panel.opacity(if cfg!(target_os = "windows") {
             0.96
         } else {
@@ -390,12 +437,21 @@ pub(crate) fn apply_theme_mode<T: 'static>(
         .copied()
         .unwrap_or_default()
         .0;
-    let tokens = ThemeTokens::for_scheme(appearance, mode, scheme);
+    let custom = custom_app_colors(cx);
+    let tokens = ThemeTokens::for_colors(appearance, mode, scheme, &custom);
     KitTheme::update(cx.borrow_mut(), |theme| {
         kit::apply_kit_palette(theme, tokens);
         theme.font_size = font_size;
     });
     sync_native_window_appearance(mode, cx);
+}
+
+pub(crate) fn is_dark_mode(mode: ThemeMode, appearance: WindowAppearance) -> bool {
+    match mode {
+        ThemeMode::Dark => true,
+        ThemeMode::Light => false,
+        ThemeMode::System => is_dark_appearance(appearance),
+    }
 }
 
 fn is_dark_appearance(appearance: WindowAppearance) -> bool {

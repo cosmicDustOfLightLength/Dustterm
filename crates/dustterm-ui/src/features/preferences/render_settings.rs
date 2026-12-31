@@ -8,10 +8,10 @@ use super::{
         settings_row, settings_scroll_page, settings_section_heading,
     },
     panel::{PreferencesPanel, keyboard_platform},
-    render_app_palette::app_color_scheme_choices,
+    render_app_palette::{app_color_editor, app_color_scheme_choices},
     validate_settings,
 };
-use crate::theme::ThemeTokens;
+use crate::theme::{ThemeTokens, is_dark_mode};
 use gpui_kit::{
     ClickEvent, Context, Entity, IntoElement, SharedString, Window,
     assets::IconName,
@@ -364,8 +364,7 @@ impl PreferencesPanel {
                                 .child(settings_field(
                                     crate::locale::text("App color scheme"),
                                     app_color_scheme_choices(
-                                        settings.app_color_scheme,
-                                        mode,
+                                        &settings,
                                         window.appearance(),
                                         controls_locked,
                                         readable_width < rem * 24.0,
@@ -375,6 +374,20 @@ impl PreferencesPanel {
                                     None,
                                     theme,
                                 ))
+                                .when(
+                                    settings.app_color_scheme
+                                        == dustterm_application::preferences::AppColorScheme::Custom,
+                                    |body| {
+                                        body.child(app_color_editor(
+                                            &self.color_fields,
+                                            is_dark_mode(mode, window.appearance()),
+                                            controls_locked,
+                                            readable_width >= rem * 24.0,
+                                            theme,
+                                            cx,
+                                        ))
+                                    },
+                                )
                                 .child(settings_field(
                                     crate::locale::text("Interface density"),
                                     settings_grid_rows(
@@ -604,6 +617,8 @@ impl PreferencesPanel {
 pub(super) enum SettingsGridGap {
     Compact,
     Standard,
+    /// Pairs of a label and a control, with the columns clearly apart.
+    Pairs,
 }
 
 pub(super) fn settings_grid_rows(
@@ -643,6 +658,7 @@ pub(super) fn settings_grid_rows(
         row = match gap {
             SettingsGridGap::Compact => row.gap_2(),
             SettingsGridGap::Standard => row.gap_3(),
+            SettingsGridGap::Pairs => row.gap_8(),
         };
         if align_items_end {
             row = row.items_end();
@@ -652,7 +668,7 @@ pub(super) fn settings_grid_rows(
 
     let mut grid = div().w_full().flex().flex_col();
     grid = match gap {
-        SettingsGridGap::Compact => grid.gap_2(),
+        SettingsGridGap::Compact | SettingsGridGap::Pairs => grid.gap_2(),
         SettingsGridGap::Standard => grid.gap_3(),
     };
     grid.children(rows)

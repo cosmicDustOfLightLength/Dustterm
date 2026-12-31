@@ -11,7 +11,8 @@ fn palette_names_and_stable_ids_cover_each_builtin_scheme() {
             "Fleet",
             "Xcode",
             "Claude",
-            "VS Code"
+            "VS Code",
+            "Custom"
         ]
     );
     assert_eq!(
@@ -22,7 +23,8 @@ fn palette_names_and_stable_ids_cover_each_builtin_scheme() {
             "fleet",
             "xcode",
             "claude",
-            "vscode"
+            "vscode",
+            "custom"
         ]
     );
 }
