@@ -8,7 +8,7 @@ If you still have 0.1.9 or older, download and start the `setup.exe` file by han
 
 ### Added
 
-- RX and TX lamps next to an Android phone, like next to a serial port. They blink while data passes in its open terminal. **Show the data rate** in the settings, under **Android**, adds the speed.
+- RX and TX lamps next to an Android phone, like next to a serial port. They blink while data passes in its open terminal. **Show the data rate** in the settings, under **Android**, adds the speed, and the blink time of the lamps can be set there too.
 - **Custom** at the end of the app color schemes in **Settings → Appearance**: choose the colors of the program yourself, separately for the dark and the light theme. It begins as a copy of the palette you used until then.
 - **Custom** also at the end of the terminal color schemes in **Settings → Terminal**: the background, the text, the cursor and the 16 colors that programs use.
 - Choice of the interface font in **Settings → Appearance**.

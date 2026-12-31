@@ -223,6 +223,14 @@ impl PreferencesPanel {
                 *SERIAL_LAMP_BLINK.end(),
                 |parsed| value.serial_ports.lamp_blink = parsed,
             ),
+            SettingsTextField::AndroidLampBlink => parse_scaled_update(
+                &text,
+                "android_lamp_blink",
+                1.,
+                *SERIAL_LAMP_BLINK.start(),
+                *SERIAL_LAMP_BLINK.end(),
+                |parsed| value.android.lamp_blink = parsed,
+            ),
             SettingsTextField::NotificationMinDuration => parse_scaled_update(
                 &text,
                 "notification_min_duration",

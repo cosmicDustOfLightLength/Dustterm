@@ -2982,7 +2982,7 @@ Show {remaining} more interfaces	Pokaż jeszcze {} interfejsów
 Show {remaining} more processes	Pokaż jeszcze {} procesów
 Showing {loaded_count} of {total}	Pokazano {} z {}
 Shown in the corner of the icon of a host, a port or a phone that has an open tab.	Widać ją w rogu ikony hosta, portu lub telefonu, który ma otwartą kartę.
-Shows how fast data passes right now next to the RX and TX lamps of a phone with an open terminal. The blink time is the same as for serial ports.	Przy lampkach RX i TX telefonu z otwartym terminalem widać, jak szybko w tej chwili płyną dane. Czas mignięcia jest taki sam jak dla portów szeregowych.
+Shows how fast data passes right now next to the RX and TX lamps of a phone with an open terminal.	Przy lampkach RX i TX telefonu z otwartym terminalem widać, jak szybko w tej chwili płyną dane.
 Shows how fast data passes right now next to the RX and TX lamps of an open port. Make the host list wider if the numbers do not fit.	Przy lampkach RX i TX otwartego portu widać, jak szybko w tej chwili płyną dane. Jeśli liczby się nie mieszczą, poszerz listę hostów.
 Shutting down the expired recovery instance failed	Nie udało się zamknąć nieaktualnej kopii odzyskiwania
 Shutting down the old single-instance listener failed	Nie udało się zamknąć starego nasłuchu

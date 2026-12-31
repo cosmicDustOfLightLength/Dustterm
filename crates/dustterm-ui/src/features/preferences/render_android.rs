@@ -23,7 +23,7 @@ use super::{
         settings_scroll_page,
     },
     panel::{PreferencesPanel, PreferencesSection},
-    render_serial_ports::program_group_fields,
+    render_serial_ports::{lamp_blink_card, program_group_fields},
     render_settings::settings_input,
     render_terminal::{PolicySwitchSpec, policy_switch},
 };
@@ -137,6 +137,8 @@ impl PreferencesPanel {
         else {
             return self.render_settings_loading(theme).into_any_element();
         };
+        self.lamp_preview
+            .update(cx, |preview, _| preview.set_blink(settings.lamp_blink));
         let locked = self.settings_controls_locked();
         let (note, fine) = adb_note(self.adb.as_ref(), !settings.adb_path.trim().is_empty());
         let program = self
@@ -249,7 +251,7 @@ impl PreferencesPanel {
                             id: "android-data-rate",
                             label: crate::locale::text("Show the data rate"),
                             description: Some(crate::locale::text(
-                                "Shows how fast data passes right now next to the RX and TX lamps of a phone with an open terminal. The blink time is the same as for serial ports.",
+                                "Shows how fast data passes right now next to the RX and TX lamps of a phone with an open terminal.",
                             )),
                             checked: settings.show_data_rate,
                             disabled: locked,
@@ -263,6 +265,12 @@ impl PreferencesPanel {
                             );
                         }),
                     )))
+                    .child(lamp_blink_card(
+                        &self.lamp_preview,
+                        &self.settings_inputs.android_lamp_blink,
+                        locked,
+                        theme,
+                    ))
                     .child(
                         settings_group(theme).child(
                             settings_group_body(theme)

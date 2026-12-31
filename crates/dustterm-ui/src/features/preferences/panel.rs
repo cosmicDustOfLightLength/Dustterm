@@ -231,6 +231,7 @@ pub(super) enum SettingsTextField {
     SftpPacketBytes,
     SftpIdleTimeout,
     SerialLampBlink,
+    AndroidLampBlink,
     AdbPath,
     SerialGroupName,
     AndroidGroupName,
@@ -311,6 +312,7 @@ pub(super) struct SettingsInputs {
     pub(super) sftp_packet_bytes: Entity<InputState>,
     pub(super) sftp_idle_timeout: Entity<InputState>,
     pub(super) serial_lamp_blink: Entity<InputState>,
+    pub(super) android_lamp_blink: Entity<InputState>,
     pub(super) adb_path: Entity<InputState>,
     pub(super) serial_group_name: Entity<InputState>,
     pub(super) android_group_name: Entity<InputState>,
@@ -1391,6 +1393,12 @@ impl PreferencesPanel {
         set_input(
             &self.settings_inputs.serial_lamp_blink,
             settings.serial_ports.lamp_blink.to_string(),
+            window,
+            cx,
+        );
+        set_input(
+            &self.settings_inputs.android_lamp_blink,
+            settings.android.lamp_blink.to_string(),
             window,
             cx,
         );

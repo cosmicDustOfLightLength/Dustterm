@@ -289,6 +289,8 @@ pub struct AndroidSettings {
     pub group_icon: String,
     /// Pinned: above the other groups. Otherwise below them.
     pub group_pinned: bool,
+    /// How long an RX or TX lamp stays lit, in milliseconds.
+    pub lamp_blink: u32,
     /// Shows how many bytes pass every second next to the lamps of an open phone.
     pub show_data_rate: bool,
     /// The `adb` file or its folder; when empty, the program looks for it.
@@ -302,6 +304,7 @@ impl Default for AndroidSettings {
             group_name: String::new(),
             group_icon: "smartphone".to_owned(),
             group_pinned: true,
+            lamp_blink: 20,
             show_data_rate: false,
             adb_path: String::new(),
         }
@@ -315,6 +318,9 @@ impl AndroidSettings {
         if self.adb_path.len() > 1024 || self.adb_path.chars().any(char::is_control) {
             self.adb_path.clear();
         }
+        self.lamp_blink = self
+            .lamp_blink
+            .clamp(*SERIAL_LAMP_BLINK.start(), *SERIAL_LAMP_BLINK.end());
         normalize_group(&mut self.group_name, &mut self.group_icon);
         self
     }

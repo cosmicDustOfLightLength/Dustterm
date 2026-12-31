@@ -56,6 +56,10 @@ impl AndroidGroup {
         self.settings.group_pinned
     }
 
+    pub(super) fn lamp_blink(&self) -> u64 {
+        self.settings.lamp_blink.into()
+    }
+
     pub(super) fn shows_data_rate(&self) -> bool {
         self.settings.show_data_rate
     }
@@ -268,7 +272,7 @@ pub(super) fn android_row(
         None => device.serial.clone().into(),
     };
     let lamps =
-        ready.then(|| (navigation.serial_lamps.of(&id), navigation.data_rates.of(&id)));
+        ready.then(|| (navigation.phone_lamps.of(&id), navigation.phone_rates.of(&id)));
     let color = state_color(device.state, theme);
     let entity = cx.entity().clone();
     let clicked = device.clone();

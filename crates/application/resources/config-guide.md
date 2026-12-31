@@ -31,7 +31,7 @@ Plain TOML files use `schema_version = 1`; `hosts/*.toml` use `schema_version = 
 
 `[appearance.customColors.dark]` and `[appearance.customColors.light]` hold the colours of the `custom` scheme as `#RRGGBB`: `background`, `sidebar`, `panel`, `foreground`, `muted`, `accent`, `primary` (buttons) and `border`. A colour that is missing or wrong is taken from `dustterm`.
 
-`[android].showDevices` adds a group with the phones that `adb` sees; it is off by default. `groupName`, `groupIcon`, `groupPinned` and `showDataRate` work as for serial ports. `adbPath` is the `adb` file or its folder. When it is empty, Dustterm looks in its own folder, in `PATH`, in `ANDROID_HOME` and in the Android Studio folder.
+`[android].showDevices` adds a group with the phones that `adb` sees; it is off by default. `groupName`, `groupIcon`, `groupPinned`, `lampBlink` and `showDataRate` work as for serial ports. `adbPath` is the `adb` file or its folder. When it is empty, Dustterm looks in its own folder, in `PATH`, in `ANDROID_HOME` and in the Android Studio folder.
 
 `[hostList].order` keeps the order of the host list that you set by dragging: ids of groups, hosts and local terminals. Entries that are not listed come after them, by name.
 

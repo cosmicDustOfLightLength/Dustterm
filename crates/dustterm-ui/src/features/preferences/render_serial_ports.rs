@@ -8,7 +8,10 @@ use gpui_kit::{
     prelude::*,
 };
 
-use crate::{features::connections::host_icon_select::HostIconSelect, theme::ThemeTokens};
+use crate::{
+    features::connections::{host_icon_select::HostIconSelect, serial_lamps::LampPreview},
+    theme::ThemeTokens,
+};
 
 use super::{
     layout::{
@@ -66,6 +69,27 @@ pub(super) fn program_group_fields(
             theme,
         ))
         .child(icon_field("Icon of the group", icon, None, locked, theme))
+}
+
+/// How long the lamps stay lit, with lamps that show it.
+pub(super) fn lamp_blink_card(
+    preview: &Entity<LampPreview>,
+    input: &Entity<InputState>,
+    locked: bool,
+    theme: ThemeTokens,
+) -> impl IntoElement {
+    settings_group(theme).child(settings_group_body(theme).child(preview.clone()).child(
+        sftp_number_setting(
+            crate::locale::text("Blink of LED RX and LED TX"),
+            input,
+            Some("ms".into()),
+            Some(crate::locale::text(
+                "10–1000 ms, 20 by default. A lower value means more blinks in steady traffic. Most screens cannot show less than 16 ms.",
+            )),
+            locked,
+            theme,
+        ),
+    ))
 }
 
 pub(super) fn icon_field(
@@ -233,17 +257,11 @@ impl PreferencesPanel {
                             )),
                         ),
                     )
-                    .child(settings_group(theme).child(
-                        settings_group_body(theme).child(self.lamp_preview.clone()).child(sftp_number_setting(
-                            crate::locale::text("Blink of LED RX and LED TX"),
-                            &self.settings_inputs.serial_lamp_blink,
-                            Some("ms".into()),
-                            Some(crate::locale::text(
-                                "10–1000 ms, 20 by default. A lower value means more blinks in steady traffic. Most screens cannot show less than 16 ms.",
-                            )),
-                            locked,
-                            theme,
-                        )),
+                    .child(lamp_blink_card(
+                        &self.lamp_preview,
+                        &self.settings_inputs.serial_lamp_blink,
+                        locked,
+                        theme,
                     )),
             )
             .into_any_element()

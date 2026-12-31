@@ -160,6 +160,10 @@ impl PreferencesPanel {
                 crate::locale::text("Blink of LED RX and LED TX"),
             ),
             (
+                &self.settings_inputs.android_lamp_blink,
+                crate::locale::text("Blink of LED RX and LED TX"),
+            ),
+            (
                 &self.settings_inputs.adb_path,
                 crate::locale::text("Found automatically"),
             ),
@@ -288,6 +292,10 @@ impl PreferencesPanel {
                 SettingsTextField::SerialLampBlink,
             ),
             (
+                crate::locale::text("Blink of LED RX and LED TX"),
+                SettingsTextField::AndroidLampBlink,
+            ),
+            (
                 crate::locale::text("Found automatically"),
                 SettingsTextField::AdbPath,
             ),
@@ -325,6 +333,7 @@ impl PreferencesPanel {
             (sftp_packet_bytes, sftp_packet_bytes_subscription),
             (sftp_idle_timeout, sftp_idle_timeout_subscription),
             (serial_lamp_blink, serial_lamp_blink_subscription),
+            (android_lamp_blink, android_lamp_blink_subscription),
             (adb_path, adb_path_subscription),
             (serial_group_name, serial_group_name_subscription),
             (android_group_name, android_group_name_subscription),
@@ -365,6 +374,7 @@ impl PreferencesPanel {
             sftp_packet_bytes,
             sftp_idle_timeout,
             serial_lamp_blink,
+            android_lamp_blink,
             adb_path,
             serial_group_name,
             android_group_name,
@@ -391,6 +401,7 @@ impl PreferencesPanel {
             sftp_packet_bytes_subscription,
             sftp_idle_timeout_subscription,
             serial_lamp_blink_subscription,
+            android_lamp_blink_subscription,
             adb_path_subscription,
             serial_group_name_subscription,
             android_group_name_subscription,

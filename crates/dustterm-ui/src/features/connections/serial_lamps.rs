@@ -157,20 +157,11 @@ impl HostNavigation {
                 // A saved host and the connected port can be the same device.
                 open.sort_by(|left, right| left.0.cmp(&right.0));
                 open.dedup_by(|left, right| left.0 == right.0);
-                let phones = navigation.android_traffic();
-                let mut rated = Vec::new();
-                if navigation.serial_ports.shows_data_rate() {
-                    rated.extend_from_slice(&open);
-                }
-                if navigation.android.shows_data_rate() {
-                    rated.extend_from_slice(&phones);
-                }
-                // The identifier of a phone cannot be a name of a device.
-                open.extend(phones);
-                // How long a lamp stays lit, and the pause before it can light again.
-                let blink = Duration::from_millis(navigation.serial_ports.lamp_blink());
-                let pause = if open.is_empty() { IDLE } else { blink };
-                let rates_changed = navigation.data_rates.update(Instant::now(), &rated);
+                let rated =
+                    if navigation.serial_ports.shows_data_rate() { open.as_slice() } else { &[] };
+                let rates_changed = navigation.data_rates.update(Instant::now(), rated);
+                let blink = navigation.serial_ports.lamp_blink();
+                let pause = lamp_pause(open.is_empty(), blink);
                 if navigation.serial_lamps.update(open) | rates_changed {
                     cx.notify();
                 }
@@ -181,6 +172,31 @@ impl HostNavigation {
         })
         .detach();
     }
+
+    /// Apart from the ports, because the lamps of phones have their own blink time.
+    pub(crate) fn watch_phone_traffic(&mut self, cx: &mut Context<Self>) {
+        cx.spawn(async move |this, cx| {
+            while let Ok(pause) = this.update(cx, |navigation, cx| {
+                let open = navigation.android_traffic();
+                let rated =
+                    if navigation.android.shows_data_rate() { open.as_slice() } else { &[] };
+                let rates_changed = navigation.phone_rates.update(Instant::now(), rated);
+                let pause = lamp_pause(open.is_empty(), navigation.android.lamp_blink());
+                if navigation.phone_lamps.update(open) | rates_changed {
+                    cx.notify();
+                }
+                pause
+            }) {
+                cx.background_executor().timer(pause).await;
+            }
+        })
+        .detach();
+    }
+}
+
+/// How long a lamp stays lit, and the pause before it can light again.
+fn lamp_pause(idle: bool, blink: u64) -> Duration {
+    if idle { IDLE } else { Duration::from_millis(blink) }
 }
 
 const TEXT_SIZE: Pixels = px(9.);

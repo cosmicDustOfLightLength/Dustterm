@@ -3433,6 +3433,7 @@ impl RootView {
                 }
                 if let Some(registry) = serial_debug {
                     navigation.watch_serial_traffic(registry, cx);
+                    navigation.watch_phone_traffic(cx);
                 }
                 match configuration_changes {
                     Some(changes) => navigation.with_configuration_changes(changes),
