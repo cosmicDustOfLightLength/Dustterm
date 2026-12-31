@@ -192,6 +192,8 @@ pub struct AndroidSettings {
     pub group_icon: String,
     /// Pinned: above the other groups. Otherwise below them.
     pub group_pinned: bool,
+    /// Shows how many bytes pass every second next to the lamps of an open phone.
+    pub show_data_rate: bool,
     /// The `adb` file or its folder; when empty, the program looks for it.
     pub adb_path: String,
 }
@@ -203,6 +205,7 @@ impl Default for AndroidSettings {
             group_name: String::new(),
             group_icon: "smartphone".to_owned(),
             group_pinned: true,
+            show_data_rate: false,
             adb_path: String::new(),
         }
     }

@@ -44,7 +44,7 @@ use crate::features::workspace_controller::WorkspaceSplitTargetOption;
 use crate::theme::{ThemeTokens, UiMetrics};
 
 use super::host_reachability::{HostAlive, HostReachabilityState};
-use super::serial_lamps::{DataRates, SerialLamps, render_lamps};
+use super::serial_lamps::{DataRates, SerialLamps, name_with_lamps};
 use super::android_group::{
     ANDROID_GROUP_COLLAPSED, ANDROID_GROUP_ID, AndroidGroup, android_row,
 };
@@ -4073,7 +4073,6 @@ fn host_row(
             let device = serial.device.to_str().unwrap_or_default();
             (navigation.serial_lamps.of(device), navigation.data_rates.of(device))
         });
-    let shows_rate = lamps.is_some_and(|(_, rate)| rate.is_some());
     let endpoint = host_endpoint_label(&host);
     let name = host.name.clone();
     let selected = navigation.selected_host.as_ref() == Some(&host_id);
@@ -4181,28 +4180,7 @@ fn host_row(
             .items_start()
             .gap(px(1.))
             .child(
-                div()
-                    .w_full()
-                    .min_w(px(0.))
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .child(
-                        div()
-                            .min_w(px(0.))
-                            .truncate()
-                            .when(shows_rate, |mut name| {
-                                // A long name gives way to the numbers, but only down to "COM16".
-                                name.style().flex_shrink = Some(1_000.);
-                                name.min_w(px(46.))
-                            })
-                            .text_size(px(13.))
-                            .font_weight(gpui_kit::FontWeight::MEDIUM)
-                            .child(name.clone()),
-                    )
-                    .children(
-                        lamps.map(|(lamps, rate)| render_lamps(lamps, rate, theme, window)),
-                    ),
+                name_with_lamps(name.to_string(), lamps, theme, window),
             )
             .child(
                 div()
@@ -4215,7 +4193,7 @@ fn host_row(
             ),
     )
     // An open port needs no spinner; its data rate takes that place.
-    .when(!shows_rate, |row| {
+    .when(!lamps.is_some_and(|(_, rate)| rate.is_some()), |row| {
         row.child(
             div()
                 .w_4()

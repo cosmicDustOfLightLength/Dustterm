@@ -1,4 +1,5 @@
-//! RX and TX lamps of serial ports: dark at rest, blinking while bytes pass, as on old modems.
+//! RX and TX lamps of serial ports and phones: dark at rest, blinking while bytes pass, as on
+//! old modems.
 
 use std::{
     collections::HashMap,
@@ -156,14 +157,20 @@ impl HostNavigation {
                 // A saved host and the connected port can be the same device.
                 open.sort_by(|left, right| left.0.cmp(&right.0));
                 open.dedup_by(|left, right| left.0 == right.0);
+                let phones = navigation.android_traffic();
+                let mut rated = Vec::new();
+                if navigation.serial_ports.shows_data_rate() {
+                    rated.extend_from_slice(&open);
+                }
+                if navigation.android.shows_data_rate() {
+                    rated.extend_from_slice(&phones);
+                }
+                // The identifier of a phone cannot be a name of a device.
+                open.extend(phones);
                 // How long a lamp stays lit, and the pause before it can light again.
                 let blink = Duration::from_millis(navigation.serial_ports.lamp_blink());
                 let pause = if open.is_empty() { IDLE } else { blink };
-                let rates_changed = if navigation.serial_ports.shows_data_rate() {
-                    navigation.data_rates.update(Instant::now(), &open)
-                } else {
-                    navigation.data_rates.update(Instant::now(), &[])
-                };
+                let rates_changed = navigation.data_rates.update(Instant::now(), &rated);
                 if navigation.serial_lamps.update(open) | rates_changed {
                     cx.notify();
                 }
@@ -272,7 +279,37 @@ impl Render for LampPreview {
     }
 }
 
-pub(super) fn render_lamps(
+/// The name of a port or a phone with its lamps, when it has any.
+pub(super) fn name_with_lamps(
+    name: String,
+    lamps: Option<(Lamps, Option<DataRate>)>,
+    theme: ThemeTokens,
+    window: &Window,
+) -> impl IntoElement {
+    let shows_rate = lamps.is_some_and(|(_, rate)| rate.is_some());
+    div()
+        .w_full()
+        .min_w(px(0.))
+        .flex()
+        .items_center()
+        .gap_2()
+        .child(
+            div()
+                .min_w(px(0.))
+                .truncate()
+                .when(shows_rate, |mut name| {
+                    // A long name gives way to the numbers, but only down to "COM16".
+                    name.style().flex_shrink = Some(1_000.);
+                    name.min_w(px(46.))
+                })
+                .text_size(px(13.))
+                .font_weight(gpui_kit::FontWeight::MEDIUM)
+                .child(name),
+        )
+        .children(lamps.map(|(lamps, rate)| render_lamps(lamps, rate, theme, window)))
+}
+
+fn render_lamps(
     lamps: Lamps,
     rate: Option<DataRate>,
     theme: ThemeTokens,

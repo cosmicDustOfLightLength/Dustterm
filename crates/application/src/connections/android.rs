@@ -1,9 +1,13 @@
 //! Phones with Android that the user's `adb` program sees. They are never saved to a file.
 
 use std::{
+    collections::HashMap,
     ffi::OsString,
     path::{Path, PathBuf},
-    sync::{Arc, RwLock},
+    sync::{
+        Arc, Mutex, RwLock,
+        atomic::{AtomicU64, AtomicUsize, Ordering},
+    },
 };
 
 use async_trait::async_trait;
@@ -11,7 +15,9 @@ use dustterm_domain::{identity::HostId, sessions::LocalSessionTarget};
 use tokio_util::sync::CancellationToken;
 
 use super::serial_port_hosts::{device_host_id, device_name};
-use crate::{AppError, AppResult, preferences::settings::AndroidSettings};
+use crate::{
+    AppError, AppResult, preferences::settings::AndroidSettings, sessions::SerialTraffic,
+};
 
 /// The dot keeps these identifiers apart from saved hosts, which are named by a UUID.
 const PREFIX: &str = "android.";
@@ -65,9 +71,44 @@ pub trait AndroidDeviceRepository: Send + Sync {
     async fn list(&self, adb: &Path, cancel: CancellationToken) -> AppResult<Vec<AndroidDevice>>;
 }
 
+/// Bytes of all terminals of one phone since the program started.
+#[derive(Debug, Default)]
+struct PhoneTraffic {
+    received: AtomicU64,
+    sent: AtomicU64,
+    terminals: AtomicUsize,
+}
+
+/// Counts the bytes of one open terminal; the phone has no traffic after the last one is dropped.
+#[derive(Debug)]
+pub struct AndroidTerminal(Arc<PhoneTraffic>);
+
+impl AndroidTerminal {
+    fn new(phone: Arc<PhoneTraffic>) -> Self {
+        phone.terminals.fetch_add(1, Ordering::Relaxed);
+        Self(phone)
+    }
+
+    pub fn received(&self, bytes: usize) {
+        self.0.received.fetch_add(bytes as u64, Ordering::Relaxed);
+    }
+
+    pub fn sent(&self, bytes: usize) {
+        self.0.sent.fetch_add(bytes as u64, Ordering::Relaxed);
+    }
+}
+
+impl Drop for AndroidTerminal {
+    fn drop(&mut self) {
+        self.0.terminals.fetch_sub(1, Ordering::Relaxed);
+    }
+}
+
 pub struct AndroidDeviceService {
     repository: Arc<dyn AndroidDeviceRepository>,
     settings: RwLock<AndroidSettings>,
+    /// By the serial number.
+    traffic: Mutex<HashMap<String, Arc<PhoneTraffic>>>,
 }
 
 impl AndroidDeviceService {
@@ -75,7 +116,38 @@ impl AndroidDeviceService {
         Self {
             repository,
             settings: RwLock::default(),
+            traffic: Mutex::default(),
         }
+    }
+
+    /// The counter for a new terminal, when the target is the one from `shell_target`.
+    pub fn terminal(&self, target: &LocalSessionTarget) -> Option<AndroidTerminal> {
+        let [option, serial, command] = target.args.as_slice() else {
+            return None;
+        };
+        let adb = Path::new(&target.program).file_stem()? == "adb";
+        if !adb || option != "-s" || command != "shell" {
+            return None;
+        }
+        let mut phones = self
+            .traffic
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let phone = phones.entry(serial.to_str()?.to_owned()).or_default();
+        Some(AndroidTerminal::new(phone.clone()))
+    }
+
+    /// Traffic of the terminals of a phone, or `None` when none is open.
+    pub fn traffic(&self, serial: &str) -> Option<SerialTraffic> {
+        let phones = self
+            .traffic
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let phone = phones.get(serial)?;
+        (phone.terminals.load(Ordering::Relaxed) > 0).then(|| SerialTraffic {
+            received: phone.received.load(Ordering::Relaxed),
+            sent: phone.sent.load(Ordering::Relaxed),
+        })
     }
 
     pub fn set_settings(&self, settings: AndroidSettings) {
@@ -164,6 +236,22 @@ mod tests {
         let target = service.shell_target("192.168.1.20:5555").unwrap();
         assert_eq!(target.program, "/tools/adb");
         assert_eq!(target.args, ["-s", "192.168.1.20:5555", "shell"]);
+
+        // Its bytes are counted while it is open.
+        assert_eq!(service.traffic("192.168.1.20:5555"), None);
+        let first = service.terminal(&target).unwrap();
+        let second = service.terminal(&target).unwrap();
+        first.received(5);
+        second.sent(2);
+        drop(first);
+        let traffic = SerialTraffic { received: 5, sent: 2 };
+        assert_eq!(service.traffic("192.168.1.20:5555"), Some(traffic));
+        assert_eq!(service.traffic("R58M123ABC"), None);
+        drop(second);
+        assert_eq!(service.traffic("192.168.1.20:5555"), None);
+        let mut shell = target;
+        shell.program = "/bin/bash".into();
+        assert!(service.terminal(&shell).is_none());
 
         service.set_settings(AndroidSettings {
             show_devices: true,

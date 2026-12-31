@@ -29,7 +29,7 @@ Plain TOML files use `schema_version = 1`; `hosts/*.toml` use `schema_version = 
 
 `[serialPorts].showGroup` adds a group with the connected serial ports to the host list; it is off by default. `groupName` changes its name (empty: the usual one) and `groupIcon` is the name of a Lucide icon before it (empty: none). `groupPinned` (on by default) keeps it above the other groups; when it is off, the group is below them. The ports are never saved as hosts. `autoReconnect` (on by default) connects an open tab again when its device comes back. `defaultSpeed` (300–4000000, 115200 by default) is used for a port without its own speed, `lampBlink` (10–1000, 20 by default) is how many milliseconds an RX or TX lamp stays lit, `showDataRate` (off by default) shows the current RX and TX data rate of an open port in the host list, and `[serialPorts.speeds]` holds the speeds you chose, for example `COM16 = 9600`.
 
-`[android].showDevices` adds a group with the phones that `adb` sees; it is off by default. `groupName`, `groupIcon` and `groupPinned` work as for serial ports. `adbPath` is the `adb` file or its folder. When it is empty, Dustterm looks in its own folder, in `PATH`, in `ANDROID_HOME` and in the Android Studio folder.
+`[android].showDevices` adds a group with the phones that `adb` sees; it is off by default. `groupName`, `groupIcon`, `groupPinned` and `showDataRate` work as for serial ports. `adbPath` is the `adb` file or its folder. When it is empty, Dustterm looks in its own folder, in `PATH`, in `ANDROID_HOME` and in the Android Studio folder.
 
 `[hostList].order` keeps the order of the host list that you set by dragging: ids of groups, hosts and local terminals. Entries that are not listed come after them, by name.
 

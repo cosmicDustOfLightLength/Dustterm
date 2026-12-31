@@ -244,7 +244,25 @@ impl PreferencesPanel {
                             locked,
                             theme,
                         ))
-                    }))
+                    }).child(policy_switch(
+                        PolicySwitchSpec {
+                            id: "android-data-rate",
+                            label: crate::locale::text("Show the data rate"),
+                            description: Some(crate::locale::text(
+                                "Shows how fast data passes right now next to the RX and TX lamps of a phone with an open terminal. The blink time is the same as for serial ports.",
+                            )),
+                            checked: settings.show_data_rate,
+                            disabled: locked,
+                            divider: true,
+                        },
+                        theme,
+                        cx.listener(|panel, enabled: &bool, _, cx| {
+                            panel.edit_settings(
+                                |settings| settings.android.show_data_rate = *enabled,
+                                cx,
+                            );
+                        }),
+                    )))
                     .child(
                         settings_group(theme).child(
                             settings_group_body(theme)

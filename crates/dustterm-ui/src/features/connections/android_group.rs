@@ -8,6 +8,7 @@ use dustterm_application::{
         management::HostGroup,
     },
     preferences::settings::AndroidSettings,
+    sessions::SerialTraffic,
     workspace::WorkspaceTargetRef,
 };
 use gpui_kit::{
@@ -22,6 +23,7 @@ use gpui_kit::{
     px,
 };
 
+use super::serial_lamps::name_with_lamps;
 use super::host_navigation::{
     HostNavigation, HostNavigationEvent, HostNavigationLayoutMetrics, NavigationFeedback,
     host_dot, open_tab_mark, host_row_icon_container, is_open_gesture,
@@ -52,6 +54,10 @@ impl AndroidGroup {
 
     pub(super) fn pinned(&self) -> bool {
         self.settings.group_pinned
+    }
+
+    pub(super) fn shows_data_rate(&self) -> bool {
+        self.settings.show_data_rate
     }
 
     pub(super) fn visible(&self) -> bool {
@@ -130,20 +136,12 @@ impl HostNavigation {
         if self.android.settings == *settings {
             return;
         }
-        let pin_only = AndroidSettings {
-            group_pinned: self.android.settings.group_pinned,
-            ..settings.clone()
-        } == self.android.settings;
-        if pin_only {
-            // The phones on the list are still right.
-            self.android.settings.group_pinned = settings.group_pinned;
-            cx.notify();
-            return;
+        let before = std::mem::replace(&mut self.android.settings, settings.clone());
+        if before.show_devices != settings.show_devices || before.adb_path != settings.adb_path {
+            // Another adb can see other phones.
+            self.android.devices.clear();
+            self.android.problem = None;
         }
-        self.android = AndroidGroup {
-            settings: settings.clone(),
-            ..AndroidGroup::default()
-        };
         if let Some(service) = self.hosts.android_devices() {
             service.set_settings(settings.clone());
         }
@@ -179,6 +177,21 @@ impl HostNavigation {
             }
         })
         .detach();
+    }
+
+    /// Traffic of the phones that have an open terminal, by the identifier of the phone.
+    pub(super) fn android_traffic(&self) -> Vec<(String, SerialTraffic)> {
+        let Some(service) = self.hosts.android_devices().filter(|_| self.android.visible()) else {
+            return Vec::new();
+        };
+        self.android
+            .devices
+            .iter()
+            .filter_map(|device| {
+                let traffic = service.traffic(&device.serial)?;
+                Some((device.id()?.as_str().to_owned(), traffic))
+            })
+            .collect()
     }
 
     fn set_android_devices(
@@ -254,6 +267,8 @@ pub(super) fn android_row(
         Some(note) => crate::locale::text(note),
         None => device.serial.clone().into(),
     };
+    let lamps =
+        ready.then(|| (navigation.serial_lamps.of(&id), navigation.data_rates.of(&id)));
     let color = state_color(device.state, theme);
     let entity = cx.entity().clone();
     let clicked = device.clone();
@@ -285,12 +300,8 @@ pub(super) fn android_row(
             .child(
                 div()
                     .w_full()
-                    .min_w(px(0.))
-                    .truncate()
-                    .text_size(px(13.))
-                    .font_weight(gpui_kit::FontWeight::MEDIUM)
                     .text_color(theme.foreground)
-                    .child(device.name().to_owned()),
+                    .child(name_with_lamps(device.name().to_owned(), lamps, theme, window)),
             )
             .child(
                 div()

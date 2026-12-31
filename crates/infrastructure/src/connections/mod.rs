@@ -5,6 +5,7 @@ mod ssh;
 mod terminal;
 
 pub mod android;
+pub mod android_terminal;
 pub(crate) mod exec;
 pub mod known_hosts;
 pub mod management;

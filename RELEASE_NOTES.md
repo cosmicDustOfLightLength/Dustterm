@@ -2,6 +2,14 @@
 
 The newest version is at the top. Dustterm also shows the notes of a new version in **Settings → About → Updates**.
 
+## 0.1.14
+
+If you still have 0.1.9 or older, download and start the `setup.exe` file by hand once; see 0.1.10 below.
+
+### Added
+
+- RX and TX lamps next to an Android phone, like next to a serial port. They blink while data passes in its open terminal. **Show the data rate** in the settings, under **Android**, adds the speed.
+
 ## 0.1.13
 
 If you still have 0.1.9 or older, download and start the `setup.exe` file by hand once; see 0.1.10 below.

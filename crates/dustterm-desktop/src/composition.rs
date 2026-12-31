@@ -69,6 +69,7 @@ use dustterm_infrastructure::{
         probe::SystemConnectionProbe,
         reachability::NetworkReachability,
         android::AdbDeviceRepository,
+        android_terminal::AndroidTerminalFactory,
         serial::{SerialRuntimeConfig, SerialSessionTransportFactory, TokioSerialPortRepository},
         telnet::{TelnetRuntimeConfig, TelnetSessionTransportFactory},
     },
@@ -268,7 +269,10 @@ impl DesktopComposition {
         let session_logs = SessionLogRuntime::open(storage.clone());
         let session_recorder = session_logs.recorder();
         let local_transport: Arc<dyn SessionTransportFactory> =
-            Arc::new(LocalPtySessionTransportFactory::new());
+            Arc::new(AndroidTerminalFactory::new(
+                Arc::new(LocalPtySessionTransportFactory::new()),
+                android_devices.clone(),
+            ));
         let ssh_transport: Arc<dyn SessionTransportFactory> = Arc::new(
             SshSessionTransportFactory::new(raw_remote_connections.clone())
                 .with_host_management(host_management.clone()),
