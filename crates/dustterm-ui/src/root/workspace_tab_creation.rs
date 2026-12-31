@@ -29,13 +29,6 @@ impl RootView {
                 window.focus(&focus, cx);
             }
         }
-        if self.is_creating_session {
-            self.status = Some(crate::locale::text(
-                "A terminal is being created. Try again when it finishes.",
-            ));
-            cx.notify();
-            return;
-        }
         let WorkspaceTabsCreateEvent::Target(target) = event else {
             self.create_terminal_for_target(TerminalTargetRequest::ProfileDefaultLocal, window, cx);
             return;

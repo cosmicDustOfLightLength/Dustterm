@@ -226,6 +226,15 @@ impl PendingTerminalCreationOwner {
     }
 }
 
+/// A new tab whose session is still being opened. There can be many: a host that does not answer
+/// must not hold back the others.
+struct PendingTerminalCreation {
+    owner: PendingTerminalCreationOwner,
+    /// The remote host, so that another click on it does not start the same connection again.
+    target: Option<WorkspaceTargetRef>,
+    title: SharedString,
+}
+
 #[allow(clippy::too_many_arguments)]
 fn rollback_unpublished_terminal_creation_state(
     runtime: &mut WorkspaceRuntime,
@@ -233,8 +242,7 @@ fn rollback_unpublished_terminal_creation_state(
     has_workspace_resource_operation: bool,
     restore_generations: &mut HashMap<PaneId, u64>,
     restore_cancellations: &mut HashMap<PaneId, CancellationToken>,
-    pending_owner: &mut Option<PendingTerminalCreationOwner>,
-    is_creating_session: &mut bool,
+    pending_creations: &mut Vec<PendingTerminalCreation>,
     pending_focus_intent: &mut Option<PendingPaneFocusIntent>,
     tab_id: &TabId,
     pane_id: &PaneId,
@@ -255,9 +263,9 @@ fn rollback_unpublished_terminal_creation_state(
         || !restore_cancellations
             .get(pane_id)
             .is_some_and(|cancellation| !cancellation.is_cancelled())
-        || !pending_owner
-            .as_ref()
-            .is_some_and(|owner| owner.matches(tab_id, pane_id, generation))
+        || !pending_creations
+            .iter()
+            .any(|creation| creation.owner.matches(tab_id, pane_id, generation))
     {
         return false;
     }
@@ -292,8 +300,7 @@ fn rollback_unpublished_terminal_creation_state(
         cancellation.cancel();
     }
     restore_generations.remove(pane_id);
-    *pending_owner = None;
-    *is_creating_session = false;
+    pending_creations.retain(|creation| !creation.owner.matches(tab_id, pane_id, generation));
     if pending_focus_intent.as_ref().is_some_and(|intent| {
         intent.tab_id == *tab_id
             && intent.pane_id == *pane_id
@@ -596,8 +603,7 @@ pub struct RootView {
     services: AppServices,
     /// Close-to-tray is enabled only after the desktop confirms a real tray owner.
     tray_owner_installed: bool,
-    is_creating_session: bool,
-    pending_terminal_creation_owner: Option<PendingTerminalCreationOwner>,
+    pending_terminal_creations: Vec<PendingTerminalCreation>,
     status: Option<SharedString>,
     status_toast_revision: u64,
     status_toast_observed: Option<String>,
@@ -884,9 +890,10 @@ impl RootView {
     pub(super) fn cancel_workspace_restore(&mut self, pane_id: &PaneId) {
         let generation = self.workspace_restore_generations.get(pane_id).copied();
         let owner_tab_id = self
-            .pending_terminal_creation_owner
-            .as_ref()
-            .filter(|owner| owner.pane_id == *pane_id && Some(owner.generation) == generation)
+            .pending_terminal_creations
+            .iter()
+            .map(|creation| &creation.owner)
+            .find(|owner| owner.pane_id == *pane_id && Some(owner.generation) == generation)
             .map(|owner| owner.tab_id.clone());
         let runtime_tab_id = self
             .workspace_runtime
@@ -3795,8 +3802,7 @@ impl RootView {
             secondary_close: None,
             services,
             tray_owner_installed: false,
-            is_creating_session: false,
-            pending_terminal_creation_owner: None,
+            pending_terminal_creations: Vec::new(),
             status: memory_error,
             status_toast_revision: 0,
             status_toast_observed: None,
@@ -5340,15 +5346,6 @@ impl RootView {
             cx.notify();
             return;
         }
-        if self.is_creating_session {
-            self.status = Some(crate::locale::text(
-                "A terminal is being created. Try again when it finishes.",
-            ));
-            cx.notify();
-            return;
-        }
-        self.is_creating_session = true;
-        self.pending_terminal_creation_owner = None;
         self.status = Some(
             match &target_request {
                 TerminalTargetRequest::ProfileDefaultLocal
@@ -5419,6 +5416,19 @@ impl RootView {
                 (Some(target), pane, transient || lease.is_some(), lease)
             }
         };
+        let pending_target = pane.target.clone().filter(|_| pane.remote_host_id.is_some());
+        if pending_target.is_some()
+            && self
+                .pending_terminal_creations
+                .iter()
+                .any(|creation| creation.target == pending_target)
+        {
+            self.status = Some(crate::locale::text(
+                "This host is already being connected.",
+            ));
+            cx.notify();
+            return;
+        }
         let reservation = match self.reserve_new_workspace_terminal_tab(
             pane,
             tab_title.to_string(),
@@ -5428,7 +5438,6 @@ impl RootView {
         ) {
             Ok(reservation) => reservation,
             Err(error) => {
-                self.finish_unreserved_terminal_creation();
                 self.status = Some(error);
                 cx.notify();
                 return;
@@ -5452,7 +5461,6 @@ impl RootView {
             let _ = self.workspace_runtime.remove_empty_pane(&pane_id);
             self.workspace_runtime
                 .remove_tab_layout(&reservation.tab_id);
-            self.finish_unreserved_terminal_creation();
             self.status = Some("The window size for the terminal pane could not be kept.".into());
             self.refresh_workspace_views(cx);
             cx.notify();
@@ -5460,10 +5468,12 @@ impl RootView {
         }
 
         if let Some(target) = target {
-            self.set_pending_terminal_creation_owner(
+            self.add_pending_terminal_creation(
                 reservation.tab_id.clone(),
                 pane_id.clone(),
                 reservation.generation,
+                pending_target,
+                tab_title,
             );
             if let Err(error) = self.open_workspace_terminal_pane(
                 terminal_open::WorkspaceTerminalOpenRequest {
@@ -5501,7 +5511,13 @@ impl RootView {
                 .get(&pane_id)
                 .copied()
                 .unwrap_or(reservation.generation);
-            self.set_pending_terminal_creation_owner(reservation.tab_id, pane_id, generation);
+            self.add_pending_terminal_creation(
+                reservation.tab_id,
+                pane_id,
+                generation,
+                pending_target,
+                tab_title,
+            );
         }
     }
 
@@ -5519,8 +5535,7 @@ impl RootView {
             has_workspace_resource_operation,
             &mut self.workspace_restore_generations,
             &mut self.workspace_restore_cancellations,
-            &mut self.pending_terminal_creation_owner,
-            &mut self.is_creating_session,
+            &mut self.pending_terminal_creations,
             &mut self.pending_pane_focus_intent,
             tab_id,
             pane_id,
@@ -5533,17 +5548,23 @@ impl RootView {
         rolled_back
     }
 
-    fn set_pending_terminal_creation_owner(
+    fn add_pending_terminal_creation(
         &mut self,
         tab_id: TabId,
         pane_id: PaneId,
         generation: u64,
+        target: Option<WorkspaceTargetRef>,
+        title: SharedString,
     ) {
-        self.pending_terminal_creation_owner = Some(PendingTerminalCreationOwner {
-            tab_id,
-            pane_id,
-            generation,
+        self.pending_terminal_creations.push(PendingTerminalCreation {
+            owner: PendingTerminalCreationOwner { tab_id, pane_id, generation },
+            target,
+            title,
         });
+    }
+
+    fn is_creating_session(&self) -> bool {
+        !self.pending_terminal_creations.is_empty()
     }
 
     fn finish_pending_terminal_creation(
@@ -5552,32 +5573,16 @@ impl RootView {
         pane_id: &PaneId,
         generation: u64,
     ) -> bool {
-        let owns_creation = self
-            .pending_terminal_creation_owner
-            .as_ref()
-            .is_some_and(|owner| owner.matches(tab_id, pane_id, generation));
-        if owns_creation {
-            self.pending_terminal_creation_owner = None;
-            self.is_creating_session = false;
-        }
-        owns_creation
-    }
-
-    fn finish_unreserved_terminal_creation(&mut self) {
-        if self.pending_terminal_creation_owner.is_none() {
-            self.is_creating_session = false;
-        }
+        let before = self.pending_terminal_creations.len();
+        self.pending_terminal_creations
+            .retain(|creation| !creation.owner.matches(tab_id, pane_id, generation));
+        self.pending_terminal_creations.len() != before
     }
 
     fn cancel_pending_terminal_creation_for_pane(&mut self, pane_id: &PaneId, generation: u64) {
-        let owner = self
-            .pending_terminal_creation_owner
-            .as_ref()
-            .filter(|owner| owner.pane_id == *pane_id && owner.generation == generation)
-            .cloned();
-        if let Some(owner) = owner {
-            self.finish_pending_terminal_creation(&owner.tab_id, &owner.pane_id, owner.generation);
-        }
+        self.pending_terminal_creations.retain(|creation| {
+            creation.owner.pane_id != *pane_id || creation.owner.generation != generation
+        });
     }
     fn handle_workbench_key_down(
         &mut self,

@@ -359,7 +359,7 @@ impl RootView {
         if self.secondary_close.is_some()
             || self.window_transfer_preparing.is_some()
             || self.pending_window_transfer.is_some()
-            || self.is_creating_session
+            || self.is_creating_session()
             || self
                 .workspace_runtime
                 .orphan_cleanup_sessions()
@@ -950,7 +950,7 @@ impl RootView {
         }
         if self.host_shutdown_requested
             || self.pending_quit_intent.is_some()
-            || self.is_creating_session
+            || self.is_creating_session()
             || self.pending_window_transfer.is_some()
         {
             return Err("Wait for the current window's operation to finish before moving the tab.");

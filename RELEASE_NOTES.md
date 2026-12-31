@@ -7,6 +7,7 @@ The newest version is at the top. Dustterm also shows the notes of a new version
 ### Fixed
 
 - The check whether a host is alive keeps its interval. Until now the time of a check, up to several seconds for a host that does not answer, was added to every interval.
+- A host that does not answer no longer holds back the other connections: they open while Dustterm still waits for it. The message about a failed connection names the host.
 
 ## 0.1.14
 

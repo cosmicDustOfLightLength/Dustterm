@@ -197,6 +197,6 @@ fn host_key_retry_is_current(root: &RootView, retry: &HostKeyRetry) -> bool {
                 && pane.phase == RuntimePanePhase::RestoreFailed
                 && root.workspace_restore_generations.get(&retry.pane_id) == Some(&retry.generation)
         }
-        None => retry.new_tab && !root.is_creating_session,
+        None => retry.new_tab,
     }
 }

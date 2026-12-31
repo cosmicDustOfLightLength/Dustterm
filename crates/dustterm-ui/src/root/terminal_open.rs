@@ -952,7 +952,19 @@ impl RootView {
                                     "Terminal startup failed and the pane state could not be updated.",
                                 ));
                             }
-                            root.status = Some(message.clone());
+                            // Many hosts can be connecting at once, so the message names the host.
+                            root.status = Some(
+                                root.pending_terminal_creations
+                                    .iter()
+                                    .find(|creation| {
+                                        creation.target.is_some()
+                                            && creation.owner.matches(&tab_id, &pane_id, generation)
+                                    })
+                                    .map_or_else(
+                                        || message.clone(),
+                                        |creation| format!("{}: {message}", creation.title).into(),
+                                    ),
+                            );
                             if let Some(controller) = root.workspace_controller.as_mut()
                                 && controller
                                     .restore_status(&WorkspaceRestoreItemId::Pane(pane_id.clone()))

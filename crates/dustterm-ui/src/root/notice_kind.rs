@@ -104,6 +104,13 @@ const SUCCESS: &[&str] = &[
 impl NoticeKind {
     /// Messages come from all over the program as finished texts, so their English source decides.
     pub(super) fn of(shown: &str) -> Self {
+        // "host name: message": the name is not a part of the message.
+        if let Some((_, message)) = shown.split_once(": ") {
+            let english = crate::locale::english(message);
+            if english != message {
+                return Self::of_english(&english);
+            }
+        }
         Self::of_english(&crate::locale::english(shown))
     }
 

@@ -115,7 +115,6 @@ A temporary connection cannot be duplicated.	Tymczasowego połączenia nie możn
 A temporary connection cannot be saved in a restorable workspace	Tymczasowego połączenia nie można zapisać w przywracanym obszarze roboczym
 A temporary external file target must be an SSH/SFTP endpoint	Tymczasowy zewnętrzny cel plików musi być punktem SSH/SFTP
 A terminal is already in another lifecycle operation; close was not committed.	Terminal wykonuje już inną operację; zamknięcia nie zatwierdzono.
-A terminal is being created. Try again when it finishes.	Trwa tworzenie terminala. Spróbuj ponownie po jego zakończeniu.
 A terminal is in another lifecycle operation; close was not committed and some pane rollback state failed.	Terminal wykonuje inną operację; zamknięcia nie zatwierdzono, a stanu części paneli nie udało się przywrócić.
 A tool is still closing. Retry after the previous operation finishes.	Narzędzie jeszcze się zamyka. Ponów po zakończeniu poprzedniej operacji.
 A transfer is being submitted	Trwa zlecanie przesyłania
@@ -208,7 +207,6 @@ Another process is using the data root; a full backup cannot run	Inny proces uż
 Another send is active; the broadcast has not started and its confirmation is preserved	Trwa inne wysyłanie; rozgłaszania nie rozpoczęto, a jego potwierdzenie zachowano
 Another tab is being prepared for a window move.	Inna karta jest przygotowywana do przeniesienia.
 Another tab opens only when the host has none. To open one anyway, right-click the host or its tab.	Nowa karta otwiera się tylko wtedy, gdy host nie ma żadnej. Kolejną otworzysz prawym przyciskiem na hoście albo na jego karcie.
-Another terminal is being created. Try again when it finishes.	Trwa tworzenie innego terminala. Spróbuj ponownie po jego zakończeniu.
 Any	Dowolny
 App appearance	Wygląd aplikacji
 App color scheme	Kolory aplikacji
@@ -4457,6 +4455,7 @@ This host draft has not been saved.	Szkic tego hosta nie został zapisany.
 This host has a ready session	Ten host ma gotową sesję
 This host has multiple terminals. Select the intended terminal in the workspace first.	Ten host ma kilka terminali. Najpierw wybierz właściwy terminal w obszarze roboczym.
 This host has no network address to copy.	Ten host nie ma adresu sieciowego do skopiowania.
+This host is already being connected.	Trwa już łączenie z tym hostem.
 This host no longer exists. Refresh and try again.	Tego hosta już nie ma. Odśwież i spróbuj ponownie.
 This host no longer exists. Refresh the list and try again.	Tego hosta już nie ma. Odśwież listę i spróbuj ponownie.
 This host no longer exists. Refresh the list.	Ten host już nie istnieje. Odśwież listę.

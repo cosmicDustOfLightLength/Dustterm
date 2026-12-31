@@ -1861,7 +1861,6 @@ pub(super) fn render_workbench(
                 .child(if show_empty_terminal {
                     empty_terminal_workspace_slot(
                         theme,
-                        root.is_creating_session,
                         root.connections_panel.is_some(),
                         cx.listener(RootView::create_local_terminal),
                         cx.listener(|root, _: &ClickEvent, window, cx| {
@@ -3957,7 +3956,6 @@ fn workspace_has_active_tab(root: &RootView) -> bool {
 
 fn empty_terminal_workspace_slot(
     theme: ThemeTokens,
-    is_creating: bool,
     can_create_host: bool,
     on_create: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
     on_create_host: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
@@ -4002,8 +4000,6 @@ fn empty_terminal_workspace_slot(
                         .label(create_label.clone())
                         .accessibility_label(create_label)
                         .min_w_24()
-                        .loading(is_creating)
-                        .disabled(is_creating)
                         .tab_stop(true)
                         .on_click(on_create),
                 )

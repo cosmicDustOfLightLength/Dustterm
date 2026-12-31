@@ -220,13 +220,7 @@ pub(super) fn accept_connection(
     {
         return;
     }
-    if root.is_creating_session {
-        root.status = Some(crate::locale::text(
-            "Another terminal is being created. Try again when it finishes.",
-        ));
-        cx.notify();
-        return;
-    }
+    let creations_before = root.pending_terminal_creations.len();
     root.create_terminal_for_target(
         TerminalTargetRequest::ExplicitHost {
             host_id: host_id.clone(),
@@ -235,7 +229,11 @@ pub(super) fn accept_connection(
         window,
         cx,
     );
-    let Some(owner) = root.pending_terminal_creation_owner.clone() else {
+    let Some(owner) = root
+        .pending_terminal_creations
+        .get(creations_before)
+        .map(|creation| creation.owner.clone())
+    else {
         return;
     };
     request.owner = Some(owner);

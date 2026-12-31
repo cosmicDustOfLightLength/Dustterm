@@ -41,7 +41,8 @@ use crate::{
         workspace_tabs::{WorkspaceTabEvent, WorkspaceTabKind},
     },
     root::{
-        CenterPanel, PendingPaneFocusIntent, PendingTerminalCreationOwner,
+        CenterPanel, PendingPaneFocusIntent, PendingTerminalCreation,
+        PendingTerminalCreationOwner,
         WorkspaceTerminalOpenKind,
         pane_input_runtime::advance_new_workspace_pane_focus_restore_generation,
         rollback_unpublished_terminal_creation_state,
@@ -61,6 +62,10 @@ use crate::{
         workspace_transient::without_transient_resources,
     },
 };
+
+fn pending_creation(owner: PendingTerminalCreationOwner) -> Vec<PendingTerminalCreation> {
+    vec![PendingTerminalCreation { owner, target: None, title: "local".into() }]
+}
 
 #[test]
 fn pending_terminal_creation_owner_rejects_stale_generation() {
@@ -112,12 +117,11 @@ fn unpublished_terminal_creation_rollback_removes_ghost_and_rejects_stale_genera
     let mut generations = HashMap::from([(pane_id.clone(), 11)]);
     let cancellation = CancellationToken::new();
     let mut cancellations = HashMap::from([(pane_id.clone(), cancellation.clone())]);
-    let mut owner = Some(PendingTerminalCreationOwner {
+    let mut owner = pending_creation(PendingTerminalCreationOwner {
         tab_id: tab_id.clone(),
         pane_id: pane_id.clone(),
         generation: 11,
     });
-    let mut is_creating = true;
     let mut pending_focus = Some(PendingPaneFocusIntent {
         generation: 1,
         tab_id: tab_id.clone(),
@@ -134,7 +138,6 @@ fn unpublished_terminal_creation_rollback_removes_ghost_and_rejects_stale_genera
         &mut generations,
         &mut cancellations,
         &mut owner,
-        &mut is_creating,
         &mut pending_focus,
         &tab_id,
         &pane_id,
@@ -145,8 +148,7 @@ fn unpublished_terminal_creation_rollback_removes_ghost_and_rejects_stale_genera
     assert!(cancellation.is_cancelled());
     assert!(!cancellations.contains_key(&pane_id));
     assert!(!generations.contains_key(&pane_id));
-    assert!(owner.is_none());
-    assert!(!is_creating);
+    assert!(owner.is_empty());
     assert!(pending_focus.is_none());
 
     runtime
@@ -159,12 +161,11 @@ fn unpublished_terminal_creation_rollback_removes_ghost_and_rejects_stale_genera
     generations.insert(pane_id.clone(), 12);
     let newer_cancellation = CancellationToken::new();
     cancellations.insert(pane_id.clone(), newer_cancellation.clone());
-    owner = Some(PendingTerminalCreationOwner {
+    owner = pending_creation(PendingTerminalCreationOwner {
         tab_id: tab_id.clone(),
         pane_id: pane_id.clone(),
         generation: 12,
     });
-    is_creating = true;
     pending_focus = Some(PendingPaneFocusIntent {
         generation: 2,
         tab_id: tab_id.clone(),
@@ -181,7 +182,6 @@ fn unpublished_terminal_creation_rollback_removes_ghost_and_rejects_stale_genera
         &mut generations,
         &mut cancellations,
         &mut owner,
-        &mut is_creating,
         &mut pending_focus,
         &tab_id,
         &pane_id,
@@ -191,8 +191,7 @@ fn unpublished_terminal_creation_rollback_removes_ghost_and_rejects_stale_genera
     assert!(runtime.tab_layout(&tab_id).is_some());
     assert!(!newer_cancellation.is_cancelled());
     assert_eq!(generations.get(&pane_id), Some(&12));
-    assert_eq!(owner.as_ref().map(|owner| owner.generation), Some(12));
-    assert!(is_creating);
+    assert_eq!(owner[0].owner.generation, 12);
     assert!(pending_focus.is_some());
 }
 
@@ -217,12 +216,11 @@ fn unpublished_terminal_rollback_preserves_published_split_and_cleanup_resources
     let mut generations = HashMap::from([(pane_id.clone(), 3)]);
     let token = CancellationToken::new();
     let mut cancellations = HashMap::from([(pane_id.clone(), token.clone())]);
-    let mut owner = Some(PendingTerminalCreationOwner {
+    let mut owner = pending_creation(PendingTerminalCreationOwner {
         tab_id: tab_id.clone(),
         pane_id: pane_id.clone(),
         generation: 3,
     });
-    let mut is_creating = true;
     let mut pending_focus = None;
 
     assert!(!rollback_unpublished_terminal_creation_state(
@@ -232,7 +230,6 @@ fn unpublished_terminal_rollback_preserves_published_split_and_cleanup_resources
         &mut generations,
         &mut cancellations,
         &mut owner,
-        &mut is_creating,
         &mut pending_focus,
         &tab_id,
         &pane_id,
@@ -273,12 +270,11 @@ fn unpublished_terminal_rollback_preserves_published_split_and_cleanup_resources
     let mut split_generations = HashMap::from([(split_pane_id.clone(), 4)]);
     let split_token = CancellationToken::new();
     let mut split_cancellations = HashMap::from([(split_pane_id.clone(), split_token.clone())]);
-    let mut split_owner = Some(PendingTerminalCreationOwner {
+    let mut split_owner = pending_creation(PendingTerminalCreationOwner {
         tab_id: split_tab_id.clone(),
         pane_id: split_pane_id.clone(),
         generation: 4,
     });
-    let mut split_is_creating = true;
     let mut split_focus = None;
 
     assert!(!rollback_unpublished_terminal_creation_state(
@@ -288,7 +284,6 @@ fn unpublished_terminal_rollback_preserves_published_split_and_cleanup_resources
         &mut split_generations,
         &mut split_cancellations,
         &mut split_owner,
-        &mut split_is_creating,
         &mut split_focus,
         &split_tab_id,
         &split_pane_id,
@@ -331,12 +326,11 @@ fn unpublished_terminal_rollback_preserves_published_split_and_cleanup_resources
     let cleanup_token = CancellationToken::new();
     let mut cleanup_cancellations =
         HashMap::from([(cleanup_pane_id.clone(), cleanup_token.clone())]);
-    let mut cleanup_owner = Some(PendingTerminalCreationOwner {
+    let mut cleanup_owner = pending_creation(PendingTerminalCreationOwner {
         tab_id: cleanup_tab_id.clone(),
         pane_id: cleanup_pane_id.clone(),
         generation: 5,
     });
-    let mut cleanup_is_creating = true;
     let mut cleanup_focus = None;
 
     assert!(!rollback_unpublished_terminal_creation_state(
@@ -346,7 +340,6 @@ fn unpublished_terminal_rollback_preserves_published_split_and_cleanup_resources
         &mut cleanup_generations,
         &mut cleanup_cancellations,
         &mut cleanup_owner,
-        &mut cleanup_is_creating,
         &mut cleanup_focus,
         &cleanup_tab_id,
         &cleanup_pane_id,
