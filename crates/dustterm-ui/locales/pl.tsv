@@ -273,6 +273,7 @@ Binding '{}' for action '{}' is consumed by terminal copy or interrupt inside th
 Binding '{}' for action '{}' is invalid: {}	Skrót „{}” dla akcji „{}” jest nieprawidłowy: {}
 Binding '{}' for action '{}' is unavailable on this platform: {}	Skrót „{}” dla akcji „{}” jest niedostępny w tym systemie: {}
 Binding target ID	ID celu powiązania
+Black	Czarny
 Blink cursor	Migający kursor
 Blink of LED RX and LED TX	Mignięcie diod led RX i led TX
 Block	Blok
@@ -287,6 +288,14 @@ Bottom	Dół
 Bottom left	Lewy dolny róg
 Bottom right	Prawy dolny róg
 Bridge	Mostek
+Bright black	Jasny czarny
+Bright blue	Jasny niebieski
+Bright cyan	Jasny turkusowy
+Bright green	Jasny zielony
+Bright magenta	Jasny purpurowy
+Bright red	Jasny czerwony
+Bright white	Jasny biały
+Bright yellow	Jasny żółty
 Broadcast	Rozgłaszanie
 Broadcast cancelled	Rozgłaszanie anulowano
 Broadcast finished: {delivered} sent, {failed} failed, {cancelled} cancelled; {history_failures} history entries were not saved, exit status is not tracked	Rozgłaszanie zakończone. Wysłane: {}, nieudane: {}, anulowane: {}; niezapisane wpisy historii: {}, kod wyjścia nie jest śledzony
@@ -868,6 +877,7 @@ Custom keyword colors require at least one color for each of the light and dark 
 Custom listen address	Własny adres nasłuchu
 Customize language, appearance mode, app color scheme, density, and workbench background. Changes apply immediately.	Język, tryb jasny lub ciemny, kolory, gęstość i tło. Zmiany działają od razu.
 Cut	Wytnij
+Cyan	Turkusowy
 DNS lookup	Zapytanie DNS
 Dark	Ciemny
 Dark theme	Motyw ciemny
@@ -1320,6 +1330,7 @@ Global transfers	Przesyłania łącznie
 Go to entered path	Przejdź do wpisanej ścieżki
 Go to entered path (Enter)	Przejdź do wpisanej ścieżki (Enter)
 Gray	Szary
+Green	Zielony
 Grid	Siatka
 Group	Grupa
 Group and 1 host were deleted.	Usunięto grupę i 1 host.
@@ -1700,6 +1711,7 @@ Looking up the file target name was cancelled	Wyszukiwanie nazwy celu plików an
 Loopback	Pętla zwrotna
 Low	Niski
 Machine	Komputer
+Magenta	Purpurowy
 Manage icon placement, order, visibility, and tool panel direction across the top bar, left sidebar footer (left/right), and right rail. You can also drag icons directly on the workbench toolbars.	Położenie, kolejność i widoczność ikon oraz kierunek paneli. Ikony możesz też przeciągać bezpośrednio na paskach.
 Manual	Ręcznie
 Mark secret	Oznacz jako tajne
@@ -2204,6 +2216,7 @@ Profile saved.	Profil zapisano.
 Profile validation failed. Review the messages below.	Profil zawiera błędy. Sprawdź komunikaty poniżej.
 Profiles	Profile
 Program files	Pliki programu
+Programs in the terminal choose from the 16 named colors, for example ls and grep.	Z 16 kolorów o nazwach korzystają programy w terminalu, na przykład ls i grep.
 Programs on a server, such as tmux and vim, can copy text to the clipboard of this computer. They cannot read it.	Programy na serwerze, np. tmux i vim, mogą kopiować tekst do schowka tego komputera. Odczytać go nie mogą.
 Protect with this password	Chroń tym hasłem
 Protecting the copied password file failed	Nie udało się zabezpieczyć skopiowanego pliku z hasłami
@@ -2335,6 +2348,7 @@ Recovery pending	Oczekuje na odzyskanie
 Recovery readback is incomplete; review it again.	Ponowny odczyt przy odzyskiwaniu jest niepełny; sprawdź jeszcze raz.
 Recovery was interrupted	Odzyskiwanie przerwano
 Recovery was interrupted; data may be intermediate	Odzyskiwanie przerwano; dane mogą być w stanie pośrednim
+Red	Czerwony
 Redo	Ponów
 Reference	Odwołanie
 Refresh	Odśwież
@@ -4700,6 +4714,7 @@ Web ports	Porty WWW
 Web server processes	Procesy serwerów WWW
 When a device restarts or is plugged in again, its open tab connects by itself. Works for saved serial hosts too.	Gdy urządzenie się zrestartuje albo podłączysz je ponownie, otwarta karta połączy się sama. Działa też dla zapisanych hostów szeregowych.
 When off, Dustterm starts without tabs and does not save which ones were open.	Po wyłączeniu Dustterm startuje bez kart i nie zapisuje, które były otwarte.
+White	Biały
 Whole word	Cały wyraz
 Wildcard or negated patterns are not imported as separate hosts	Wzorców z gwiazdką lub negacją nie importuje się jako osobnych hostów
 Will be sent to {} panes	Zostanie wysłane do paneli: {}
@@ -4773,6 +4788,7 @@ Writing the terminal input timed out	Przekroczono czas zapisu do terminala
 Writing to Telnet TCP failed	Zapis do połączenia Telnet nie powiódł się
 Writing to terminal…	Wysyłanie do terminala…
 Writing to the serial session failed	Zapis do portu szeregowego nie powiódł się
+Yellow	Żółty
 You can reload tmux sessions for this target.	Możesz wczytać ponownie sesje tmux dla tego celu.
 You can retry collecting system metrics for this target.	Możesz ponowić zbieranie pomiarów systemu dla tego celu.
 You do not have any snippets yet.	Nie masz jeszcze snippetów.

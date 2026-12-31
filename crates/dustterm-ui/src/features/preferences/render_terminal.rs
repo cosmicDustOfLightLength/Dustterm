@@ -40,7 +40,11 @@ use super::{
         settings_group, settings_group_body, settings_page_header,
         settings_readable_width, settings_row, settings_scroll_page, settings_section_heading,
     },
-    panel::{PreferencesPanel, SettingsInputs, SettingsSuccessStatus},
+    panel::{
+        PreferencesPanel, SettingsInputs, SettingsSuccessStatus,
+        color_fields::{ColorField, ColorTarget, OWN_TERMINAL_COLORS, TerminalSlot},
+    },
+    render_app_palette::color_field_row,
     render_settings::{
         SettingsGridGap, issue_row, settings_choice_variant_fill, settings_grid_rows,
         settings_input, settings_issue_row,
@@ -389,6 +393,8 @@ impl PreferencesPanel {
             .into_any_element(),
         ];
 
+        let own_colors_selected =
+            terminal.custom_color_scheme_id.as_deref() == Some(OWN_TERMINAL_COLORS);
         let font_family_columns: &[f32] = if medium_layout { &[1.0, 1.0] } else { &[1.0] };
         let font_metric_columns: &[f32] = if wide_layout {
             &[1.0, 1.0, 1.0, 1.0]
@@ -430,6 +436,8 @@ impl PreferencesPanel {
                                             .custom_color_scheme_id
                                             .is_none()
                                             .then_some(terminal.color_scheme),
+                                        own_preview_colors(&terminal, is_dark),
+                                        own_colors_selected,
                                         is_dark,
                                         scheme_columns,
                                         locked,
@@ -440,6 +448,16 @@ impl PreferencesPanel {
                                         custom_scheme_picker(&terminal, locked, theme, cx),
                                         |body, custom_list| body.child(custom_list),
                                     )
+                                    .when(own_colors_selected, |body| {
+                                        body.child(terminal_color_editor(
+                                            &self.color_fields,
+                                            is_dark,
+                                            locked,
+                                            medium_layout,
+                                            theme,
+                                            cx,
+                                        ))
+                                    })
                                     .child(font_preview(
                                         &terminal,
                                         is_dark,
@@ -1065,20 +1083,24 @@ fn field_label(label: SharedString, theme: ThemeTokens) -> gpui_kit::Div {
 fn scheme_picker(
     id_prefix: &'static str,
     current: Option<TerminalColorScheme>,
+    own: TerminalPreviewColors,
+    own_selected: bool,
     is_dark: bool,
     column_weights: &[f32],
     disabled: bool,
     theme: ThemeTokens,
     cx: &mut Context<PreferencesPanel>,
 ) -> impl IntoElement {
+    let ready = SCHEME_OPTIONS.iter().map(|option| {
+        let colors = terminal_preview_colors(option.value, is_dark);
+        let selected = current == Some(option.value);
+        (option.id, SharedString::from(option.label), colors, selected, Some(option.value))
+    });
+    let custom = crate::locale::text("Custom");
     let cards =
-        SCHEME_OPTIONS
-            .iter()
-            .copied()
-            .map(|option| {
-                let selected = current == Some(option.value);
-                let value = option.value;
-                let colors = terminal_preview_colors(value, is_dark);
+        ready
+            .chain(std::iter::once(("custom", custom, own, own_selected, None)))
+            .map(|(id, label, colors, selected, value)| {
                 let swatches = [
                     colors.background,
                     colors.foreground,
@@ -1091,7 +1113,7 @@ fn scheme_picker(
                     theme.muted_surface()
                 };
                 let fg = theme.settings_choice_foreground(selected);
-                Button::new(format!("{id_prefix}-{}", option.id))
+                Button::new(format!("{id_prefix}-{id}"))
                     .w_full()
                     .min_w(px(0.))
                     .h_auto()
@@ -1127,8 +1149,7 @@ fn scheme_picker(
                     .focus_ring(true)
                     .disabled(disabled)
                     .accessibility_label(crate::locale::text(format!(
-                        "{} terminal theme",
-                        option.label
+                        "{label} terminal theme"
                     )))
                     .child(
                         div()
@@ -1157,7 +1178,7 @@ fn scheme_picker(
                                                 theme.settings_medium_font_weight()
                                             })
                                             .text_color(fg)
-                                            .child(option.label),
+                                            .child(label),
                                     )
                                     .when(selected, |row| {
                                         row.child(
@@ -1181,8 +1202,10 @@ fn scheme_picker(
                                     })),
                             ),
                     )
-                    .on_click(cx.listener(move |panel, _: &ClickEvent, _, cx| {
-                        panel.edit_settings(|settings| set_terminal_scheme(settings, value), cx);
+                    .on_click(cx.listener(move |panel, _: &ClickEvent, window, cx| match value {
+                        Some(value) => panel
+                            .edit_settings(|settings| set_terminal_scheme(settings, value), cx),
+                        None => panel.choose_own_terminal_colors(is_dark, window, cx),
                     }))
                     .into_any_element()
             })
@@ -1196,11 +1219,17 @@ fn custom_scheme_picker(
     theme: ThemeTokens,
     cx: &mut Context<PreferencesPanel>,
 ) -> Option<impl IntoElement> {
-    if terminal.custom_color_schemes.is_empty() {
+    // The own colours have their card among the ready schemes.
+    let imported = terminal
+        .custom_color_schemes
+        .iter()
+        .filter(|scheme| scheme.id != OWN_TERMINAL_COLORS)
+        .collect::<Vec<_>>();
+    if imported.is_empty() {
         return None;
     }
     let mut list = div().w_full().min_w(px(0.)).flex().flex_col().gap_2();
-    for scheme in &terminal.custom_color_schemes {
+    for scheme in imported {
         let selected = terminal.custom_color_scheme_id.as_deref() == Some(scheme.id.as_str());
         let select_id = scheme.id.clone();
         let delete_id = scheme.id.clone();
@@ -1349,7 +1378,23 @@ fn preview_rgb(color: &str) -> Option<u32> {
 fn custom_preview_colors(
     terminal: &dustterm_application::preferences::TerminalSettings,
 ) -> Option<TerminalPreviewColors> {
-    let id = terminal.custom_color_scheme_id.as_deref()?;
+    scheme_preview_colors(terminal, terminal.custom_color_scheme_id.as_deref()?)
+}
+
+/// The own colours, or the current ones that they will begin with.
+fn own_preview_colors(
+    terminal: &dustterm_application::preferences::TerminalSettings,
+    is_dark: bool,
+) -> TerminalPreviewColors {
+    scheme_preview_colors(terminal, OWN_TERMINAL_COLORS)
+        .or_else(|| custom_preview_colors(terminal))
+        .unwrap_or_else(|| terminal_preview_colors(terminal.color_scheme, is_dark))
+}
+
+fn scheme_preview_colors(
+    terminal: &dustterm_application::preferences::TerminalSettings,
+    id: &str,
+) -> Option<TerminalPreviewColors> {
     let scheme = terminal
         .custom_color_schemes
         .iter()
@@ -1361,6 +1406,81 @@ fn custom_preview_colors(
         green: preview_rgb(&scheme.ansi[2])?,
         cyan: preview_rgb(&scheme.ansi[6])?,
     })
+}
+
+/// The own colours of the terminal: the main ones and the 16 that programs ask for.
+fn terminal_color_editor(
+    fields: &[ColorField],
+    is_dark: bool,
+    locked: bool,
+    wide: bool,
+    theme: ThemeTokens,
+    cx: &mut Context<PreferencesPanel>,
+) -> impl IntoElement {
+    let columns = if wide { &[1.0, 1.0][..] } else { &[1.0] };
+    let grid = |ansi: bool| {
+        let rows = fields
+            .iter()
+            .filter(|field| match field.target {
+                ColorTarget::Terminal(TerminalSlot::Ansi(_)) => ansi,
+                ColorTarget::Terminal(_) => !ansi,
+                ColorTarget::App { .. } => false,
+            })
+            .map(|field| color_field_row(field, locked, theme, cx).into_any_element())
+            .collect::<Vec<_>>();
+        settings_grid_rows(rows, columns, SettingsGridGap::Pairs, false)
+    };
+    let (main, ansi) = (grid(false), grid(true));
+    let panel = cx.entity().downgrade();
+    div()
+        .id("terminal-color-editor")
+        .w_full()
+        .flex()
+        .flex_col()
+        .gap(theme.metrics.gap)
+        .p(theme.metrics.panel_padding)
+        .rounded(theme.control_radius)
+        .border_1()
+        .border_color(theme.border)
+        .child(
+            div().w_full().flex().justify_end().child(
+                Button::new("terminal-colors-copy")
+                    .small()
+                    .outline()
+                    .icon(IconName::Copy)
+                    .label(crate::locale::text("Copy from a palette"))
+                    .disabled(locked)
+                    .dropdown_menu(move |mut menu, _, _| {
+                        for option in SCHEME_OPTIONS {
+                            let panel = panel.clone();
+                            menu = menu.item(PopupMenuItem::new(option.label).on_click(
+                                move |_, window, app| {
+                                    let _ = panel.update(app, |panel, cx| {
+                                        panel.copy_terminal_colors(
+                                            option.value,
+                                            is_dark,
+                                            window,
+                                            cx,
+                                        );
+                                    });
+                                },
+                            ));
+                        }
+                        menu
+                    }),
+            ),
+        )
+        .child(main)
+        .child(div().w_full().h(px(1.)).bg(theme.border))
+        .child(ansi)
+        .child(
+            div()
+                .text_size(theme.text_xs)
+                .text_color(theme.muted)
+                .child(crate::locale::text(
+                    "Programs in the terminal choose from the 16 named colors, for example ls and grep.",
+                )),
+        )
 }
 
 fn set_terminal_scheme(settings: &mut SettingsSnapshot, value: TerminalColorScheme) {
