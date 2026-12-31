@@ -13,6 +13,7 @@ If you still have 0.1.9 or older, download and start the `setup.exe` file by han
 
 ### Changed
 
+- The shell of a new SSH host is started by the server, like a usual login; the extras of Dustterm can be chosen on the Terminal page of the host. Saved hosts keep what they have.
 - The dot next to a host is half as big.
 - The groups of connected serial ports and of Android phones can be unpinned, like any other group: right-click the group. An unpinned one stands below the other groups.
 - The dot next to a host is in the lower right corner of the icon. It is green when the host answers, red when it does not, and gray when **Check whether the host is alive** is off.

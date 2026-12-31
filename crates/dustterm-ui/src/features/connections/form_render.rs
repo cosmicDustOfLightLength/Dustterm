@@ -2549,14 +2549,14 @@ fn render_ssh_terminal(
     let field_scope = host_editor_scope(editor, "terminal");
     let shell_start = RadioGroup::horizontal("host-shell-start")
         .disabled(disabled)
-        .selected_index(Some(usize::from(editor.plain_shell)))
+        .selected_index(Some(usize::from(!editor.plain_shell)))
         .children([
-            Radio::new("integration").label(crate::locale::text("With extras of Dustterm")),
             Radio::new("plain").label(crate::locale::text("By the server")),
+            Radio::new("integration").label(crate::locale::text("With extras of Dustterm")),
         ])
         .on_change(cx.listener(|panel, index: &usize, _, cx| {
             if let Some(editor) = panel.editor.as_mut() {
-                editor.plain_shell = *index == 1;
+                editor.plain_shell = *index == 0;
             }
             cx.notify();
         }));

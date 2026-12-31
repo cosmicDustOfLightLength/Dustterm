@@ -308,6 +308,8 @@ fn entry_to_draft(
         terminal_options: HostTerminalOptions {
             forward_agent: entry.forward_agent,
             host_key_policy,
+            // As for a host added by hand.
+            plain_shell: true,
             ..Default::default()
         },
         sftp_options: Default::default(),

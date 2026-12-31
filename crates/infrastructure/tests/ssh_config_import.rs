@@ -89,6 +89,8 @@ async fn strict_host_key_policy_is_preserved_and_unsupported_values_are_skipped(
             .host_key_policy,
         SshHostKeyPolicy::Strict
     );
+    // As for a host added by hand.
+    assert!(saved.iter().all(|host| host.terminal_options.plain_shell));
     for name in ["relaxed", "disabled"] {
         assert_eq!(
             saved

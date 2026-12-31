@@ -721,9 +721,7 @@ impl HostEditor {
             validation_issue: None,
             selected_group,
             alive_check: host.as_ref().and_then(|value| value.alive_check),
-            plain_shell: host
-                .as_ref()
-                .is_some_and(|value| value.terminal_options.plain_shell),
+            plain_shell: starts_plain_shell(host.as_ref()),
             forward_agent: host
                 .as_ref()
                 .is_some_and(|value| value.terminal_options.forward_agent),
@@ -1630,7 +1628,7 @@ impl HostEditor {
             self.inputs = self.new_protocol_inputs(protocol, window, cx);
             self.authentication_mode = default_authentication(protocol);
             self.private_key_input_mode = PrivateKeyInputMode::File;
-            self.plain_shell = false;
+            self.plain_shell = true;
             self.forward_agent = false;
             self.host_key_policy = SshHostKeyPolicy::AutoTrust;
             self.sftp_enabled = true;
@@ -1996,6 +1994,13 @@ fn serial_flow_options() -> Vec<SerialSelectOption<SerialFlowControl>> {
     .into_iter()
     .map(|(value, label)| SerialSelectOption { value, label })
     .collect()
+}
+
+/// A new SSH host starts the usual way; the extras are turned on by the user.
+pub(super) fn starts_plain_shell(host: Option<&ManagedHost>) -> bool {
+    host.is_none_or(|host| {
+        host.protocol != RemoteProtocol::Ssh || host.terminal_options.plain_shell
+    })
 }
 
 pub(super) fn default_authentication(protocol: RemoteProtocol) -> HostAuthenticationMode {

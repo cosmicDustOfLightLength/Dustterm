@@ -614,6 +614,18 @@ fn reverted_authentication_and_group_close_without_discard(app: &mut TestAppCont
     }
 }
 
+#[test]
+fn only_a_saved_ssh_host_starts_with_the_extras() {
+    use super::super::form::starts_plain_shell;
+    assert!(starts_plain_shell(None));
+    let mut host = existing_host();
+    host.protocol = RemoteProtocol::Ssh;
+    host.terminal_options.plain_shell = false;
+    assert!(!starts_plain_shell(Some(&host)));
+    host.protocol = RemoteProtocol::Sftp;
+    assert!(starts_plain_shell(Some(&host)));
+}
+
 fn existing_host() -> ManagedHost {
     ManagedHost {
         icon: None,
