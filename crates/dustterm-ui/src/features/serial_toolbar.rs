@@ -192,14 +192,17 @@ impl Render for SerialDebugToolbar {
                 3,
             ),
         ];
-        div()
-            .id("serial-debug-toolbar")
-            .w_full()
-            .min_w_0()
-            .overflow_x_scroll()
-            .flex()
-            .items_center()
-            .gap(theme.metrics.gap)
+        let row = |id: &'static str| {
+            div()
+                .id(id)
+                .w_full()
+                .min_w_0()
+                .overflow_x_scroll()
+                .flex()
+                .items_center()
+                .gap(theme.metrics.gap)
+        };
+        let receiving = row("serial-receive-controls")
             .child(
                 Button::new("serial-speed")
                     .compact()
@@ -253,7 +256,8 @@ impl Render for SerialDebugToolbar {
                         }
                         cx.emit(SerialToolbarEvent::UpdateDisplayOptions(next));
                     }))
-            }))
+            }));
+        let sending = row("serial-send-controls")
             .child(
                 div()
                     .id("serial-hex-input-group")
@@ -316,12 +320,16 @@ impl Render for SerialDebugToolbar {
                     }),
             )
             .children(
-                [(true, "DTR", self.dtr), (false, "RTS", self.rts)]
+                [
+                    (true, IconName::Plug, "DTR", self.dtr),
+                    (false, IconName::ArrowUpFromLine, "RTS", self.rts),
+                ]
                     .into_iter()
-                    .map(|(is_dtr, label, state)| {
+                    .map(|(is_dtr, icon, label, state)| {
                         Button::new(if is_dtr { "serial-dtr" } else { "serial-rts" })
                             .compact()
                             .outline()
+                            .icon(icon)
                             .label(label)
                             .selected(state == Some(true))
                             .toggled(state == Some(true))
@@ -348,7 +356,16 @@ impl Render for SerialDebugToolbar {
                         .text_color(theme.error)
                         .child(crate::locale::text("Invalid hex")),
                 )
-            })
+            });
+        div()
+            .id("serial-debug-toolbar")
+            .w_full()
+            .min_w_0()
+            .flex()
+            .flex_col()
+            .gap(theme.metrics.gap)
+            .child(receiving)
+            .child(sending)
     }
 }
 
