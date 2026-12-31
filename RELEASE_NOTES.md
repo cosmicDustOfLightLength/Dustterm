@@ -25,7 +25,7 @@ If you still have 0.1.9 or older, download and start the `setup.exe` file by han
 
 - The **tmux** panel works with tmux 3.4 and 3.5, for example on Debian 13: it showed "A tmux session row has missing fields".
 - The field for hex data in the serial port controls can be typed into; before, the text went to the device as if typed in the terminal.
-- Snippets with a field to fill in, such as **Ping** and **Docker logs**, work again, and own ones can be saved with spaces in the braces, as in `ping {{ host }}`. Other text in braces, as in `docker ps --format '{{.Names}}'`, is kept as it is.
+- Snippets with a field to fill in, such as **Ping** and **Docker logs**, work, and own ones can be saved with spaces in the braces, as in `ping {{ host }}`. Other text in braces, as in `docker ps --format '{{.Names}}'`, is kept as it is.
 - Built-in snippets: five commands were listed twice, and **Find large files** and **HTTP request timing** can now be inserted into the prompt. The names of their fields are translated. The search finds them by their Polish names too.
 
 ### Removed
