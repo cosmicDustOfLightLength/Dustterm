@@ -6,6 +6,7 @@ use dustterm_domain::connections::RemoteShellDialect;
 use super::{BASH_HOOK, FISH_HOOK, POWERSHELL_HOOK, ZSH_ENV, ZSH_HOOK, ZSH_PROFILE, ZSH_RC};
 
 const MAX_REMOTE_STARTUP_COMMAND_BYTES: usize = 64 * 1024;
+const MAX_LOGIN_MESSAGE_BYTES: usize = 12 * 1024;
 const POSIX_CLEANUP_FUNCTION: &str = "__dustterm_cleanup() {\n\
     __dustterm_status=$?\n\
     trap - 0\n\
@@ -16,10 +17,9 @@ const POSIX_CLEANUP_FUNCTION: &str = "__dustterm_cleanup() {\n\
     exit \"$__dustterm_status\"\n\
   }";
 
-/// An SSH server shows the message of the day only when it starts the shell itself. Here the shell
-/// is started by a command, so the message is printed the same way: not for `~/.hushlogin`.
+/// An SSH server shows the message of the day and the last login only when it starts the shell
+/// itself, and the message only to the first session of a connection, which the shell probe uses up.
 const POSIX_PRINT_MOTD: &str = r#"__dustterm_print_motd() {
-  [ ! -e "${HOME:-}/.hushlogin" ] || return 0
   for __dustterm_motd in /run/motd.dynamic /etc/motd /etc/motd.d/*; do
     [ -f "$__dustterm_motd" ] && [ -r "$__dustterm_motd" ] || continue
     if [ "$__dustterm_motd" = /etc/motd ] && [ /etc/motd -ef /run/motd.dynamic ] 2>/dev/null; then
@@ -29,6 +29,56 @@ const POSIX_PRINT_MOTD: &str = r#"__dustterm_print_motd() {
   done
   return 0
 }"#;
+
+/// Reads the last login the way OpenSSH does. A record has 292 bytes, or 296 with a 64-bit time.
+const POSIX_PRINT_LAST_LOGIN: &str = r#"__dustterm_print_last_login() {
+  [ -r /var/log/lastlog ] || return 0
+  __dustterm_uid=$(id -u) || return 0
+  for __dustterm_size in 292 296; do
+    __dustterm_record() {
+      dd if=/var/log/lastlog bs="$__dustterm_size" skip="$__dustterm_uid" count=1 2>/dev/null
+    }
+    __dustterm_line=$(__dustterm_record | tail -c 288 | tr '\000' '\n' | head -n 1)
+    case "$__dustterm_line" in ssh*|pts/*|tty*) ;; *) continue ;; esac
+    __dustterm_time=$(__dustterm_record | od -An -tu4 -N4 | tr -d ' ')
+    case "$__dustterm_time" in ''|0|*[!0-9]*) continue ;; esac
+    __dustterm_time=$(LC_ALL=C date -d "@$__dustterm_time" '+%a %b %e %H:%M:%S %Y' 2>/dev/null) || return 0
+    __dustterm_from=$(__dustterm_record | tail -c 256 | tr '\000' '\n' | head -n 1 | tr -cd 'A-Za-z0-9.:%_-')
+    printf 'Last login: %s%s\n' "$__dustterm_time" "${__dustterm_from:+ from $__dustterm_from}"
+    return 0
+  done
+  return 0
+}"#;
+
+/// What the server would show at a login and will not show now. It has to run before the terminal
+/// is opened, because opening it is already a new login.
+pub(crate) fn login_message_command(kind: RemoteShellKind, plain_shell: bool) -> Option<String> {
+    let integrated = !plain_shell && kind != RemoteShellKind::Other;
+    let quote = match kind {
+        RemoteShellKind::Bash | RemoteShellKind::Zsh | RemoteShellKind::Other => posix_quote,
+        RemoteShellKind::Fish => fish_quote,
+        RemoteShellKind::PowerShell | RemoteShellKind::Unknown => return None,
+    };
+    let message = if integrated {
+        format!(
+            "{POSIX_PRINT_MOTD}\n{POSIX_PRINT_LAST_LOGIN}\n\
+             {{ __dustterm_print_motd\n\
+             grep -Eiqs '^[[:space:]]*PrintLastLog[[:space:]]+no' /etc/ssh/sshd_config || \
+             __dustterm_print_last_login; }}"
+        )
+    } else {
+        // The server itself shows the last login, and the message too when it does not use PAM.
+        format!(
+            "grep -Eqs '^[[:space:]]*session.*pam_motd' /etc/pam.d/sshd || exit 0\n\
+             ! grep -Eiqs '^[[:space:]]*UsePAM[[:space:]]+no' /etc/ssh/sshd_config || exit 0\n\
+             {POSIX_PRINT_MOTD}\n__dustterm_print_motd"
+        )
+    };
+    let script = format!(
+        "[ ! -e \"${{HOME:-}}/.hushlogin\" ] || exit 0\n{message} | head -c {MAX_LOGIN_MESSAGE_BYTES}"
+    );
+    Some(format!("/bin/sh -c {}", quote(&script)))
+}
 
 #[cfg(test)]
 #[path = "../../tests/unit/remote_startup.rs"]
@@ -260,7 +310,6 @@ fn posix_exec_wrapper_body(child_script: &str) -> String {
          __dustterm_write_script() {{ printf '%s' \"$2\" > \"$1\"; }}\n\
          trap '__dustterm_cleanup' 0\n\
          trap 'exit 129' HUP\ntrap 'exit 130' INT\ntrap 'exit 143' TERM\n\
-         {POSIX_PRINT_MOTD}\n__dustterm_print_motd\n\
          {child_script}"
     );
     wrapper

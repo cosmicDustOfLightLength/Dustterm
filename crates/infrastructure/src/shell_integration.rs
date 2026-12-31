@@ -14,7 +14,7 @@ use dustterm_domain::{connections::RemoteShellDialect, sessions::LocalSessionTar
 use uuid::Uuid;
 
 mod remote_startup;
-pub(crate) use remote_startup::remote_interactive_startup;
+pub(crate) use remote_startup::{login_message_command, remote_interactive_startup};
 
 const BASH_HOOK: &str = include_str!("shell_integration/scripts/bash.sh");
 const ZSH_ENV: &str = include_str!("shell_integration/scripts/zshenv.sh");

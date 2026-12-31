@@ -1570,15 +1570,14 @@ async fn exec_reports_streams_and_exit_without_closing_parent_lease() {
         .await
         .expect("the server starts its usual shell");
     assert!(!plain.shell_integration_enabled);
-    assert_eq!(
-        server
-            .exec_commands
-            .lock()
-            .unwrap_or_else(|poison| poison.into_inner())
-            .len(),
-        started,
-        "a plain shell sends no command"
-    );
+    let sent = server
+        .exec_commands
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner())[started..]
+        .to_vec();
+    assert_eq!(sent.len(), 1, "the server starts a plain shell, not a command");
+    let message = String::from_utf8_lossy(&sent[0]).into_owned();
+    assert!(message.contains("pam_motd") && message.contains("motd.dynamic"));
     let captured_startup = tokio::time::timeout(std::time::Duration::from_secs(1), async {
         loop {
             let startup = server

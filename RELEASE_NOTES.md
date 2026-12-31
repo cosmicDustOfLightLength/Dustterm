@@ -19,6 +19,10 @@ If you still have 0.1.9 or older, download and start the `setup.exe` file by han
 - The icon of a serial port no longer changes its colour; the dot tells its state: green when the device is connected, red when another program has the port, gray when the device is missing. On Windows it turns red after a connection that was refused, because looking for it in the background would disturb other programs.
 - The dot of an Android phone that does not answer is red.
 
+### Fixed
+
+- An SSH terminal shows both the message of the server and the last login, whichever start of the shell is chosen. The message was missing when the server started the shell, and the last login when Dustterm did.
+
 ## 0.1.12
 
 If you still have 0.1.9 or older, download and start the `setup.exe` file by hand once; see 0.1.10 below.

@@ -3,7 +3,7 @@ use dustterm_application::connections::RemoteShellKind;
 use dustterm_domain::connections::RemoteShellDialect;
 
 use super::{
-    POSIX_CLEANUP_FUNCTION, POSIX_PRINT_MOTD, posix_exec_wrapper_body, posix_quote, powershell_quote,
+    POSIX_CLEANUP_FUNCTION, POSIX_PRINT_LAST_LOGIN, POSIX_PRINT_MOTD, login_message_command, posix_exec_wrapper_body, posix_quote, powershell_quote,
     remote_interactive_startup, zsh_startup_scripts,
 };
 
@@ -166,7 +166,7 @@ fn cwd_with_nul_is_rejected() {
 
 #[cfg(unix)]
 #[test]
-fn the_message_of_the_day_is_printed_unless_the_user_is_quiet() {
+fn the_message_of_the_day_is_printed_once() {
     let root = tempfile::tempdir().unwrap();
     let path = |name: &str| root.path().join(name);
     std::fs::create_dir_all(path("run")).unwrap();
@@ -195,6 +195,47 @@ fn the_message_of_the_day_is_printed_unless_the_user_is_quiet() {
     std::os::unix::fs::symlink(path("run/motd.dynamic"), path("etc/motd")).unwrap();
     assert_eq!(print(), "dynamic\ntips\n");
 
+    // A user who wants no message gets none.
     std::fs::write(path("home/.hushlogin"), "").unwrap();
+    for plain in [false, true] {
+        let command = login_message_command(RemoteShellKind::Bash, plain).unwrap();
+        let output = std::process::Command::new("/bin/sh")
+            .args(["-c", &command])
+            .env("HOME", path("home"))
+            .output()
+            .unwrap();
+        assert!(output.status.success() && output.stdout.is_empty());
+    }
+    assert!(login_message_command(RemoteShellKind::PowerShell, false).is_none());
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn the_last_login_is_read_from_both_kinds_of_records() {
+    let root = tempfile::tempdir().unwrap();
+    let file = root.path().join("lastlog");
+    let script = POSIX_PRINT_LAST_LOGIN
+        .replace("/var/log/lastlog", file.to_str().unwrap())
+        .replace("$(id -u)", "3");
+    let print = || {
+        let output = std::process::Command::new("/bin/sh")
+            .args(["-c", &format!("{script}\n__dustterm_print_last_login")])
+            .env("TZ", "UTC")
+            .output()
+            .unwrap();
+        assert!(output.status.success() && output.stderr.is_empty());
+        String::from_utf8(output.stdout).unwrap()
+    };
     assert_eq!(print(), "");
+    for size in [292, 296] {
+        let mut records = vec![0_u8; size * 4];
+        std::fs::write(&file, &records).unwrap();
+        assert_eq!(print(), "");
+        let record = &mut records[size * 3..];
+        record[..4].copy_from_slice(&1_798_672_431_u32.to_ne_bytes());
+        record[size - 288..size - 283].copy_from_slice(b"pts/0");
+        record[size - 256..size - 245].copy_from_slice(b"192.168.5.2");
+        std::fs::write(&file, &records).unwrap();
+        assert_eq!(print(), "Last login: Wed Dec 30 23:13:51 2026 from 192.168.5.2\n");
+    }
 }

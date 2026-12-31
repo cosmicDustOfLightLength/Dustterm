@@ -222,6 +222,18 @@ impl SessionOpenCleanupOwner for SshLeaseCleanupOwner {
     }
 }
 
+/// Output of a command without a terminal has bare line ends.
+fn terminal_lines(text: &[u8]) -> Vec<u8> {
+    let mut lines = Vec::with_capacity(text.len() + 64);
+    for (index, byte) in text.iter().enumerate() {
+        if *byte == b'\n' && (index == 0 || text[index - 1] != b'\r') {
+            lines.push(b'\r');
+        }
+        lines.push(*byte);
+    }
+    lines
+}
+
 pub(super) struct SshTerminalOwner {
     pub peer: Arc<RusshPeer>,
     pub agent_grant: Option<Arc<AgentGrant>>,
@@ -230,6 +242,7 @@ pub(super) struct SshTerminalOwner {
 pub(super) async fn make_ssh_terminal_transport(
     mut channel: russh::Channel<Msg>,
     request: TerminalOpenRequest,
+    login_message: Vec<u8>,
     dialect: RemoteShellDialect,
     shell_kind: RemoteShellKind,
     request_timeout: Duration,
@@ -237,6 +250,11 @@ pub(super) async fn make_ssh_terminal_transport(
     cancel: CancellationToken,
 ) -> AppResult<SessionTransport> {
     let mut initial_messages = VecDeque::new();
+    if !login_message.is_empty() {
+        initial_messages.push_back(ChannelMsg::Data {
+            data: terminal_lines(&login_message).into(),
+        });
+    }
     let mut shell_integration_enabled = false;
     let mut shell_editing_nonce = None;
     let setup = async {

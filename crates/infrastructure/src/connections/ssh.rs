@@ -79,6 +79,7 @@ const MAX_SHELL_PROBE_OUTPUT_BYTES: usize = 16 * 1024;
 const SHELL_PROBE_TIMEOUT: Duration = Duration::from_secs(8);
 const POSIX_SHELL_PROBE_TIMEOUT: Duration = Duration::from_secs(4);
 const FALLBACK_SHELL_PROBE_TIMEOUT: Duration = Duration::from_secs(2);
+const LOGIN_MESSAGE_TIMEOUT: Duration = Duration::from_secs(3);
 const SHELL_PROBE_CLOSE_TIMEOUT: Duration = Duration::from_millis(100);
 const UNKNOWN_DYNAMIC_REMOTE_FORWARD_MESSAGE: &str =
     "The result of the earlier dynamic forward is unknown; close this connection, reconnect and try again";
@@ -660,6 +661,7 @@ impl RemoteConnectionHandle for RusshPeer {
         cancel: CancellationToken,
     ) -> AppResult<SessionTransport> {
         self.ensure_open()?;
+        let login_message = self.login_message(&request, &cancel).await?;
         let mut channel = self.open_session_channel(&cancel).await?;
         let agent = self
             .target
@@ -701,6 +703,7 @@ impl RemoteConnectionHandle for RusshPeer {
         let result = make_ssh_terminal_transport(
             channel,
             request,
+            login_message,
             self.shell_dialect,
             self.shell_kind,
             self.operation_timeout,
@@ -974,6 +977,31 @@ impl RemoteConnectionHandle for RusshPeer {
 }
 
 impl RusshPeer {
+    /// The message of the day and the last login; without an answer the terminal opens anyway.
+    async fn login_message(
+        &self,
+        request: &TerminalOpenRequest,
+        cancel: &CancellationToken,
+    ) -> AppResult<Vec<u8>> {
+        if request.command.is_some() || request.program.is_some() {
+            return Ok(Vec::new());
+        }
+        let Some(command) =
+            crate::shell_integration::login_message_command(self.shell_kind, request.plain_shell)
+        else {
+            return Ok(Vec::new());
+        };
+        let deadline = tokio::time::Instant::now() + LOGIN_MESSAGE_TIMEOUT.min(self.operation_timeout);
+        let cleanup_deadline = deadline + SHELL_PROBE_CLOSE_TIMEOUT;
+        let outcome =
+            run_shell_probe_command(&self.target, &command, cancel, deadline, cleanup_deadline)
+                .await?;
+        Ok(match outcome {
+            ShellProbeCommandOutcome::Output(output) => output,
+            _ => Vec::new(),
+        })
+    }
+
     fn cancel_session_transports(&self) {
         let session = &self.target;
         session.transport_cancel.cancel();
