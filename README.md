@@ -26,7 +26,7 @@ Dustterm is a native desktop terminal workbench built with Rust, GPUI, and GPUI 
 ### Terminals & multi-protocol connections
 
 - **Unified multi-protocol workbench.** Manage local shells (profile templates), SSH, standalone SFTP, Telnet, and serial devices (with a dedicated serial toolbar, speed changes in an open session, a filter that shows only the lines with a phrase, and an optional group of connected ports that fills itself). SSH supports passwords, private keys, SSH agents, configurable `known_hosts` policies, and an `~/.ssh/config` import wizard.
-- **Power-user terminal features.** Colored tab groups (preset + HSV custom colors), nested splits and Pane Zoom, multi-window zero-disconnect tab detach/merge, Vi Copy Mode, Quick Select (highlight and copy visible paths, URLs, and tokens), shell prompt jumping and copy-last-output, safe multiline paste preview, asciicast session recording, cursor-anchored command suggestions, keyword highlighting, synchronized broadcast input to selected panes, auto-reconnect, Quick Open, and Command Palette.
+- **Power-user terminal features.** Colored tab groups (preset + HSV custom colors), nested splits and Pane Zoom, multi-window zero-disconnect tab detach/merge, Vi Copy Mode, Quick Select (highlight and copy visible paths, URLs, and tokens), shell prompt jumping and copy-last-output, safe multiline paste preview, asciicast session recording, cursor-anchored command suggestions, keyword highlighting, synchronized broadcast input to selected panes, auto-reconnect, and Quick Open.
 
 ### File transfers, built-in editor & remote ops
 

@@ -14,7 +14,7 @@ fn project_toolbar_zones_respects_order_visibility_hidden_and_deduplication() {
             ToolbarItemId::Action(WorkbenchActionItemId::ToggleHostSidebar),
             ToolbarItemId::Tool(ToolRailToolId::Context),
             ToolbarItemId::Tool(ToolRailToolId::Logs),
-            ToolbarItemId::Action(WorkbenchActionItemId::CommandPalette),
+            ToolbarItemId::Action(WorkbenchActionItemId::KeyVault),
             ToolbarItemId::Action(WorkbenchActionItemId::Settings),
             ToolbarItemId::Action(WorkbenchActionItemId::SftpWorkbench),
             ToolbarItemId::Tool(ToolRailToolId::System),
@@ -49,7 +49,7 @@ fn project_toolbar_zones_respects_order_visibility_hidden_and_deduplication() {
     );
     assert_eq!(
         entries.top_right,
-        [ToolbarItemId::Action(WorkbenchActionItemId::CommandPalette)]
+        [ToolbarItemId::Action(WorkbenchActionItemId::KeyVault)]
     );
     assert!(entries.left_bottom.is_empty());
     assert_eq!(
@@ -78,7 +78,6 @@ fn default_toolbar_projection_places_sftp_top_right_and_splits_left_bottom() {
         [
             ToolbarItemId::Action(WorkbenchActionItemId::KeyVault),
             ToolbarItemId::Action(WorkbenchActionItemId::SftpWorkbench),
-            ToolbarItemId::Action(WorkbenchActionItemId::CommandPalette),
         ]
     );
     assert_eq!(
@@ -152,7 +151,6 @@ fn toolbar_item_presentation_covers_actions_and_tools() {
     let tool_instances = ToolPanels::default();
     for action in [
         WorkbenchActionItemId::ToggleHostSidebar,
-        WorkbenchActionItemId::CommandPalette,
         WorkbenchActionItemId::Settings,
         WorkbenchActionItemId::CreateHost,
         WorkbenchActionItemId::SftpWorkbench,

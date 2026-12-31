@@ -875,7 +875,6 @@ impl RootView {
                 }
                 ToolbarItemId::Action(
                     WorkbenchActionItemId::ToggleHostSidebar
-                    | WorkbenchActionItemId::CommandPalette
                     | WorkbenchActionItemId::Settings
                     | WorkbenchActionItemId::CreateHost,
                 ) => true,
@@ -1306,16 +1305,6 @@ pub(super) fn render_workbench(
     } else {
         crate::locale::text("Hide host sidebar")
     };
-    let command_palette_shortcut = crate::keybindings::effective_action_shortcut(
-        root.settings_snapshot
-            .as_ref()
-            .map(|settings| settings.keybindings.as_slice())
-            .unwrap_or(&[]),
-        crate::keybindings::KeybindingAction::WorkspaceCommandPalette,
-        crate::keybindings::KeybindingPlatform::current(),
-    );
-    let command_palette_tooltip =
-        workbench_command_palette_tooltip(command_palette_shortcut.as_deref());
     let toolbar_locked = root.preferences_panel.read(cx).toolbar_controls_locked();
     let active_toolbar_drag = root.reconcile_active_toolbar_drag(cx);
     let toolbar_ctx = super::toolbar_chrome::ToolbarRenderContext {
@@ -1325,7 +1314,6 @@ pub(super) fn render_workbench(
         panels,
         preferences_selected: root.preferences_tab_is_selected(),
         sftp_workbench_selected: root.shared_sftp_workbench_is_selected(),
-        command_palette_tooltip,
         sidebar_toggle_label,
         rail_button_height,
         toolbar_locked,
@@ -4022,16 +4010,6 @@ fn empty_terminal_workspace_slot(
             )
         })
         .into_any_element()
-}
-
-fn workbench_command_palette_tooltip(shortcut: Option<&str>) -> gpui_kit::SharedString {
-    match shortcut
-        .map(str::trim)
-        .filter(|binding| !binding.is_empty())
-    {
-        Some(shortcut) => crate::locale::text(format!("Command Palette ({shortcut})")),
-        None => crate::locale::text("Command Palette"),
-    }
 }
 
 pub(super) fn focused_workspace_pane(snapshot: &WorkspaceSessionSnapshot) -> Option<PaneId> {

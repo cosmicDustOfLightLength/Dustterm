@@ -127,7 +127,7 @@ pub(super) const MAIN_SHORTCUT_PRESENTATIONS: [MainShortcutPresentation; 15] = [
     },
 ];
 
-const GPUI_SHORTCUT_PRESENTATIONS: [MainShortcutPresentation; 39] = [
+const GPUI_SHORTCUT_PRESENTATIONS: [MainShortcutPresentation; 38] = [
     MainShortcutPresentation {
         action: "terminal.search",
         label_en: "Search terminal",
@@ -157,11 +157,6 @@ const GPUI_SHORTCUT_PRESENTATIONS: [MainShortcutPresentation; 39] = [
         action: "workspace.quickOpen",
         label_en: "Quick open",
         description_en: "Open quick navigation.",
-    },
-    MainShortcutPresentation {
-        action: "workspace.commandPalette",
-        label_en: "Command palette",
-        description_en: "Open the command palette.",
     },
     MainShortcutPresentation {
         action: "terminal.jumpPreviousPrompt",

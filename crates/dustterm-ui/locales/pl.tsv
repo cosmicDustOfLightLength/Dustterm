@@ -213,7 +213,6 @@ App color scheme: {name}	Kolory aplikacji: {}
 Appearance	Wygląd
 Appearance and font	Wygląd i czcionka
 Appears after a master password or a security key is turned on. A click locks or unlocks the key vault	Pojawia się po włączeniu hasła głównego lub klucza sprzętowego. Kliknięcie blokuje lub odblokowuje magazyn kluczy
-Application	Aplikacja
 Application version and license.	Wersja programu i licencja.
 Applies to new terminals only; restored or explicitly selected directories take precedence.	Dotyczy tylko nowych terminali; katalogi przywrócone lub wybrane jawnie mają pierwszeństwo.
 Apply	Zastosuj
@@ -492,7 +491,6 @@ Close tab tools	Zamykanie narzędzi karty
 Close tabs	Zamknij karty
 Close tabs outside group	Zamknij karty spoza grupy
 Close tabs to the right	Zamknij karty po prawej
-Close terminal pane	Zamknij panel terminala
 Close terminal tab	Zamknij kartę terminala
 Close terminal tab?	Zamknąć kartę terminala?
 Close the current modal before starting a split.	Zamknij bieżące okno dialogowe przed utworzeniem podziału.
@@ -534,8 +532,6 @@ Comfortable	Wygodna
 Comma separated; quote tags containing commas	Oddzielaj przecinkami; tagi z przecinkami ujmij w cudzysłów
 Comma-separated tags	Tagi oddzielone przecinkami
 Command	Polecenie
-Command Palette	Paleta poleceń
-Command Palette ({shortcut})	Paleta poleceń ({})
 Command block {} · {text_status} · {state_status}	Blok polecenia {} · {} · {}
 Command blocks	Bloki poleceń
 Command cannot be empty	Polecenie nie może być puste
@@ -557,7 +553,6 @@ Command history storage is unavailable; terminal operations can continue.	Zapis 
 Command history uses unsupported database version {version}. The original file was preserved and history is disabled.	Historia poleceń używa nieobsługiwanej wersji bazy {}. Oryginalny plik zachowano, a historię wyłączono.
 Command input was not acknowledged; output is not associated	Wpisania polecenia nie potwierdzono; wyjście nie jest z nim powiązane
 Command output changed; choose the action again	Wyjście polecenia się zmieniło; wybierz działanie ponownie
-Command palette	Paleta poleceń
 Command panel loading was cancelled	Anulowano wczytywanie panelu poleceń
 Command result was retained, but history could not be saved	Wynik polecenia zachowano, ale nie udało się zapisać historii
 Command services are unavailable.	Usługi poleceń są niedostępne.
@@ -1279,7 +1274,6 @@ Focus pane above	Przejdź do panelu powyżej
 Focus pane below	Przejdź do panelu poniżej
 Focus pane left	Przejdź do panelu po lewej
 Focus pane right	Przejdź do panelu po prawej
-Focus terminal	Przejdź do terminala
 Folder check is incomplete	Folder nie został w pełni sprawdzony
 Folder name	Nazwa folderu
 Folder name (relative or full path)	Nazwa folderu (względna lub pełna ścieżka)
@@ -1828,7 +1822,6 @@ New profile	Nowy profil
 New rule	Nowa reguła
 New session name	Nazwa nowej sesji
 New snippet	Nowy snippet
-New terminal tab	Nowa karta terminala
 New transfer tab	Nowa karta przesyłania
 New versions come from the releases on GitHub.	Nowe wersje pochodzą z wydań na GitHubie.
 New window	Nowe okno
@@ -1927,7 +1920,6 @@ No target is available.	Brak dostępnego celu.
 No target · select an SSH host or restore the current terminal	Brak celu · wybierz host SSH lub przywróć bieżący terminal
 No tasks	Brak zadań
 No terminal selected	Nie wybrano terminala
-No terminal target was captured when the palette opened.	Przy otwarciu palety nie zapamiętano celu terminala.
 No terminals are available for broadcast.	Brak terminali do rozgłaszania.
 No total duration limit · {en}	Bez limitu łącznego czasu · {limit_en}
 No transfer was queued:	Nic nie dodano do kolejki przesyłania:
@@ -2014,7 +2006,6 @@ Open a terminal to get started	Otwórz terminal, aby zacząć
 Open a text file from the file panel.	Otwórz plik tekstowy z panelu plików.
 Open a workflow first	Najpierw otwórz scenariusz
 Open command history	Otwórz historię poleceń
-Open command snippets	Otwórz snippety poleceń
 Open configuration folder	Otwórz folder konfiguracji
 Open connections keep running. When off, the X button closes the program completely.	Otwarte połączenia działają dalej. Po wyłączeniu przycisk X zamyka program całkowicie.
 Open container files	Otwórz pliki kontenera
@@ -2046,7 +2037,6 @@ Open terminal for {}	Otwórz terminal: {}
 Open the 	Otwórz: 
 Open the SFTP tool window.	Otwiera SFTP.
 Open the application settings and preferences tab	Otwórz kartę ustawień programu
-Open the command palette.	Otwiera paletę poleceń.
 Open the container management tool window.	Otwiera zarządzanie kontenerami.
 Open the current terminal's command history.	Otwiera historię poleceń bieżącego terminala.
 Open the dual-pane file browser and SFTP transfer workbench	Otwórz dwupanelową przeglądarkę plików i przesyłanie SFTP
@@ -2243,7 +2233,6 @@ Quick commands	Szybkie polecenia
 Quick fill into draft	Szybkie wstawienie do szkicu
 Quick fill into terminal	Szybkie wstawienie do terminala
 Quick open	Szybkie otwieranie
-Quickly search hosts, tabs, commands, and workflows	Szybko szukaj hostów, kart, poleceń i scenariuszy
 Quit	Zakończ
 Quit Dustterm	Zamknij Dustterm
 Quit the application.	Zamyka program.
@@ -2459,7 +2448,6 @@ Requesting	Wysyłanie żądania
 Requesting the configuration folder…	Otwieranie folderu konfiguracji…
 Required	Wymagane
 Requires a clean, trusted terminal prompt	Wymaga pustego, zaufanego wiersza poleceń
-Requires an open terminal	Wymaga otwartego terminala
 Rescan	Skanuj ponownie
 Rescan shells	Wyszukaj powłoki ponownie
 Reset font size	Przywróć rozmiar czcionki
@@ -2758,7 +2746,6 @@ Scrollback must be between 1,000 and 50,000 lines.	Historia przewijania musi mie
 Search	Szukaj
 Search a path for a keyword, at most 50 results	Szuka słowa w katalogu i podkatalogach, do 50 wyników
 Search above for this device or a saved SSH host with SFTP enabled.	Wyszukaj powyżej to urządzenie albo zapisany host SSH z włączonym SFTP.
-Search actions, tabs, files, hosts, or commands…	Szukaj akcji, kart, plików, hostów lub poleceń…
 Search command history	Szukaj w historii poleceń
 Search commands	Szukaj poleceń
 Search fonts	Szukaj czcionek
@@ -3368,10 +3355,6 @@ The bulk close contains duplicate tabs	Zamykanie grupowe zawiera powtórzone kar
 The bulk-close targets changed; select again	Karty do zamknięcia grupowego się zmieniły; wybierz ponownie
 The candidate pane is still owned by runtime state and was not cancelled; retry or inspect the workspace state.	Nowy panel jest nadal zajęty przez program i nie został anulowany; ponów lub sprawdź stan obszaru roboczego.
 The candidate pane was cleared, but the controller operation changed; refresh the workspace to reconcile it.	Nowy panel wyczyszczono, ale operacja w tle się zmieniła; odśwież obszar roboczy, aby to uzgodnić.
-The captured terminal closed or reconnected; no other terminal was selected.	Zapamiętany terminal się zamknął lub połączył ponownie; nie wybrano innego.
-The captured terminal input target is unavailable; clipboard text was not pasted.	Zapamiętany terminal nie przyjmuje wpisywania; tekstu ze schowka nie wklejono.
-The captured terminal input target is unavailable; no other terminal was selected.	Zapamiętany terminal nie przyjmuje wpisywania; nie wybrano innego.
-The captured terminal is unavailable or does not support this workspace action.	Zapamiętany terminal jest niedostępny lub nie obsługuje tego działania.
 The chosen path is not a directory	Wybrana ścieżka nie jest katalogiem
 The chosen terminal session does not exist	Wybranej sesji terminala nie ma
 The cleanup owner was retained, but the local container pane reservation could not be safely removed.	Zachowano właściciela sprzątania, ale rezerwacji panelu lokalnego kontenera nie udało się bezpiecznie usunąć.

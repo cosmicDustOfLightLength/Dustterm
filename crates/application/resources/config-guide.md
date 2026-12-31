@@ -67,7 +67,7 @@ Local sessions also use local directories and PATH commands; Git follows the `gi
 
 These are logical pixels without the `4px` resize handle. If the window is too small the sizes are reduced temporarily and never written back. A missing table or field uses the default and does not change `schema_version = 1`.
 
-`toolRail.order` is the order of the 5 built-in actions (`toggleHostSidebar`, `sftpWorkbench`, `commandPalette`, `settings`, `createHost`) and the 7 built-in tools (`sftp`, `snippets`, `tmux`, `ports`, `system`, `logs`, `containers`). `toolRail.hidden` lists hidden items and is empty by default; all tools may be hidden. `toolRail.zones` places each icon in `topLeft`, `topRight`, `leftBottom`, `leftBottomRight`, `rightMain` or `rightBottom`. By default `toggleHostSidebar` is in `topLeft`, `sftpWorkbench` and `commandPalette` in `topRight`, `settings` in `leftBottom`, `createHost` in `leftBottomRight`, `logs` in `rightBottom` and all other tools in `rightMain`. `toggleHostSidebar` cannot be in `leftBottom` or `leftBottomRight`, because it would disappear with the sidebar; it is moved back to `topLeft`. The old `toolRail.bottom` is still read: tools without a zone go to `rightBottom`, and the field is not written again. `toolRail.panelPlacements` says where each tool opens: `attached` (default) next to the right rail, `left`, `top`, `bottom` or `center` as a floating window. Order, visibility, zone and placement are independent.
+`toolRail.order` is the order of the 4 built-in actions (`toggleHostSidebar`, `sftpWorkbench`, `settings`, `createHost`) and the 7 built-in tools (`sftp`, `snippets`, `tmux`, `ports`, `system`, `logs`, `containers`). `toolRail.hidden` lists hidden items and is empty by default; all tools may be hidden. `toolRail.zones` places each icon in `topLeft`, `topRight`, `leftBottom`, `leftBottomRight`, `rightMain` or `rightBottom`. By default `toggleHostSidebar` is in `topLeft`, `sftpWorkbench` in `topRight`, `settings` in `leftBottom`, `createHost` in `leftBottomRight`, `logs` in `rightBottom` and all other tools in `rightMain`. `toggleHostSidebar` cannot be in `leftBottom` or `leftBottomRight`, because it would disappear with the sidebar; it is moved back to `topLeft`. The old `toolRail.bottom` is still read: tools without a zone go to `rightBottom`, and the field is not written again. `toolRail.panelPlacements` says where each tool opens: `attached` (default) next to the right rail, `left`, `top`, `bottom` or `center` as a floating window. Order, visibility, zone and placement are independent.
 
 The seven tool IDs are `sftp`, `snippets`, `tmux`, `ports`, `system`, `logs` and `containers`. An old `context` value is read and kept but not shown. Missing items are added in the default order, zone and placement. An unknown ID, for example of an old extension, is ignored.
 
@@ -118,13 +118,12 @@ topPanelHeight = 240
 bottomPanelHeight = 240
 
 [toolRail]
-order = ["toggleHostSidebar", "sftpWorkbench", "commandPalette", "settings", "createHost", "sftp", "snippets", "tmux", "ports", "system", "logs", "containers"]
+order = ["toggleHostSidebar", "sftpWorkbench", "settings", "createHost", "sftp", "snippets", "tmux", "ports", "system", "logs", "containers"]
 hidden = []
 
 [toolRail.zones]
 toggleHostSidebar = "topLeft"
 sftpWorkbench = "topRight"
-commandPalette = "topRight"
 settings = "leftBottom"
 createHost = "leftBottomRight"
 sftp = "rightMain"

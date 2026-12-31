@@ -667,7 +667,7 @@ async fn settings_guide_example_decodes_appearance_and_workbench_layout_fields()
         Some("topLeft")
     );
     assert_eq!(tool_rail_zones["sftpWorkbench"].as_str(), Some("topRight"));
-    assert_eq!(tool_rail_zones["commandPalette"].as_str(), Some("topRight"));
+    assert!(!tool_rail_zones.contains_key("commandPalette"));
     assert_eq!(tool_rail_zones["settings"].as_str(), Some("leftBottom"));
     assert_eq!(
         tool_rail_zones["createHost"].as_str(),
@@ -888,13 +888,6 @@ async fn unified_toolbar_zones_and_top_panel_roundtrip_through_configuration_sto
             .effective_zone(ToolbarItemId::Action(
                 WorkbenchActionItemId::ToggleHostSidebar
             )),
-        ToolbarZone::TopLeft
-    );
-    assert_eq!(
-        loaded
-            .settings
-            .tool_rail
-            .effective_zone(ToolbarItemId::Action(WorkbenchActionItemId::CommandPalette)),
         ToolbarZone::TopLeft
     );
     assert_eq!(

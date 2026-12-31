@@ -85,28 +85,28 @@ fn merge_runtime_defaults_fills_missing_builtin_shortcuts_for_legacy_settings() 
     assert!(
         legacy
             .iter()
-            .all(|binding| binding.action != "workspace.commandPalette"
+            .all(|binding| binding.action != "workspace.quickOpen"
                 && binding.action != "terminal.toggleSessionLog"
                 && binding.action != "terminal.clearScrollback")
     );
 
     let contexts = terminal_context_stack();
-    for (platform, palette_key, log_key, clear_key) in [
+    for (platform, open_key, log_key, clear_key) in [
         (
             KeybindingPlatform::Windows,
-            "ctrl-shift-p",
+            "ctrl-p",
             "ctrl-shift-r",
             "ctrl-shift-x",
         ),
         (
             KeybindingPlatform::Linux,
-            "ctrl-shift-p",
+            "ctrl-p",
             "ctrl-shift-r",
             "ctrl-shift-x",
         ),
         (
             KeybindingPlatform::Mac,
-            "cmd-shift-p",
+            "cmd-p",
             "cmd-shift-r",
             "cmd-k",
         ),
@@ -121,15 +121,15 @@ fn merge_runtime_defaults_fills_missing_builtin_shortcuts_for_legacy_settings() 
         assert_eq!(
             compiled
                 .resolve(
-                    &[Keystroke::parse(palette_key).expect("parse command palette")],
+                    &[Keystroke::parse(open_key).expect("parse quick open")],
                     &contexts,
                     false,
                     false,
                     false,
                 )
                 .action,
-            Some(KeybindingAction::WorkspaceCommandPalette),
-            "{platform:?}: command palette"
+            Some(KeybindingAction::WorkspaceQuickOpen),
+            "{platform:?}: quick open"
         );
         assert_eq!(
             compiled
@@ -164,8 +164,8 @@ fn merge_runtime_defaults_fills_missing_builtin_shortcuts_for_legacy_settings() 
 fn merge_runtime_defaults_never_revives_explicitly_disabled_action() {
     let mut configured = legacy_18_keybindings();
     configured.push(KeybindingPreference {
-        action: "workspace.commandPalette".to_owned(),
-        label: "Command Palette".to_owned(),
+        action: "workspace.quickOpen".to_owned(),
+        label: "Quick Open".to_owned(),
         description: String::new(),
         binding: String::new(),
         windows_binding: String::new(),
@@ -177,15 +177,15 @@ fn merge_runtime_defaults_never_revives_explicitly_disabled_action() {
 
     let contexts = terminal_context_stack();
     for (platform, key) in [
-        (KeybindingPlatform::Windows, "ctrl-shift-p"),
-        (KeybindingPlatform::Linux, "ctrl-shift-p"),
-        (KeybindingPlatform::Mac, "cmd-shift-p"),
+        (KeybindingPlatform::Windows, "ctrl-p"),
+        (KeybindingPlatform::Linux, "ctrl-p"),
+        (KeybindingPlatform::Mac, "cmd-p"),
     ] {
         let merged = merge_runtime_default_keybindings(&configured, platform);
         assert_eq!(
             merged
                 .iter()
-                .filter(|binding| binding.action == "workspace.commandPalette")
+                .filter(|binding| binding.action == "workspace.quickOpen")
                 .count(),
             1,
         );
@@ -218,9 +218,9 @@ fn merge_runtime_defaults_skips_conflicting_defaults_in_favor_of_user_bindings()
         .iter_mut()
         .find(|binding| binding.action == "settings.open")
         .expect("settings.open exists in legacy list");
-    settings_open.binding = "Ctrl+Shift+P".to_owned();
-    settings_open.windows_binding = "Ctrl+Shift+P".to_owned();
-    settings_open.mac_binding = "Cmd+Shift+P".to_owned();
+    settings_open.binding = "Ctrl+P".to_owned();
+    settings_open.windows_binding = "Ctrl+P".to_owned();
+    settings_open.mac_binding = "Cmd+P".to_owned();
 
     let new_tab = configured
         .iter_mut()
@@ -231,16 +231,16 @@ fn merge_runtime_defaults_skips_conflicting_defaults_in_favor_of_user_bindings()
     new_tab.mac_binding = "Cmd+Shift+R Cmd+T".to_owned();
 
     let contexts = terminal_context_stack();
-    for (platform, palette_key, prefix_key) in [
-        (KeybindingPlatform::Windows, "ctrl-shift-p", "ctrl-shift-r"),
-        (KeybindingPlatform::Linux, "ctrl-shift-p", "ctrl-shift-r"),
-        (KeybindingPlatform::Mac, "cmd-shift-p", "cmd-shift-r"),
+    for (platform, open_key, prefix_key) in [
+        (KeybindingPlatform::Windows, "ctrl-p", "ctrl-shift-r"),
+        (KeybindingPlatform::Linux, "ctrl-p", "ctrl-shift-r"),
+        (KeybindingPlatform::Mac, "cmd-p", "cmd-shift-r"),
     ] {
         let merged = merge_runtime_default_keybindings(&configured, platform);
         assert!(
             merged
                 .iter()
-                .all(|binding| binding.action != "workspace.commandPalette"
+                .all(|binding| binding.action != "workspace.quickOpen"
                     && binding.action != "terminal.toggleSessionLog"),
             "{platform:?}: conflicting defaults must be skipped"
         );
@@ -253,7 +253,7 @@ fn merge_runtime_defaults_skips_conflicting_defaults_in_favor_of_user_bindings()
         assert_eq!(
             compiled
                 .resolve(
-                    &[Keystroke::parse(palette_key).expect("parse user rebound key")],
+                    &[Keystroke::parse(open_key).expect("parse user rebound key")],
                     &contexts,
                     false,
                     false,
@@ -335,21 +335,21 @@ fn merge_runtime_defaults_linux_none_inherits_rebound_windows_binding_and_suppre
         .find(|binding| binding.action == "settings.open")
         .expect("settings.open exists in legacy list");
     settings_open.binding = "Ctrl+Alt+S".to_owned();
-    settings_open.windows_binding = "Ctrl+Shift+P".to_owned();
+    settings_open.windows_binding = "Ctrl+P".to_owned();
     settings_open.linux_binding = None;
 
     let merged = merge_runtime_default_keybindings(&configured, KeybindingPlatform::Linux);
     assert!(
         merged
             .iter()
-            .all(|binding| binding.action != "workspace.commandPalette"),
+            .all(|binding| binding.action != "workspace.quickOpen"),
     );
     let compiled = CompiledKeybindings::compile(&merged, KeybindingPlatform::Linux);
     assert!(compiled.diagnostics().is_empty());
     assert_eq!(
         compiled
             .resolve(
-                &[Keystroke::parse("ctrl-shift-p").expect("parse Ctrl+Shift+P")],
+                &[Keystroke::parse("ctrl-p").expect("parse Ctrl+P")],
                 &terminal_context_stack(),
                 false,
                 false,
@@ -365,12 +365,12 @@ fn merge_runtime_defaults_linux_none_inherits_rebound_windows_binding_and_suppre
             KeybindingPlatform::Linux,
         )
         .as_deref(),
-        Some("Ctrl+Shift+P")
+        Some("Ctrl+P")
     );
     assert_eq!(
         effective_action_shortcut(
             &configured,
-            KeybindingAction::WorkspaceCommandPalette,
+            KeybindingAction::WorkspaceQuickOpen,
             KeybindingPlatform::Linux,
         ),
         None
@@ -405,9 +405,9 @@ fn effective_runtime_shortcuts_matches_merged_defaults_disables_and_rebinds() {
         Some("Ctrl+Alt+O")
     );
     assert_eq!(
-        win.get(&KeybindingAction::WorkspaceCommandPalette)
+        win.get(&KeybindingAction::WorkspaceQuickOpen)
             .map(String::as_str),
-        Some("Ctrl+Shift+P")
+        Some("Ctrl+P")
     );
     assert_eq!(
         win.get(&KeybindingAction::TerminalClearScrollback)
@@ -435,35 +435,4 @@ fn effective_runtime_shortcuts_matches_merged_defaults_disables_and_rebinds() {
         Some("Cmd+K")
     );
     assert_eq!(mac.get(&KeybindingAction::TerminalToggleSessionLog), None);
-}
-
-#[test]
-fn requires_terminal_binding_covers_terminal_bound_actions_and_excludes_global_ones() {
-    for action in [
-        KeybindingAction::TerminalSearch,
-        KeybindingAction::TerminalClearScrollback,
-        KeybindingAction::TerminalPaste,
-        KeybindingAction::TerminalQuickSelect,
-        KeybindingAction::TerminalToggleCopyMode,
-        KeybindingAction::TerminalToggleSessionLog,
-        KeybindingAction::TerminalCopyLastCommandOutput,
-        KeybindingAction::TerminalTogglePaneZoom,
-    ] {
-        assert!(
-            action.requires_terminal_binding(),
-            "{action:?} must require a captured terminal binding"
-        );
-    }
-    for action in [
-        KeybindingAction::SettingsOpen,
-        KeybindingAction::WorkspaceCommandPalette,
-        KeybindingAction::TerminalNewTab,
-        KeybindingAction::ToolLogs,
-        KeybindingAction::ApplicationQuit,
-    ] {
-        assert!(
-            !action.requires_terminal_binding(),
-            "{action:?} must remain available without a terminal binding"
-        );
-    }
 }

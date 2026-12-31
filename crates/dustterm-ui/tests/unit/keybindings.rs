@@ -103,7 +103,6 @@ fn maps_all_frozen_default_action_ids() {
         "tool.snippets",
         "tool.logs",
         "workspace.quickOpen",
-        "workspace.commandPalette",
     ];
 
     for id in ids {
@@ -229,7 +228,6 @@ fn builtin_action_directory_has_unique_roundtrippable_ids() {
 
     assert_eq!(ids.len(), KeybindingAction::ALL.len());
     assert!(ids.contains("workspace.quickOpen"));
-    assert!(ids.contains("workspace.commandPalette"));
 }
 
 #[test]

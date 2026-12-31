@@ -1112,29 +1112,6 @@ mod windows_title_bar_hitboxes {
 }
 
 #[test]
-fn command_palette_tooltip_reflects_live_and_disabled_shortcut() {
-    let default_tooltip = super::workbench_command_palette_tooltip(Some("Ctrl+Shift+P"));
-    assert!(
-        default_tooltip.contains("(Ctrl+Shift+P)"),
-        "active shortcut tooltip should include the effective binding: {default_tooltip}"
-    );
-
-    let custom_tooltip = super::workbench_command_palette_tooltip(Some("Cmd+K"));
-    assert!(
-        custom_tooltip.contains("(Cmd+K)"),
-        "custom shortcut tooltip should reflect user override: {custom_tooltip}"
-    );
-
-    for disabled in [None, Some(""), Some("   ")] {
-        let tooltip = super::workbench_command_palette_tooltip(disabled);
-        assert!(
-            !tooltip.contains('(') && !tooltip.contains(')'),
-            "disabled shortcut tooltip must omit empty parentheses: {tooltip}"
-        );
-    }
-}
-
-#[test]
 fn top_panel_host_projects_slot_and_vertical_min_height() {
     let mut settings = ToolRailSettings::default();
     settings

@@ -171,18 +171,7 @@ impl RootView {
                 }
             }
             KeybindingAction::WorkspaceQuickOpen => {
-                self.open_quick_open(
-                    crate::features::quick_open::QuickOpenMode::QuickOpen,
-                    window,
-                    cx,
-                );
-            }
-            KeybindingAction::WorkspaceCommandPalette => {
-                self.open_quick_open(
-                    crate::features::quick_open::QuickOpenMode::CommandPalette,
-                    window,
-                    cx,
-                );
+                self.open_quick_open(window, cx);
             }
             KeybindingAction::SettingsOpen => {
                 self.open_preferences_tab(window, cx);

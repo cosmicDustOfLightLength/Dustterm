@@ -1,29 +1,18 @@
 //! Targets of Quick Open and the searchable workspace.
 
-use std::collections::BTreeMap;
-
 use dustterm_application::{
     sessions::{TerminalCommandContext, UiSessionBinding},
     workspace::{FileWorkspaceItem, WorkspaceSessionSnapshot, WorkspaceSessionTab},
 };
 use dustterm_domain::identity::{HostId, PaneId, TabId};
 
-use crate::keybindings::KeybindingAction;
-
 pub(super) const MAX_QUICK_OPEN_ENTRIES: usize = 200;
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum QuickOpenMode {
-    QuickOpen,
-    CommandPalette,
-}
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct QuickOpenOpenContext {
     pub workspace: Option<WorkspaceSessionSnapshot>,
     pub terminal: Option<QuickOpenTerminalTarget>,
     pub terminal_binding: Option<UiSessionBinding>,
-    pub action_shortcuts: BTreeMap<KeybindingAction, String>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -34,7 +23,6 @@ pub struct QuickOpenTerminalTarget {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum QuickOpenSelection {
-    Action(KeybindingAction),
     Host(HostId),
     Tab(TabId),
     Pane {
@@ -68,7 +56,6 @@ pub enum QuickOpenEvent {
 pub struct QuickOpenEntry {
     pub(super) label: String,
     pub(super) detail: String,
-    pub(super) shortcut: Option<String>,
     pub(super) keywords: Vec<String>,
     pub(super) selection: Option<QuickOpenSelection>,
     pub(super) disabled: bool,
@@ -119,7 +106,6 @@ pub(super) fn workspace_entries(
                     QuickOpenEntry {
                         label: title.clone(),
                         detail: text("Terminal tab"),
-                        shortcut: None,
                         keywords: vec![id.to_string(), machine_id.clone()],
                         selection: Some(QuickOpenSelection::Tab(id.clone())),
                         disabled: false,
@@ -148,7 +134,6 @@ pub(super) fn workspace_entries(
                         QuickOpenEntry {
                             label: pane.title.clone(),
                             detail,
-                            shortcut: None,
                             keywords: vec![pane.id.to_string(), pane.machine_id.clone()],
                             selection: Some(QuickOpenSelection::Pane {
                                 tab_id: id.clone(),
@@ -164,7 +149,6 @@ pub(super) fn workspace_entries(
                             QuickOpenEntry {
                                 label: path.to_owned(),
                                 detail: text("Current terminal directory"),
-                                shortcut: None,
                                 keywords: vec![pane.title.clone(), pane.id.to_string()],
                                 selection: Some(QuickOpenSelection::CurrentDirectory {
                                     tab_id: id.clone(),
@@ -188,7 +172,6 @@ pub(super) fn workspace_entries(
                 QuickOpenEntry {
                     label: title.clone(),
                     detail: text("SFTP tab"),
-                    shortcut: None,
                     keywords: vec![id.to_string(), machine_id.clone()],
                     selection: Some(QuickOpenSelection::Tab(id.clone())),
                     disabled: false,
@@ -222,7 +205,6 @@ pub(super) fn workspace_entries(
                         detail: path
                             .map(str::to_owned)
                             .unwrap_or_else(|| text("File workspace")),
-                        shortcut: None,
                         keywords,
                         selection: Some(QuickOpenSelection::WorkspaceFile(id.clone())),
                         disabled: false,
@@ -237,7 +219,6 @@ pub(super) fn workspace_entries(
                 QuickOpenEntry {
                     label: title.clone(),
                     detail: path.clone(),
-                    shortcut: None,
                     keywords: vec![id.to_string(), path.clone()],
                     selection: Some(QuickOpenSelection::WorkspaceFile(id.clone())),
                     disabled: false,
@@ -254,7 +235,6 @@ pub(super) fn workspace_entries(
                 QuickOpenEntry {
                     label: title.clone(),
                     detail: text("Tab"),
-                    shortcut: None,
                     keywords: vec![id.to_string(), content_id.clone()],
                     selection: Some(QuickOpenSelection::Tab(id.clone())),
                     disabled: false,

@@ -1,4 +1,4 @@
-//! Carries out what was chosen in Quick Open and the command palette.
+//! Carries out what was chosen in Quick Open.
 
 
 use gpui_kit::{Context, FocusHandle, Window, component::WindowExt as _};
@@ -16,11 +16,11 @@ use dustterm_domain::{
 use dustterm_terminal::input::TerminalInputEvent;
 
 use crate::features::quick_open::{
-    QuickOpenEvent, QuickOpenMode, QuickOpenOpenContext,
+    QuickOpenEvent, QuickOpenOpenContext,
     QuickOpenSelection, QuickOpenTerminalTarget,
 };
 
-use super::{CenterPanel, RootView, SessionCommand, terminal_keyboard};
+use super::{CenterPanel, RootView, SessionCommand};
 
 impl RootView {
     fn quick_open_blocked_by_other_modal(
@@ -45,7 +45,6 @@ impl RootView {
 
     pub(super) fn open_quick_open(
         &mut self,
-        mode: QuickOpenMode,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -65,7 +64,7 @@ impl RootView {
             });
         }
         let context = self.quick_open_open_context();
-        view.update(cx, |view, cx| view.open(mode, context, window, cx));
+        view.update(cx, |view, cx| view.open(context, window, cx));
         self.quick_open_modal_open = true;
     }
 
@@ -123,18 +122,10 @@ impl RootView {
                     context,
                 })
         });
-        let action_shortcuts = crate::keybindings::effective_runtime_shortcuts(
-            self.settings_snapshot
-                .as_ref()
-                .map(|settings| settings.keybindings.as_slice())
-                .unwrap_or(&[]),
-            crate::keybindings::KeybindingPlatform::current(),
-        );
         QuickOpenOpenContext {
             workspace,
             terminal,
             terminal_binding,
-            action_shortcuts,
         }
     }
 
@@ -166,104 +157,8 @@ impl RootView {
             QuickOpenEvent::Selected {
                 selection,
                 origin,
-                terminal_binding,
+                ..
             } => match selection {
-                QuickOpenSelection::Action(action) => {
-                    if *action == crate::keybindings::KeybindingAction::TerminalSearch {
-                        let Some(binding) = terminal_binding.as_ref() else {
-                            self.set_quick_open_status(
-                                "No terminal target was captured when the palette opened.",
-                                cx,
-                            );
-                            return;
-                        };
-                        if !self.open_terminal_search_for_binding(binding, window, cx) {
-                            self.set_quick_open_status(
-                                "The captured terminal closed or reconnected; no other terminal was selected.",
-                                cx,
-                            );
-                        }
-                    } else if *action == crate::keybindings::KeybindingAction::TerminalPaste {
-                        let Some(binding) = terminal_binding.as_ref() else {
-                            self.set_quick_open_status(
-                                "No terminal target was captured when the palette opened.",
-                                cx,
-                            );
-                            return;
-                        };
-                        if !self.restore_quick_open_focus(binding, window, cx) {
-                            self.set_quick_open_status(
-                                "The captured terminal closed or reconnected; no other terminal was selected.",
-                                cx,
-                            );
-                            return;
-                        }
-                        let Some(input_handler) = self
-                            .pane_input_handlers
-                            .get(&binding.session_id)
-                            .filter(|registration| registration.binding == *binding)
-                            .map(|registration| registration.entity.clone())
-                        else {
-                            self.set_quick_open_status(
-                                "The captured terminal input target is unavailable; no other terminal was selected.",
-                                cx,
-                            );
-                            return;
-                        };
-                        if !terminal_keyboard::paste_bound_terminal(
-                            self,
-                            binding,
-                            input_handler,
-                            cx,
-                        ) {
-                            self.set_quick_open_status(
-                                "The captured terminal input target is unavailable; clipboard text was not pasted.",
-                                cx,
-                            );
-                        }
-                    } else if *action
-                        == crate::keybindings::KeybindingAction::TerminalClearScrollback
-                    {
-                        let Some(binding) = terminal_binding.as_ref() else {
-                            self.set_quick_open_status(
-                                "No terminal target was captured when the palette opened.",
-                                cx,
-                            );
-                            return;
-                        };
-                        let restored = self.restore_quick_open_focus(binding, window, cx)
-                            || self.focus_terminal_history_target(binding, window, cx);
-                        if !restored {
-                            self.set_quick_open_status(
-                                "The captured terminal closed or reconnected; no other terminal was selected.",
-                                cx,
-                            );
-                            return;
-                        }
-                        self.clear_scrollback_for_binding(binding.clone(), cx);
-                    } else if action.requires_terminal_binding() {
-                        let Some(binding) = terminal_binding.as_ref() else {
-                            self.set_quick_open_status(
-                                "No terminal target was captured when the palette opened.",
-                                cx,
-                            );
-                            return;
-                        };
-                        let restored = self.restore_quick_open_focus(binding, window, cx)
-                            || (!matches!(
-                                action,
-                                crate::keybindings::KeybindingAction::TerminalDetachTabToNewWindow
-                                    | crate::keybindings::KeybindingAction::TerminalDuplicateTab
-                            ) && self.focus_terminal_history_target(binding, window, cx));
-                        if !restored {
-                            self.set_quick_open_status("The captured terminal is unavailable or does not support this workspace action.", cx);
-                            return;
-                        }
-                        self.dispatch_keybinding_action(*action, window, cx);
-                    } else {
-                        self.dispatch_keybinding_action(*action, window, cx);
-                    }
-                }
                 QuickOpenSelection::Host(host_id) => {
                     self.select_quick_open_host(host_id, cx);
                 }

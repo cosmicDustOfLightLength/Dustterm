@@ -18,6 +18,10 @@ If you still have 0.1.9 or older, download and start the `setup.exe` file by han
 
 - Program logs are off by default. Log files older than 5 days are deleted; until now up to 8 were kept.
 
+### Removed
+
+- The Command Palette with its button and its `Ctrl+Shift+P` shortcut. Quick Open (`Ctrl+P`) stays.
+
 ## 0.1.13
 
 If you still have 0.1.9 or older, download and start the `setup.exe` file by hand once; see 0.1.10 below.

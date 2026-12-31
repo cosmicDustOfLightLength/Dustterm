@@ -53,41 +53,40 @@ fn toolbar_settings_zone_switch_enforces_toggle_sidebar_constraint() {
 
 #[test]
 fn toolbar_settings_drop_onto_swaps_two_items_forward_and_supports_hidden_bucket() {
-    let editable = ToolbarItemId::default_toolbar_order()
-        .into_iter()
-        .filter(|item| *item != ToolbarItemId::Action(WorkbenchActionItemId::KeyVault))
-        .collect::<Vec<_>>();
+    let editable = ToolbarItemId::default_toolbar_order();
     let mut settings = ToolRailSettings::default();
+    // The padlock after SFTP.
+    settings.order.swap(1, 2);
     let sftp = ToolbarItemId::Action(WorkbenchActionItemId::SftpWorkbench);
-    let palette = ToolbarItemId::Action(WorkbenchActionItemId::CommandPalette);
+    let padlock = ToolbarItemId::Action(WorkbenchActionItemId::KeyVault);
     let top_right = ToolbarBucket::Zone(ToolbarZone::TopRight);
 
     assert_eq!(
         bucket_items(&settings, &editable, top_right),
-        [sftp, palette]
+        [sftp, padlock]
     );
     assert!(apply_drop_item_onto(
         &mut settings,
         &editable,
         sftp,
-        palette,
+        padlock,
         top_right
     ));
     assert_eq!(
         bucket_items(&settings, &editable, top_right),
-        [palette, sftp]
+        [padlock, sftp]
     );
 
     assert!(apply_drop_item_onto(
         &mut settings,
         &editable,
         sftp,
-        palette,
+        padlock,
         top_right
     ));
     assert_eq!(
         bucket_items(&settings, &editable, top_right),
-        [sftp, palette]
+        [sftp, padlock]
     );
 
     assert!(apply_set_item_visible(
@@ -99,23 +98,23 @@ fn toolbar_settings_drop_onto_swaps_two_items_forward_and_supports_hidden_bucket
     assert!(apply_set_item_visible(
         &mut settings,
         &editable,
-        palette,
+        padlock,
         false
     ));
     assert_eq!(
         bucket_items(&settings, &editable, ToolbarBucket::Hidden),
-        [sftp, palette]
+        [sftp, padlock]
     );
     assert!(apply_drop_item_onto(
         &mut settings,
         &editable,
         sftp,
-        palette,
+        padlock,
         ToolbarBucket::Hidden
     ));
     assert_eq!(
         bucket_items(&settings, &editable, ToolbarBucket::Hidden),
-        [palette, sftp]
+        [padlock, sftp]
     );
 }
 
@@ -148,7 +147,7 @@ fn toolbar_settings_visibility_show_all_and_restore_default() {
     let editable = ToolbarItemId::default_toolbar_order();
     let mut settings = ToolRailSettings::default();
     let sftp = ToolbarItemId::Tool(ToolRailToolId::Sftp);
-    let palette = ToolbarItemId::Action(WorkbenchActionItemId::CommandPalette);
+    let padlock = ToolbarItemId::Action(WorkbenchActionItemId::KeyVault);
 
     assert!(apply_set_item_visible(
         &mut settings,
@@ -159,11 +158,11 @@ fn toolbar_settings_visibility_show_all_and_restore_default() {
     assert!(apply_set_item_visible(
         &mut settings,
         &editable,
-        palette,
+        padlock,
         false
     ));
     assert!(settings.is_hidden(sftp));
-    assert!(settings.is_hidden(palette));
+    assert!(settings.is_hidden(padlock));
 
     assert!(apply_set_item_zone(
         &mut settings,
@@ -180,7 +179,7 @@ fn toolbar_settings_visibility_show_all_and_restore_default() {
 
     assert!(apply_show_all_editable(&mut settings, &editable));
     assert!(!settings.is_hidden(sftp));
-    assert!(!settings.is_hidden(palette));
+    assert!(!settings.is_hidden(padlock));
     assert_eq!(settings.effective_zone(sftp), ToolbarZone::TopLeft);
     assert_eq!(
         settings.effective_panel_placement(ToolRailToolId::Sftp),

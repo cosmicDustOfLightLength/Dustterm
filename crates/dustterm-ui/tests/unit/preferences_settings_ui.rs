@@ -48,10 +48,9 @@ use super::render_desktop_about::{
 };
 use super::{KeyboardPlatform, PreferencesPanel, PreferencesPanelServices};
 
-const GPUI_ONLY_SHORTCUT_ACTIONS: [&str; 5] = [
+const GPUI_ONLY_SHORTCUT_ACTIONS: [&str; 4] = [
     "terminal.search",
     "workspace.quickOpen",
-    "workspace.commandPalette",
     "application.quit",
     "terminal.paste",
 ];

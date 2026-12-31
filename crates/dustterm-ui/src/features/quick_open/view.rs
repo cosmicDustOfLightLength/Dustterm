@@ -1,7 +1,5 @@
 //! Search panel with limited requests that can be cancelled.
 
-use std::collections::BTreeMap;
-
 use gpui_kit::{
     App, AppContext as _, ClickEvent, Context, Div, Entity, EventEmitter, FocusHandle, IntoElement,
     MouseButton, Render, Stateful, Window,
@@ -25,10 +23,10 @@ use dustterm_domain::{
 };
 use tokio_util::sync::CancellationToken;
 
-use crate::{AppServices, keybindings::KeybindingAction, theme::ThemeTokens};
+use crate::{AppServices, theme::ThemeTokens};
 
 use super::{
-    QuickOpenEntry, QuickOpenEvent, QuickOpenMode, QuickOpenOpenContext, QuickOpenSelection,
+    QuickOpenEntry, QuickOpenEvent, QuickOpenOpenContext, QuickOpenSelection,
     model::{
         MAX_QUICK_OPEN_ENTRIES, QuickOpenSourceStatus, push_matching, text, workspace_entries,
     },
@@ -38,7 +36,7 @@ pub struct QuickOpenView {
     services: AppServices,
     command_state: Entity<CommandState>,
     modal_focus: FocusHandle,
-    mode: Option<QuickOpenMode>,
+    /// Present while the window is open.
     context: Option<QuickOpenOpenContext>,
     query: String,
     entries: Vec<QuickOpenEntry>,
@@ -52,7 +50,7 @@ impl EventEmitter<QuickOpenEvent> for QuickOpenView {}
 
 impl QuickOpenView {
     pub(crate) fn is_open(&self) -> bool {
-        self.mode.is_some()
+        self.context.is_some()
     }
 
     pub fn new(services: AppServices, window: &mut Window, cx: &mut Context<Self>) -> Self {
@@ -60,7 +58,6 @@ impl QuickOpenView {
             services,
             command_state: cx.new(|cx| CommandState::new(window, cx)),
             modal_focus: cx.focus_handle(),
-            mode: None,
             context: None,
             query: String::new(),
             entries: Vec::new(),
@@ -73,13 +70,11 @@ impl QuickOpenView {
 
     pub fn open(
         &mut self,
-        mode: QuickOpenMode,
         context: QuickOpenOpenContext,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         self.cancel_query();
-        self.mode = Some(mode);
         self.context = Some(context);
         self.query.clear();
         self.source_status.clear();
@@ -92,7 +87,7 @@ impl QuickOpenView {
     }
 
     fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.mode.is_none() {
+        if self.context.is_none() {
             return;
         }
         let origin_binding = self
@@ -100,7 +95,6 @@ impl QuickOpenView {
             .as_ref()
             .and_then(|context| context.terminal_binding.clone());
         self.cancel_query();
-        self.mode = None;
         self.context = None;
         self.query.clear();
         self.entries.clear();
@@ -134,7 +128,6 @@ impl QuickOpenView {
             .as_ref()
             .and_then(|context| context.terminal_binding.clone());
         self.cancel_query();
-        self.mode = None;
         self.context = None;
         self.query.clear();
         self.entries.clear();
@@ -151,24 +144,17 @@ impl QuickOpenView {
     }
 
     fn start_query(&mut self, query: String, window: &mut Window, cx: &mut Context<Self>) {
-        if self.mode.is_none() {
+        let Some(context) = self.context.clone() else {
             return;
-        }
+        };
         self.cancel_query();
         self.query = query.trim().to_owned();
         self.generation = self.generation.wrapping_add(1).max(1);
         let generation = self.generation;
         let cancellation = CancellationToken::new();
         self.query_cancellation = Some(cancellation.clone());
-        let mode = self.mode.unwrap_or(QuickOpenMode::QuickOpen);
-        let context = self.context.clone().unwrap_or(QuickOpenOpenContext {
-            workspace: None,
-            terminal: None,
-            terminal_binding: None,
-            action_shortcuts: BTreeMap::new(),
-        });
         let query = self.query.clone();
-        let local_entries = self.local_entries(mode, &context, &query);
+        let local_entries = local_search_entries(&context, &query);
         self.entries = local_entries.clone();
         self.source_status.clear();
         self.loading = true;
@@ -218,7 +204,7 @@ impl QuickOpenView {
                 .await;
             let _ = cx.update_window(window_handle, move |_, window, app| {
                 let _ = this.update(app, |view, cx| {
-                    if view.generation != generation || view.mode.is_none() {
+                    if view.generation != generation || view.context.is_none() {
                         return;
                     }
                     view.loading = false;
@@ -253,20 +239,11 @@ impl QuickOpenView {
         }
         self.generation = self.generation.wrapping_add(1).max(1);
     }
-
-    fn local_entries(
-        &self,
-        mode: QuickOpenMode,
-        context: &QuickOpenOpenContext,
-        query: &str,
-    ) -> Vec<QuickOpenEntry> {
-        local_search_entries(context, mode, query)
-    }
 }
 
 impl Render for QuickOpenView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        if self.mode.is_none() {
+        if self.context.is_none() {
             return div().id("quick-open-closed").size_0();
         }
         let theme = ThemeTokens::current(window, cx);
@@ -279,7 +256,6 @@ impl Render for QuickOpenView {
             let disabled = entry.disabled || entry.selection.is_none();
             let label = entry.label.clone();
             let detail = entry.detail.clone();
-            let shortcut = entry.shortcut.clone();
             let mut item = CommandItem::new()
                 .label(format!("{}  ·  {}", entry.label, entry.detail))
                 .keywords(entry.keywords.clone())
@@ -317,37 +293,13 @@ impl Render for QuickOpenView {
                                     )
                                 }),
                         )
-                        .when_some(shortcut.clone(), |row, shortcut| {
-                            row.child(
-                                div()
-                                    .flex_shrink_0()
-                                    .px_1p5()
-                                    .py(px(1.))
-                                    .rounded(theme.radius_sm)
-                                    .border_1()
-                                    .border_color(theme.border)
-                                    .bg(theme.background)
-                                    .text_size(theme.text_xs)
-                                    .text_color(theme.muted)
-                                    .when(disabled, |badge| badge.opacity(0.65))
-                                    .child(shortcut),
-                            )
-                        })
                 });
             if disabled {
                 item = item.disabled(true);
             }
             item
         });
-        let placeholder = match self.mode {
-            Some(QuickOpenMode::QuickOpen) => {
-                text("Search tabs, panes, files, hosts, or commands…")
-            }
-            Some(QuickOpenMode::CommandPalette) => {
-                text("Search actions, tabs, files, hosts, or commands…")
-            }
-            None => String::new(),
-        };
+        let placeholder = text("Search tabs, panes, files, hosts, or commands…");
         let footer_status = self.source_status.clone();
         let has_footer_status = !footer_status.is_empty();
         let command = Command::new(&self.command_state)
@@ -479,45 +431,9 @@ pub(super) fn quick_open_modal_surface() -> Stateful<Div> {
 
 pub(super) fn local_search_entries(
     context: &QuickOpenOpenContext,
-    mode: QuickOpenMode,
     query: &str,
 ) -> Vec<QuickOpenEntry> {
     let mut entries = Vec::new();
-    if mode == QuickOpenMode::CommandPalette {
-        for action in KeybindingAction::ALL {
-            if matches!(
-                action,
-                KeybindingAction::WorkspaceQuickOpen | KeybindingAction::WorkspaceCommandPalette
-            ) {
-                continue;
-            }
-            let label = action_label(action);
-            let terminal_action_without_target =
-                action.requires_terminal_binding() && context.terminal_binding.is_none();
-            let detail = if terminal_action_without_target {
-                text("Requires an open terminal")
-            } else {
-                action_category(action)
-            };
-            let shortcut = context.action_shortcuts.get(&action).cloned();
-            let mut keywords = vec![action.id().to_owned()];
-            if let Some(shortcut) = &shortcut {
-                keywords.push(shortcut.clone());
-            }
-            push_matching(
-                &mut entries,
-                QuickOpenEntry {
-                    label: label.clone(),
-                    detail,
-                    shortcut,
-                    keywords,
-                    selection: Some(QuickOpenSelection::Action(action)),
-                    disabled: terminal_action_without_target,
-                },
-                query,
-            );
-        }
-    }
     if let Some(workspace) = context.workspace.as_ref() {
         for entry in workspace_entries(workspace, query) {
             push_matching(&mut entries, entry, query);
@@ -525,125 +441,6 @@ pub(super) fn local_search_entries(
     }
     entries.truncate(MAX_QUICK_OPEN_ENTRIES);
     entries
-}
-
-fn action_label(action: KeybindingAction) -> String {
-    let en = match action {
-        KeybindingAction::ApplicationQuit => "Quit Dustterm",
-        KeybindingAction::SettingsOpen => "Open settings",
-        KeybindingAction::SettingsKeybindings => "Keyboard shortcuts",
-        KeybindingAction::TerminalFocus => "Focus terminal",
-        KeybindingAction::TerminalSearch => "Search terminal",
-        KeybindingAction::TerminalClearScrollback => "Clear terminal and scrollback",
-        KeybindingAction::TerminalPaste => "Paste into terminal",
-        KeybindingAction::TerminalNewTab => "New terminal tab",
-        KeybindingAction::TerminalDetachTabToNewWindow => "Move terminal tab to another window",
-        KeybindingAction::TerminalCloseTab => "Close terminal tab",
-        KeybindingAction::TerminalClosePane => "Close terminal pane",
-        KeybindingAction::TerminalSplitHorizontal => "Split horizontally",
-        KeybindingAction::TerminalSplitVertical => "Split vertically",
-        KeybindingAction::TerminalPreviousTab => "Previous tab",
-        KeybindingAction::TerminalNextTab => "Next tab",
-        KeybindingAction::ToolSystem => "Open system information",
-        KeybindingAction::ToolSftp => "Open SFTP",
-        KeybindingAction::ToolPorts => "Open port forwards",
-        KeybindingAction::ToolSnippets => "Open command snippets",
-        KeybindingAction::ToolLogs => "Open command history",
-        KeybindingAction::TerminalJumpPreviousPrompt => "Jump to previous prompt",
-        KeybindingAction::TerminalJumpNextPrompt => "Jump to next prompt",
-        KeybindingAction::TerminalDuplicateTab => "Duplicate terminal tab",
-        KeybindingAction::TerminalCopyLastCommandOutput => "Copy last command output",
-        KeybindingAction::TerminalToggleCopyMode => "Toggle Vi Copy Mode",
-        KeybindingAction::TerminalQuickSelect => "Quick Select terminal content",
-        KeybindingAction::TerminalToggleSessionLog => "Toggle terminal recording",
-        KeybindingAction::TerminalToggleBroadcast => "Toggle synchronized input",
-        KeybindingAction::TerminalZoomIn => "Zoom terminal text in",
-        KeybindingAction::TerminalZoomOut => "Zoom terminal text out",
-        KeybindingAction::TerminalZoomReset => "Reset terminal text size",
-        KeybindingAction::TerminalFocusPaneUp => "Focus pane above",
-        KeybindingAction::TerminalFocusPaneDown => "Focus pane below",
-        KeybindingAction::TerminalFocusPaneLeft => "Focus pane left",
-        KeybindingAction::TerminalFocusPaneRight => "Focus pane right",
-        KeybindingAction::TerminalTogglePaneZoom => "Toggle pane zoom",
-        KeybindingAction::TerminalResizePaneUp => "Resize pane up",
-        KeybindingAction::TerminalResizePaneDown => "Resize pane down",
-        KeybindingAction::TerminalResizePaneLeft => "Resize pane left",
-        KeybindingAction::TerminalResizePaneRight => "Resize pane right",
-        KeybindingAction::TerminalSelectTab1 => "Select tab 1",
-        KeybindingAction::TerminalSelectTab2 => "Select tab 2",
-        KeybindingAction::TerminalSelectTab3 => "Select tab 3",
-        KeybindingAction::TerminalSelectTab4 => "Select tab 4",
-        KeybindingAction::TerminalSelectTab5 => "Select tab 5",
-        KeybindingAction::TerminalSelectTab6 => "Select tab 6",
-        KeybindingAction::TerminalSelectTab7 => "Select tab 7",
-        KeybindingAction::TerminalSelectTab8 => "Select tab 8",
-        KeybindingAction::TerminalSelectTab9 => "Select tab 9",
-        KeybindingAction::ToolTmux => "Open tmux",
-        KeybindingAction::ToolContainers => "Open containers",
-        KeybindingAction::WorkspaceNewWindow => "New window",
-        KeybindingAction::WorkspaceQuickOpen => "Quick Open",
-        KeybindingAction::WorkspaceCommandPalette => "Command Palette",
-    };
-    text(en)
-}
-
-fn action_category(action: KeybindingAction) -> String {
-    let en = match action {
-        KeybindingAction::ApplicationQuit => "Application",
-        KeybindingAction::SettingsOpen | KeybindingAction::SettingsKeybindings => "Settings",
-        KeybindingAction::TerminalFocus
-        | KeybindingAction::TerminalSearch
-        | KeybindingAction::TerminalClearScrollback
-        | KeybindingAction::TerminalPaste
-        | KeybindingAction::TerminalNewTab
-        | KeybindingAction::TerminalDetachTabToNewWindow
-        | KeybindingAction::TerminalCloseTab
-        | KeybindingAction::TerminalClosePane
-        | KeybindingAction::TerminalSplitHorizontal
-        | KeybindingAction::TerminalSplitVertical
-        | KeybindingAction::TerminalJumpPreviousPrompt
-        | KeybindingAction::TerminalJumpNextPrompt
-        | KeybindingAction::TerminalDuplicateTab
-        | KeybindingAction::TerminalCopyLastCommandOutput
-        | KeybindingAction::TerminalToggleCopyMode
-        | KeybindingAction::TerminalQuickSelect
-        | KeybindingAction::TerminalToggleSessionLog
-        | KeybindingAction::TerminalToggleBroadcast
-        | KeybindingAction::TerminalZoomIn
-        | KeybindingAction::TerminalZoomOut
-        | KeybindingAction::TerminalZoomReset
-        | KeybindingAction::TerminalFocusPaneUp
-        | KeybindingAction::TerminalFocusPaneDown
-        | KeybindingAction::TerminalFocusPaneLeft
-        | KeybindingAction::TerminalFocusPaneRight
-        | KeybindingAction::TerminalTogglePaneZoom
-        | KeybindingAction::TerminalResizePaneUp
-        | KeybindingAction::TerminalResizePaneDown
-        | KeybindingAction::TerminalResizePaneLeft
-        | KeybindingAction::TerminalResizePaneRight => "Terminal",
-        KeybindingAction::ToolSystem
-        | KeybindingAction::ToolSftp
-        | KeybindingAction::ToolPorts
-        | KeybindingAction::ToolSnippets
-        | KeybindingAction::ToolLogs
-        | KeybindingAction::ToolTmux
-        | KeybindingAction::ToolContainers => "Tools",
-        KeybindingAction::WorkspaceNewWindow
-        | KeybindingAction::WorkspaceQuickOpen
-        | KeybindingAction::WorkspaceCommandPalette
-        | KeybindingAction::TerminalPreviousTab
-        | KeybindingAction::TerminalNextTab
-        | KeybindingAction::TerminalSelectTab1
-        | KeybindingAction::TerminalSelectTab2
-        | KeybindingAction::TerminalSelectTab3
-        | KeybindingAction::TerminalSelectTab4
-        | KeybindingAction::TerminalSelectTab5
-        | KeybindingAction::TerminalSelectTab6
-        | KeybindingAction::TerminalSelectTab7
-        | KeybindingAction::TerminalSelectTab8
-        | KeybindingAction::TerminalSelectTab9 => "Workspace",
-    };
-    text(en)
 }
 
 fn remote_protocol_label(protocol: RemoteProtocol) -> String {
@@ -690,7 +487,6 @@ async fn append_hosts(
                     QuickOpenEntry {
                         label: host.name,
                         detail: remote_protocol_label(host.protocol),
-                        shortcut: None,
                         keywords: host.tags,
                         selection: Some(QuickOpenSelection::Host(host.id)),
                         disabled: false,
@@ -759,7 +555,6 @@ async fn append_command_catalogs(
                             QuickOpenEntry {
                                 label: entry.command.clone(),
                                 detail,
-                                shortcut: None,
                                 keywords: vec![entry.id, entry.shell.unwrap_or_default()],
                                 selection: Some(QuickOpenSelection::HistoryCommand(
                                     entry.command,
@@ -809,7 +604,6 @@ async fn append_command_catalogs(
                             text("Snippet"),
                             snippet_risk_label(snippet.risk)
                         ),
-                        shortcut: None,
                         keywords: snippet.tags,
                         selection: Some(QuickOpenSelection::Snippet(snippet.id)),
                         disabled: false,
@@ -846,7 +640,6 @@ async fn append_command_catalogs(
                             workflow.steps.len(),
                             text("steps")
                         ),
-                        shortcut: None,
                         keywords: workflow.tags,
                         selection: Some(QuickOpenSelection::Workflow(workflow.id)),
                         disabled: false,

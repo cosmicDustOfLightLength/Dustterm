@@ -210,7 +210,6 @@ fn tool_rail_default_order_and_legacy_completion_are_stable() -> AppResult<()> {
             ToolbarItemId::Action(WorkbenchActionItemId::ToggleHostSidebar),
             ToolbarItemId::Action(WorkbenchActionItemId::KeyVault),
             ToolbarItemId::Action(WorkbenchActionItemId::SftpWorkbench),
-            ToolbarItemId::Action(WorkbenchActionItemId::CommandPalette),
             ToolbarItemId::Action(WorkbenchActionItemId::Settings),
             ToolbarItemId::Action(WorkbenchActionItemId::CreateHost),
             ToolbarItemId::Tool(ToolRailToolId::Sftp),
@@ -224,7 +223,7 @@ fn tool_rail_default_order_and_legacy_completion_are_stable() -> AppResult<()> {
     );
     assert!(default.hidden.is_empty());
     assert!(default.bottom.is_empty());
-    assert_eq!(default.zones.len(), 13);
+    assert_eq!(default.zones.len(), 12);
     assert_eq!(
         default.effective_zone(ToolbarItemId::Action(
             WorkbenchActionItemId::ToggleHostSidebar
@@ -234,7 +233,6 @@ fn tool_rail_default_order_and_legacy_completion_are_stable() -> AppResult<()> {
     for action in [
         WorkbenchActionItemId::KeyVault,
         WorkbenchActionItemId::SftpWorkbench,
-        WorkbenchActionItemId::CommandPalette,
     ] {
         assert_eq!(
             default.effective_zone(ToolbarItemId::Action(action)),
@@ -289,7 +287,6 @@ fn tool_rail_default_order_and_legacy_completion_are_stable() -> AppResult<()> {
             WorkbenchActionItemId::ToggleHostSidebar,
             "toggleHostSidebar",
         ),
-        (WorkbenchActionItemId::CommandPalette, "commandPalette"),
         (WorkbenchActionItemId::Settings, "settings"),
         (WorkbenchActionItemId::CreateHost, "createHost"),
         (WorkbenchActionItemId::SftpWorkbench, "sftpWorkbench"),
@@ -379,7 +376,7 @@ fn tool_rail_enforces_toggle_sidebar_zone_guard_and_allows_hiding_all_items() ->
 fn tool_rail_reorder_drop_onto_supports_same_zone_swap_and_cross_zone_drop() {
     let toggle = ToolbarItemId::Action(WorkbenchActionItemId::ToggleHostSidebar);
     let sftp_wb = ToolbarItemId::Action(WorkbenchActionItemId::SftpWorkbench);
-    let palette = ToolbarItemId::Action(WorkbenchActionItemId::CommandPalette);
+    let padlock = ToolbarItemId::Action(WorkbenchActionItemId::KeyVault);
     let settings_btn = ToolbarItemId::Action(WorkbenchActionItemId::Settings);
     let create_host = ToolbarItemId::Action(WorkbenchActionItemId::CreateHost);
     let sftp = ToolbarItemId::Tool(ToolRailToolId::Sftp);
@@ -391,28 +388,28 @@ fn tool_rail_reorder_drop_onto_supports_same_zone_swap_and_cross_zone_drop() {
         rail.order
             .iter()
             .copied()
-            // The padlock is not what these tests move.
-            .filter(|item| *item != ToolbarItemId::Action(WorkbenchActionItemId::KeyVault))
             .filter(|item| !rail.is_hidden(*item) && rail.effective_zone(*item) == zone)
             .collect()
     };
 
     let mut rail = ToolRailSettings::default();
+    // The padlock after SFTP.
+    rail.order.swap(1, 2);
     assert_eq!(
         zone_items(&rail, ToolbarZone::TopRight),
-        vec![sftp_wb, palette]
+        vec![sftp_wb, padlock]
     );
 
-    assert!(rail.reorder_drop_onto(sftp_wb, palette, ToolbarZone::TopRight));
+    assert!(rail.reorder_drop_onto(sftp_wb, padlock, ToolbarZone::TopRight));
     assert_eq!(
         zone_items(&rail, ToolbarZone::TopRight),
-        vec![palette, sftp_wb]
+        vec![padlock, sftp_wb]
     );
 
-    assert!(rail.reorder_drop_onto(sftp_wb, palette, ToolbarZone::TopRight));
+    assert!(rail.reorder_drop_onto(sftp_wb, padlock, ToolbarZone::TopRight));
     assert_eq!(
         zone_items(&rail, ToolbarZone::TopRight),
-        vec![sftp_wb, palette]
+        vec![sftp_wb, padlock]
     );
 
     assert!(rail.reorder_drop_onto(sftp, tmux, ToolbarZone::RightMain));
@@ -431,11 +428,11 @@ fn tool_rail_reorder_drop_onto_supports_same_zone_swap_and_cross_zone_drop() {
         .expect("sftp visible");
     assert!(snippets_pos < tmux_pos && tmux_pos < sftp_pos);
 
-    assert!(rail.reorder_drop_onto(settings_btn, palette, ToolbarZone::TopRight));
+    assert!(rail.reorder_drop_onto(settings_btn, padlock, ToolbarZone::TopRight));
     assert_eq!(rail.effective_zone(settings_btn), ToolbarZone::TopRight);
     assert_eq!(
         zone_items(&rail, ToolbarZone::TopRight),
-        vec![sftp_wb, settings_btn, palette]
+        vec![sftp_wb, settings_btn, padlock]
     );
 
     assert!(rail.reorder_drop_onto(sftp_wb, create_host, ToolbarZone::LeftBottomRight));
@@ -447,16 +444,16 @@ fn tool_rail_reorder_drop_onto_supports_same_zone_swap_and_cross_zone_drop() {
 
     rail.hidden.push(settings_btn);
     assert!(rail.is_hidden(settings_btn));
-    assert!(rail.reorder_drop_onto(settings_btn, palette, ToolbarZone::TopRight));
+    assert!(rail.reorder_drop_onto(settings_btn, padlock, ToolbarZone::TopRight));
     assert!(!rail.is_hidden(settings_btn));
     assert_eq!(
         zone_items(&rail, ToolbarZone::TopRight),
-        vec![settings_btn, palette]
+        vec![settings_btn, padlock]
     );
 
     let snapshot = rail.clone();
-    assert!(!rail.reorder_drop_onto(palette, palette, ToolbarZone::TopRight));
-    assert!(!rail.reorder_drop_onto(context, palette, ToolbarZone::TopRight));
+    assert!(!rail.reorder_drop_onto(padlock, padlock, ToolbarZone::TopRight));
+    assert!(!rail.reorder_drop_onto(context, padlock, ToolbarZone::TopRight));
     assert!(!rail.reorder_drop_onto(toggle, settings_btn, ToolbarZone::LeftBottom));
     assert!(!rail.reorder_drop_onto(toggle, create_host, ToolbarZone::LeftBottomRight));
     assert_eq!(rail, snapshot);
@@ -466,7 +463,7 @@ fn tool_rail_reorder_drop_onto_supports_same_zone_swap_and_cross_zone_drop() {
 fn tool_rail_reorder_drop_at_zone_end_appends_to_empty_and_non_empty_zones() {
     let toggle = ToolbarItemId::Action(WorkbenchActionItemId::ToggleHostSidebar);
     let sftp_wb = ToolbarItemId::Action(WorkbenchActionItemId::SftpWorkbench);
-    let palette = ToolbarItemId::Action(WorkbenchActionItemId::CommandPalette);
+    let padlock = ToolbarItemId::Action(WorkbenchActionItemId::KeyVault);
     let create_host = ToolbarItemId::Action(WorkbenchActionItemId::CreateHost);
     let logs = ToolbarItemId::Tool(ToolRailToolId::Logs);
     let ports = ToolbarItemId::Tool(ToolRailToolId::Ports);
@@ -476,18 +473,18 @@ fn tool_rail_reorder_drop_at_zone_end_appends_to_empty_and_non_empty_zones() {
         rail.order
             .iter()
             .copied()
-            // The padlock is not what these tests move.
-            .filter(|item| *item != ToolbarItemId::Action(WorkbenchActionItemId::KeyVault))
             .filter(|item| !rail.is_hidden(*item) && rail.effective_zone(*item) == zone)
             .collect()
     };
 
     let mut rail = ToolRailSettings::default();
+    // The padlock after SFTP.
+    rail.order.swap(1, 2);
 
     assert!(rail.reorder_drop_at_zone_end(sftp_wb, ToolbarZone::TopRight));
     assert_eq!(
         zone_items(&rail, ToolbarZone::TopRight),
-        vec![palette, sftp_wb]
+        vec![padlock, sftp_wb]
     );
 
     let before_noop = rail.clone();
@@ -626,19 +623,33 @@ struct MemoryConfigurationRepository {
     state: Arc<Mutex<SettingsState>>,
 }
 
+/// The palette was removed, but settings saved before still name it.
 #[test]
-fn defaults_include_quick_open_and_command_palette_bindings() {
+fn settings_that_name_the_removed_command_palette_still_load() {
+    let mut saved = serde_json::to_value(SettingsSnapshot::default()).expect("settings");
+    let mut row = saved["keybindings"][0].clone();
+    row["action"] = "workspace.commandPalette".into();
+    saved["keybindings"].as_array_mut().expect("shortcuts").push(row);
+    let rail = &mut saved["tool_rail"];
+    rail["order"].as_array_mut().expect("order").insert(0, "commandPalette".into());
+    rail["hidden"] = serde_json::json!(["commandPalette"]);
+    rail["zones"]["commandPalette"] = "topRight".into();
+
+    let loaded = serde_json::from_value::<SettingsSnapshot>(saved)
+        .expect("old settings load")
+        .validated()
+        .expect("old settings are valid");
+    assert_eq!(loaded, SettingsSnapshot::default().validated().expect("defaults"));
+}
+
+#[test]
+fn defaults_include_quick_open_and_terminal_bindings() {
     let settings = SettingsSnapshot::default();
     let quick_open = settings
         .keybindings
         .iter()
         .find(|binding| binding.action == "workspace.quickOpen")
         .expect("Quick Open default exists");
-    let command_palette = settings
-        .keybindings
-        .iter()
-        .find(|binding| binding.action == "workspace.commandPalette")
-        .expect("Command Palette default exists");
     let terminal_search = settings
         .keybindings
         .iter()
@@ -658,9 +669,6 @@ fn defaults_include_quick_open_and_command_palette_bindings() {
     assert_eq!(quick_open.scope, KeybindingScope::Workspace);
     assert_eq!(quick_open.windows_binding, "Ctrl+P");
     assert_eq!(quick_open.mac_binding, "Cmd+P");
-    assert_eq!(command_palette.scope, KeybindingScope::Workspace);
-    assert_eq!(command_palette.windows_binding, "Ctrl+Shift+P");
-    assert_eq!(command_palette.mac_binding, "Cmd+Shift+P");
     assert_eq!(terminal_search.scope, KeybindingScope::Terminal);
     assert_eq!(terminal_search.windows_binding, "Ctrl+F");
     assert_eq!(terminal_search.mac_binding, "Cmd+F");

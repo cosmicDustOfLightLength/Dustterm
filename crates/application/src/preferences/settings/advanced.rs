@@ -552,7 +552,6 @@ pub enum ToolRailPanelPlacement {
 #[serde(rename_all = "camelCase")]
 pub enum WorkbenchActionItemId {
     ToggleHostSidebar,
-    CommandPalette,
     Settings,
     CreateHost,
     SftpWorkbench,
@@ -563,7 +562,6 @@ impl WorkbenchActionItemId {
     pub fn from_id(value: &str) -> Option<Self> {
         match value {
             "toggleHostSidebar" => Some(Self::ToggleHostSidebar),
-            "commandPalette" => Some(Self::CommandPalette),
             "settings" => Some(Self::Settings),
             "createHost" => Some(Self::CreateHost),
             "sftpWorkbench" => Some(Self::SftpWorkbench),
@@ -575,7 +573,6 @@ impl WorkbenchActionItemId {
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::ToggleHostSidebar => "toggleHostSidebar",
-            Self::CommandPalette => "commandPalette",
             Self::Settings => "settings",
             Self::CreateHost => "createHost",
             Self::SftpWorkbench => "sftpWorkbench",
@@ -622,7 +619,6 @@ impl ToolbarItemId {
             Self::Action(WorkbenchActionItemId::ToggleHostSidebar),
             Self::Action(WorkbenchActionItemId::KeyVault),
             Self::Action(WorkbenchActionItemId::SftpWorkbench),
-            Self::Action(WorkbenchActionItemId::CommandPalette),
             Self::Action(WorkbenchActionItemId::Settings),
             Self::Action(WorkbenchActionItemId::CreateHost),
             Self::Tool(ToolRailToolId::Sftp),
@@ -639,9 +635,7 @@ impl ToolbarItemId {
         match self {
             Self::Action(WorkbenchActionItemId::ToggleHostSidebar) => ToolbarZone::TopLeft,
             Self::Action(
-                WorkbenchActionItemId::KeyVault
-                | WorkbenchActionItemId::SftpWorkbench
-                | WorkbenchActionItemId::CommandPalette,
+                WorkbenchActionItemId::KeyVault | WorkbenchActionItemId::SftpWorkbench,
             ) => ToolbarZone::TopRight,
             Self::Action(WorkbenchActionItemId::Settings) => ToolbarZone::LeftBottom,
             Self::Action(WorkbenchActionItemId::CreateHost) => ToolbarZone::LeftBottomRight,

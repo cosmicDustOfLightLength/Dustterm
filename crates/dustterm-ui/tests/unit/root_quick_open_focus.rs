@@ -7,7 +7,6 @@ use super::{
     EmptyConfiguration, EmptyHosts, NoRemote, fixture, fixture_with_configuration_and_services,
     saved_sftp_host, settle,
 };
-use crate::features::quick_open::QuickOpenMode;
 use dustterm_application::connections::management::HostManagementService;
 use dustterm_domain::identity::HostId;
 
@@ -22,16 +21,14 @@ fn quick_open_tab_stays_modal_and_escape_restores_trigger(app: &mut TestAppConte
         assert_ne!(origin, root.read(app).focus_handle);
         origin
     });
-    for (mode, binding) in [
-        (QuickOpenMode::QuickOpen, "ctrl-p"),
-        (QuickOpenMode::CommandPalette, "ctrl-shift-p"),
-    ] {
-        let opening_key = gpui_kit::Keystroke::parse(binding).unwrap();
+    // Opening it again works as well as the first time.
+    for _ in 0..2 {
+        let opening_key = gpui_kit::Keystroke::parse("ctrl-p").unwrap();
         visual.update(|window, app| {
             root.update(app, |root, cx| {
                 root.keybinding_runtime
                     .remember_terminal_shortcut_key(&opening_key);
-                root.open_quick_open(mode, window, cx);
+                root.open_quick_open(window, cx);
             });
         });
         settle(&runtime, visual);
@@ -85,7 +82,7 @@ fn quick_open_host_selection_restores_trigger_without_connecting(app: &mut TestA
         window.focus_next(app);
         let origin = window.focused(app).unwrap();
         root.update(app, |root, cx| {
-            root.open_quick_open(QuickOpenMode::QuickOpen, window, cx)
+            root.open_quick_open(window, cx)
         });
         origin
     });
@@ -117,9 +114,9 @@ fn quick_open_outside_click_dismisses_and_restores_trigger_focus(app: &mut TestA
         origin
     });
 
-    for mode in [QuickOpenMode::CommandPalette, QuickOpenMode::QuickOpen] {
+    for _ in 0..2 {
         visual.update(|window, app| {
-            root.update(app, |root, cx| root.open_quick_open(mode, window, cx));
+            root.update(app, |root, cx| root.open_quick_open(window, cx));
         });
         settle(&runtime, visual);
         visual.update(|window, app| window.draw(app).clear(app));

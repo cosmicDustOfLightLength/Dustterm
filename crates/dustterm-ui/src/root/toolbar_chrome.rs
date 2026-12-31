@@ -68,7 +68,6 @@ pub(super) struct ToolbarRenderContext {
     pub(super) panels: super::workbench::ToolRailPanelSlots,
     pub(super) preferences_selected: bool,
     pub(super) sftp_workbench_selected: bool,
-    pub(super) command_palette_tooltip: SharedString,
     pub(super) sidebar_toggle_label: SharedString,
     pub(super) rail_button_height: f32,
     pub(super) toolbar_locked: bool,
@@ -111,11 +110,6 @@ pub(crate) fn builtin_action_presentation(action: WorkbenchActionItemId) -> Tool
             crate::locale::text("Toggle host sidebar"),
             crate::locale::text("Show or hide the left host sidebar"),
             IconName::PanelLeft,
-        ),
-        WorkbenchActionItemId::CommandPalette => ToolPresentation::new(
-            crate::locale::text("Command Palette"),
-            crate::locale::text("Quickly search hosts, tabs, commands, and workflows"),
-            IconName::Search,
         ),
         WorkbenchActionItemId::Settings => ToolPresentation::new(
             crate::locale::text("Settings"),
@@ -204,28 +198,6 @@ pub(super) fn render_toolbar_item_button(
             .on_click(cx.listener(move |root, _: &ClickEvent, window, cx| {
                 cx.stop_propagation();
                 root.toggle_host_sidebar_from_toolbar(compact_width, window, cx);
-            }))
-            .into_any_element();
-            (button, presentation.icon(), presentation.label())
-        }
-        ToolbarItemId::Action(WorkbenchActionItemId::CommandPalette) => {
-            let presentation = builtin_action_presentation(WorkbenchActionItemId::CommandPalette);
-            let tooltip = ctx.command_palette_tooltip.clone();
-            let button = apply_zone_button_style(
-                Button::new("workbench-command-palette")
-                    .debug_selector(|| "workbench-command-palette".into())
-                    .icon(IconName::Search)
-                    .accessibility_label(tooltip.clone())
-                    .tooltip(tooltip)
-                    .tab_stop(true),
-                zone,
-                false,
-                ctx,
-                cx,
-            )
-            .on_click(cx.listener(|root, _: &ClickEvent, window, cx| {
-                cx.stop_propagation();
-                trigger_command_palette(root, window, cx);
             }))
             .into_any_element();
             (button, presentation.icon(), presentation.label())
@@ -559,17 +531,6 @@ fn append_overflow_menu_item(
                     }),
             )
         }
-        ToolbarItemId::Action(WorkbenchActionItemId::CommandPalette) => {
-            let click_root = root_entity.clone();
-            menu.item(
-                PopupMenuItem::new(ctx.command_palette_tooltip.clone())
-                    .icon(IconName::Search)
-                    .checked(false)
-                    .on_click(move |_, window, app| {
-                        defer_root_action(click_root.clone(), window, app, trigger_command_palette);
-                    }),
-            )
-        }
         ToolbarItemId::Action(WorkbenchActionItemId::Settings) => {
             let click_root = root_entity.clone();
             let settings_label =
@@ -735,7 +696,6 @@ fn toolbar_item_is_active(
         ToolbarItemId::Action(WorkbenchActionItemId::SftpWorkbench) => ctx.sftp_workbench_selected,
         ToolbarItemId::Action(
             WorkbenchActionItemId::ToggleHostSidebar
-            | WorkbenchActionItemId::CommandPalette
             | WorkbenchActionItemId::KeyVault
             | WorkbenchActionItemId::CreateHost,
         ) => false,
@@ -759,22 +719,6 @@ fn open_preferences_from_toolbar(
         root.close_compact_drawer(window, cx);
     }
     root.open_preferences_tab(window, cx);
-}
-
-fn trigger_command_palette(root: &mut RootView, window: &mut Window, cx: &mut Context<RootView>) {
-    root.close_create_host_menu();
-    if root.workspace_modal_active(window, cx)
-        || root.quit_ready_intent.is_some()
-        || window.has_active_dialog(cx)
-        || window.has_active_prompt()
-    {
-        return;
-    }
-    root.open_quick_open(
-        crate::features::quick_open::QuickOpenMode::CommandPalette,
-        window,
-        cx,
-    );
 }
 
 fn render_create_host_button(

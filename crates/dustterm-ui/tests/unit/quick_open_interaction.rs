@@ -11,10 +11,7 @@ use gpui_kit::{
     prelude::*,
 };
 
-use crate::{
-    features::quick_open::{QuickOpenEvent, QuickOpenSelection},
-    keybindings::KeybindingAction,
-};
+use crate::features::quick_open::{QuickOpenEvent, QuickOpenSelection};
 
 struct QuickOpenOwnerHarness {
     command_state: Entity<CommandState>,
@@ -179,7 +176,7 @@ impl Render for QuickOpenInteractionHarness {
             .on_confirm(move |index, window, app| {
                 confirm_owner.update(app, |owner, cx| {
                     let selection = (index.row == 0)
-                        .then_some(QuickOpenSelection::Action(KeybindingAction::TerminalSearch));
+                        .then(|| QuickOpenSelection::Snippet("first".to_owned()));
                     owner.close(selection, window, cx);
                 });
             })

@@ -83,12 +83,14 @@ pub enum KeybindingAction {
     ToolLogs,
     WorkspaceNewWindow,
     WorkspaceQuickOpen,
-    WorkspaceCommandPalette,
     ApplicationQuit,
 }
 
 impl KeybindingAction {
-    pub const ALL: [Self; 54] = [
+    // Only the test in tests/keybindings.rs lists all of them.
+    #[cfg(test)]
+    #[allow(dead_code)]
+    pub const ALL: [Self; 53] = [
         Self::SettingsOpen,
         Self::SettingsKeybindings,
         Self::TerminalFocus,
@@ -141,7 +143,6 @@ impl KeybindingAction {
         Self::ToolLogs,
         Self::WorkspaceNewWindow,
         Self::WorkspaceQuickOpen,
-        Self::WorkspaceCommandPalette,
         Self::ApplicationQuit,
     ];
 
@@ -200,7 +201,6 @@ impl KeybindingAction {
             "tool.logs" => Some(Self::ToolLogs),
             "workspace.newWindow" => Some(Self::WorkspaceNewWindow),
             "workspace.quickOpen" => Some(Self::WorkspaceQuickOpen),
-            "workspace.commandPalette" => Some(Self::WorkspaceCommandPalette),
             _ => None,
         }
     }
@@ -260,35 +260,7 @@ impl KeybindingAction {
             Self::ToolLogs => "tool.logs",
             Self::WorkspaceNewWindow => "workspace.newWindow",
             Self::WorkspaceQuickOpen => "workspace.quickOpen",
-            Self::WorkspaceCommandPalette => "workspace.commandPalette",
         }
-    }
-
-    pub const fn requires_terminal_binding(self) -> bool {
-        matches!(
-            self,
-            Self::TerminalSearch
-                | Self::TerminalClearScrollback
-                | Self::TerminalPaste
-                | Self::TerminalDetachTabToNewWindow
-                | Self::TerminalJumpPreviousPrompt
-                | Self::TerminalJumpNextPrompt
-                | Self::TerminalDuplicateTab
-                | Self::TerminalCopyLastCommandOutput
-                | Self::TerminalQuickSelect
-                | Self::TerminalToggleCopyMode
-                | Self::TerminalToggleSessionLog
-                | Self::TerminalToggleBroadcast
-                | Self::TerminalTogglePaneZoom
-                | Self::TerminalFocusPaneUp
-                | Self::TerminalFocusPaneDown
-                | Self::TerminalFocusPaneLeft
-                | Self::TerminalFocusPaneRight
-                | Self::TerminalResizePaneUp
-                | Self::TerminalResizePaneDown
-                | Self::TerminalResizePaneLeft
-                | Self::TerminalResizePaneRight
-        )
     }
 }
 

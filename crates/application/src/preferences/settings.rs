@@ -150,9 +150,10 @@ impl SettingsSnapshot {
         self.program_log = self.program_log.normalized();
         self.tool_rail = self.tool_rail.normalized();
         self.workbench_layout = self.workbench_layout.normalized();
-        // Settings written by the original Kerminal still list the removed agent shortcut.
-        self.keybindings
-            .retain(|binding| binding.action != "tool.agentLauncher");
+        // Older settings still list these removed shortcuts; their keys have to be free again.
+        self.keybindings.retain(|binding| {
+            !matches!(binding.action.as_str(), "tool.agentLauncher" | "workspace.commandPalette")
+        });
         let mut actions = std::collections::BTreeSet::new();
         if self.keybindings.iter().any(|binding| {
             binding.action.trim().is_empty()

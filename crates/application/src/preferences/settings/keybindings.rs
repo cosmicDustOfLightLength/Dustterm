@@ -152,14 +152,6 @@ pub(super) fn default_keybindings() -> Vec<KeybindingPreference> {
             KeybindingScope::Workspace,
         ),
         (
-            "workspace.commandPalette",
-            "Command Palette",
-            "Ctrl+Shift+P",
-            "Ctrl+Shift+P",
-            "Cmd+Shift+P",
-            KeybindingScope::Workspace,
-        ),
-        (
             "tool.system",
             "Open system information",
             "Alt+3",
