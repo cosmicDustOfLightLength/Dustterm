@@ -928,6 +928,9 @@ fn secondary_window_options(
         window_background,
         window_bounds: first_run_window_bounds(app),
         titlebar: Some(dustterm_title_bar_options("Dustterm")),
+        // The name of the .desktop file: the desktop takes the icon from there.
+        #[cfg(target_os = "linux")]
+        app_id: Some("dustterm".to_owned()),
         #[cfg(target_os = "linux")]
         window_decorations: Some(WindowDecorations::Client),
         ..TitleBar::window_options()
@@ -2401,6 +2404,9 @@ fn open_workbench(
         window_bounds: restored_window_bounds(&window_state_load, cx)
             .or_else(|| first_run_window_bounds(cx)),
         titlebar: Some(dustterm_title_bar_options(window_title)),
+        // The name of the .desktop file: the desktop takes the icon from there.
+        #[cfg(target_os = "linux")]
+        app_id: Some("dustterm".to_owned()),
         #[cfg(target_os = "linux")]
         window_decorations: Some(WindowDecorations::Client),
         ..TitleBar::window_options()

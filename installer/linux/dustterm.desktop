@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Dustterm
+GenericName=SSH and serial terminal
+GenericName[pl]=Terminal SSH i portów szeregowych
+Comment=Terminal for SSH, serial ports, containers and Android phones
+Comment[pl]=Terminal do SSH, portów szeregowych, kontenerów i telefonów z Androidem
+Exec=dustterm
+Icon=dustterm
+Terminal=false
+Categories=System;TerminalEmulator;
+Keywords=ssh;sftp;serial;terminal;
+StartupNotify=true
+StartupWMClass=dustterm

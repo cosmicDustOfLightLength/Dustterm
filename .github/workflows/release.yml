@@ -1,4 +1,4 @@
-# Windows installers and portable version.
+# Windows installers and portable version, packages for Linux.
 # Push a tag such as v0.1.0: builds and publishes a release.
 # Actions > Release > Run workflow: only builds; the files are attached to the run.
 #
@@ -60,9 +60,44 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+  # The packages work only on systems with the same or a newer glibc than the one of this Ubuntu:
+  # Ubuntu 24.04, Debian 13, Fedora 40.
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install the libraries and package tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake pkg-config libfontconfig1-dev libvulkan-dev \
+            libwayland-dev libx11-dev libx11-xcb-dev libxcb-render0-dev libxcb-shape0-dev \
+            libxcb-xfixes0-dev libxcb-randr0-dev libxcb-xkb-dev libxkbcommon-dev \
+            libxkbcommon-x11-dev libegl1-mesa-dev libudev-dev dpkg-dev rpm
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build the program
+        run: cargo build --release --locked -p dustterm-desktop
+
+      - name: Install cargo-about
+        run: cargo install cargo-about --version 0.9.3 --locked --features cli
+
+      - name: Make the packages
+        run: bash installer/linux/package.sh
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Dustterm-linux
+          path: dist/*
+          if-no-files-found: error
+
   publish:
     if: github.ref_type == 'tag'
-    needs: build
+    needs: [build, linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -74,8 +109,13 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          name: Dustterm-windows
+          pattern: Dustterm-*
+          merge-multiple: true
           path: dist
+
+      - name: Add the Linux packages to the list of files
+        working-directory: dist
+        run: sha256sum *.deb *.rpm >> SHA256SUMS.txt
 
       # Without the signature Dustterm shows the new version, but does not install it.
       - name: Sign the list of files

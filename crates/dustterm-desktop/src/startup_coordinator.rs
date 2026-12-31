@@ -188,6 +188,8 @@ fn recovery_window_options(cx: &App) -> WindowOptions {
             dustterm_ui::locale::text("Dustterm — Data Recovery"),
         )),
         #[cfg(target_os = "linux")]
+        app_id: Some("dustterm".to_owned()),
+        #[cfg(target_os = "linux")]
         window_decorations: Some(WindowDecorations::Client),
         ..TitleBar::window_options()
     }
