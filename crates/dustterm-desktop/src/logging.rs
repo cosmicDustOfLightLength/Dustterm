@@ -3,9 +3,16 @@
 use std::{
     error::Error,
     fmt, fs,
-    io::Write as _,
+    io::{ErrorKind, Write as _},
     path::{Path, PathBuf},
+    sync::{
+        Arc, Mutex, MutexGuard, PoisonError, Weak,
+        atomic::{AtomicBool, Ordering},
+    },
+    time::Duration,
 };
+
+use dustterm_application::preferences::settings::ProgramLogSettings;
 
 use tracing::{
     Level,
@@ -13,16 +20,17 @@ use tracing::{
     level_filters::LevelFilter,
 };
 use tracing_appender::{
-    non_blocking::{NonBlockingBuilder, WorkerGuard},
+    non_blocking::{NonBlocking, NonBlockingBuilder, WorkerGuard},
     rolling::{RollingFileAppender, Rotation},
 };
 use tracing_subscriber::{
     EnvFilter, Layer as _,
     field::RecordFields,
-    filter::Targets,
+    filter::{FilterExt as _, Targets, dynamic_filter_fn},
     fmt::{
         format::{FormatFields, Writer},
         time::{FormatTime as _, SystemTime},
+        writer::{MakeWriter, OptionalWriter},
     },
     layer::SubscriberExt as _,
     util::SubscriberInitExt as _,
@@ -49,7 +57,6 @@ const SECRET_NAMES: [&str; 7] = [
 ];
 const MAX_FIELD_CHARS: usize = 600;
 const LOG_FILE_SUFFIX: &str = "log";
-const RETAINED_LOG_FILES: usize = 8;
 const LOG_QUEUE_CAPACITY: usize = 4096;
 const SAFE_EVENTS: &[&str] = &[
     "DESKTOP_APPLICATION_STOPPED_AFTER_ERROR",
@@ -208,32 +215,148 @@ const SAFE_NUMERIC_FIELDS: &[&str] = &[
     "ime_session_generation",
 ];
 
-#[must_use = "The log worker guard must be kept until the host exits and flushes"]
+const CLEANUP_INTERVAL: Duration = Duration::from_secs(6 * 60 * 60);
+
+/// Settings read before the log starts, and the running log that later changes go to.
+static SETTINGS: Mutex<Option<ProgramLogSettings>> = Mutex::new(None);
+static RUNNING: Mutex<Weak<LogFiles>> = Mutex::new(Weak::new());
+
+/// Turns the log on or off while the program runs and deletes the files that are too old.
+pub(crate) fn apply_settings(settings: ProgramLogSettings) {
+    let changed = locked(&SETTINGS).replace(settings) != Some(settings);
+    let running = locked(&RUNNING).upgrade();
+    if let Some(files) = running.filter(|_| changed) {
+        files.apply(settings);
+    }
+}
+
+fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+struct OpenLog {
+    writer: NonBlocking,
+    // Writes the rest of the log when it is dropped.
+    _worker: WorkerGuard,
+}
+
+/// The files of the log; nothing is open or written while it is off.
+struct LogFiles {
+    directory: PathBuf,
+    enabled: AtomicBool,
+    open: Mutex<Option<OpenLog>>,
+}
+
+impl LogFiles {
+    fn new(directory: PathBuf) -> Self {
+        Self { directory, enabled: AtomicBool::new(false), open: Mutex::new(None) }
+    }
+
+    fn is_enabled(&self) -> bool {
+        self.enabled.load(Ordering::Relaxed)
+    }
+
+    fn apply(&self, settings: ProgramLogSettings) {
+        delete_old_files(&self.directory, settings.keep_days);
+        if settings.enabled == self.is_enabled() {
+            return;
+        }
+        if !settings.enabled {
+            tracing::info!("The program log was turned off");
+            self.close();
+            return;
+        }
+        match open_log(&self.directory) {
+            Ok(log) => {
+                *locked(&self.open) = Some(log);
+                self.enabled.store(true, Ordering::Relaxed);
+                // Without a matching DESKTOP_RUNTIME_STOP_COMPLETE the previous run ended abruptly.
+                tracing::info!(
+                    event = "DESKTOP_STARTED",
+                    version = env!("CARGO_PKG_VERSION"),
+                    system = std::env::consts::OS,
+                    architecture = std::env::consts::ARCH,
+                    debug_build = cfg!(debug_assertions),
+                    "Dustterm writes its log"
+                );
+            }
+            Err(error) => eprintln!("Dustterm could not open its log: {error}"),
+        }
+    }
+
+    fn close(&self) {
+        self.enabled.store(false, Ordering::Relaxed);
+        let log = locked(&self.open).take();
+        drop(log);
+    }
+}
+
+fn open_log(directory: &Path) -> Result<OpenLog, Box<dyn Error + Send + Sync>> {
+    let appender = RollingFileAppender::builder()
+        .rotation(Rotation::DAILY)
+        .filename_prefix(LOG_FILE_PREFIX)
+        .filename_suffix(LOG_FILE_SUFFIX)
+        .build(directory)?;
+    let (writer, worker) = NonBlockingBuilder::default()
+        .buffered_lines_limit(LOG_QUEUE_CAPACITY)
+        .lossy(true)
+        .thread_name("dustterm-log-writer")
+        .finish(appender);
+    Ok(OpenLog { writer, _worker: worker })
+}
+
+/// Deletes only the files of the program log; everything else in the folder stays.
+fn delete_old_files(directory: &Path, keep_days: u16) {
+    let age = Duration::from_secs(u64::from(keep_days) * 24 * 60 * 60);
+    let Some(oldest) = std::time::SystemTime::now().checked_sub(age) else {
+        return;
+    };
+    for entry in fs::read_dir(directory).into_iter().flatten().flatten() {
+        let name = entry.file_name();
+        let ours = name.to_str().is_some_and(|name| {
+            name == CRASH_FILE
+                || (name.starts_with(LOG_FILE_PREFIX) && name.ends_with(LOG_FILE_SUFFIX))
+        });
+        let old = entry
+            .metadata()
+            .and_then(|data| if data.is_file() { data.modified() } else { Err(ErrorKind::Other.into()) })
+            .is_ok_and(|modified| modified < oldest);
+        if ours && old {
+            let _ = fs::remove_file(entry.path());
+        }
+    }
+}
+
+/// Writes to the open log, or nowhere while it is off.
+struct LogWriter(Arc<LogFiles>);
+
+impl<'writer> MakeWriter<'writer> for LogWriter {
+    type Writer = OptionalWriter<NonBlocking>;
+
+    fn make_writer(&'writer self) -> Self::Writer {
+        match locked(&self.0.open).as_ref() {
+            Some(log) => OptionalWriter::some(log.writer.clone()),
+            None => OptionalWriter::none(),
+        }
+    }
+}
+
+#[must_use = "The log must be kept until the host exits and flushes"]
 pub struct DesktopLogGuard {
-    worker: WorkerGuard,
+    files: Arc<LogFiles>,
 }
 
 impl DesktopLogGuard {
     pub fn flush(self) {
-        drop(self.worker);
+        self.files.close();
     }
 }
 
 pub fn initialize(config_root: &Path) -> Result<DesktopLogGuard, Box<dyn Error + Send + Sync>> {
     let log_directory = config_root.join(LOG_DIRECTORY);
     fs::create_dir_all(&log_directory)?;
-
-    let appender = RollingFileAppender::builder()
-        .rotation(Rotation::DAILY)
-        .filename_prefix(LOG_FILE_PREFIX)
-        .filename_suffix(LOG_FILE_SUFFIX)
-        .max_log_files(RETAINED_LOG_FILES)
-        .build(log_directory)?;
-    let (writer, worker) = NonBlockingBuilder::default()
-        .buffered_lines_limit(LOG_QUEUE_CAPACITY)
-        .lossy(true)
-        .thread_name("dustterm-log-writer")
-        .finish(appender);
+    let files = Arc::new(LogFiles::new(log_directory));
+    let (own_files, library_files) = (Arc::clone(&files), Arc::clone(&files));
 
     // Our own modules log everything readable; libraries only leave a trace of warnings,
     // because their messages can contain data sent over the connection.
@@ -245,18 +368,18 @@ pub fn initialize(config_root: &Path) -> Result<DesktopLogGuard, Box<dyn Error +
         .with(
             tracing_subscriber::fmt::layer()
                 .fmt_fields(ReadableFields)
-                .with_writer(writer.clone())
+                .with_writer(LogWriter(Arc::clone(&files)))
                 .with_ansi(false)
                 .with_line_number(true)
-                .with_filter(own),
+                .with_filter(own.and(dynamic_filter_fn(move |_, _| own_files.is_enabled()))),
         )
         .with(
             tracing_subscriber::fmt::layer()
                 .fmt_fields(RedactedFields)
-                .with_writer(writer)
+                .with_writer(LogWriter(Arc::clone(&files)))
                 .with_ansi(false)
                 .with_line_number(true)
-                .with_filter(libraries),
+                .with_filter(libraries.and(dynamic_filter_fn(move |_, _| library_files.is_enabled()))),
         )
         .try_init()?;
 
@@ -267,17 +390,28 @@ pub fn initialize(config_root: &Path) -> Result<DesktopLogGuard, Box<dyn Error +
             tracing::info!(name, "{kind}");
         }
     });
-    // Without a matching DESKTOP_RUNTIME_STOP_COMPLETE the previous run ended abruptly.
-    tracing::info!(
-        event = "DESKTOP_STARTED",
-        version = env!("CARGO_PKG_VERSION"),
-        system = std::env::consts::OS,
-        architecture = std::env::consts::ARCH,
-        debug_build = cfg!(debug_assertions),
-        "Dustterm started"
-    );
+    *locked(&RUNNING) = Arc::downgrade(&files);
+    let settings = *locked(&SETTINGS);
+    files.apply(settings.unwrap_or_default());
+    delete_old_files_from_time_to_time(Arc::downgrade(&files));
 
-    Ok(DesktopLogGuard { worker })
+    Ok(DesktopLogGuard { files })
+}
+
+/// The program often runs for weeks, so it does not wait for the next start.
+fn delete_old_files_from_time_to_time(files: Weak<LogFiles>) {
+    let _ = std::thread::Builder::new()
+        .name("dustterm-log-cleanup".to_owned())
+        .spawn(move || {
+            loop {
+                std::thread::sleep(CLEANUP_INTERVAL);
+                let Some(files) = files.upgrade() else {
+                    return;
+                };
+                let settings = locked(&SETTINGS).unwrap_or_default();
+                delete_old_files(&files.directory, settings.keep_days);
+            }
+        });
 }
 
 /// Writes a panic straight to `crash.log`, because the process may end before the log is flushed.

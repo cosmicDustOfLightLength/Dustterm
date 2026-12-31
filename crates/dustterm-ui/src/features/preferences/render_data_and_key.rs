@@ -2,7 +2,7 @@
 //! files of the program, shown on the About page.
 
 use gpui_kit::{
-    ClickEvent, Context, Hsla, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent,
+    AnyElement, ClickEvent, Context, Hsla, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent,
     MouseUpEvent, PathBuilder, SharedString, WeakEntity,
     assets::IconName,
     canvas,
@@ -13,6 +13,7 @@ use gpui_kit::{
 };
 
 use dustterm_application::configuration_directory::ConfigurationDirectoryKind;
+use dustterm_application::preferences::settings::PROGRAM_LOG_DAYS;
 
 use crate::theme::ThemeTokens;
 
@@ -22,6 +23,7 @@ use super::{
         settings_row, settings_scroll_page,
     },
     panel::{PreferencesPanel, RecoveryDirectoryStatus},
+    render_terminal::{PolicySwitchSpec, SettingsDropdownSpec, policy_switch, settings_dropdown},
 };
 
 impl PreferencesPanel {
@@ -123,6 +125,7 @@ impl PreferencesPanel {
                 false,
                 theme,
             ))
+            .children(self.render_program_log(theme, cx))
             .when_some(error, |card, error| {
                 card.child(
                     div()
@@ -132,6 +135,65 @@ impl PreferencesPanel {
                         .child(key_note(error, theme.error, theme)),
                 )
             })
+    }
+
+    /// The log of the program: off until the user needs it, and never kept for long.
+    fn render_program_log(&self, theme: ThemeTokens, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let Some(settings) = self.settings.as_ref().map(|settings| settings.value().program_log)
+        else {
+            return Vec::new();
+        };
+        let disabled = self.settings_controls_locked();
+        let mut days = PROGRAM_LOG_DAYS.to_vec();
+        if !days.contains(&settings.keep_days) {
+            // Written by hand in the settings file.
+            days.push(settings.keep_days);
+            days.sort_unstable();
+        }
+        vec![
+            policy_switch(
+                PolicySwitchSpec {
+                    id: "program-log-enabled",
+                    label: crate::locale::text("Collect program logs"),
+                    description: Some(crate::locale::text(
+                        "Turn it on when something does not work, repeat the problem and open the logs. When off, only a crash of the program is written.",
+                    )),
+                    checked: settings.enabled,
+                    disabled,
+                    divider: true,
+                },
+                theme,
+                cx.listener(|panel, enabled: &bool, _, cx| {
+                    let enabled = *enabled;
+                    panel.edit_settings(|settings| settings.program_log.enabled = enabled, cx);
+                }),
+            )
+            .into_any_element(),
+            settings_row(
+                None,
+                crate::locale::text("Delete program logs older than"),
+                Some(crate::locale::text(
+                    "The program deletes them by itself. Recordings of terminals are not touched.",
+                )),
+                div().w(px(120.)).child(settings_dropdown(
+                    SettingsDropdownSpec {
+                        id: "program-log-days",
+                        label: None,
+                        accessibility_label: crate::locale::text("Delete program logs older than"),
+                        current_label: days_label(settings.keep_days),
+                        current: settings.keep_days,
+                        options: days.into_iter().map(|days| (days, days_label(days))).collect(),
+                        update: |settings, days| settings.program_log.keep_days = days,
+                    },
+                    disabled,
+                    theme,
+                    cx,
+                )),
+                true,
+                theme,
+            )
+            .into_any_element(),
+        ]
     }
 
     /// Shows and edits the local `vault-key.toml`; only while nothing protects the vault.
@@ -342,4 +404,12 @@ fn key_resize_input_events(
     )
     .absolute()
     .inset_0()
+}
+
+fn days_label(days: u16) -> SharedString {
+    if days == 1 {
+        crate::locale::text("1 day")
+    } else {
+        crate::locale::text(format!("{days} days"))
+    }
 }

@@ -368,6 +368,31 @@ impl VaultSettings {
     }
 }
 
+/// The log of the program itself, for finding faults; recordings of terminals are separate.
+#[derive(Debug, Clone, Copy, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ProgramLogSettings {
+    pub enabled: bool,
+    /// Older files are deleted, also those from the time when the log was on.
+    pub keep_days: u16,
+}
+
+/// Numbers of days offered in the settings.
+pub const PROGRAM_LOG_DAYS: [u16; 7] = [1, 2, 3, 5, 7, 14, 30];
+
+impl Default for ProgramLogSettings {
+    fn default() -> Self {
+        Self { enabled: false, keep_days: 5 }
+    }
+}
+
+impl ProgramLogSettings {
+    pub(super) fn normalized(mut self) -> Self {
+        self.keep_days = self.keep_days.clamp(1, 365);
+        self
+    }
+}
+
 /// New versions of the program.
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", default)]

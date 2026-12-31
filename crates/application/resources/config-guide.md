@@ -41,6 +41,8 @@ Plain TOML files use `schema_version = 1`; `hosts/*.toml` use `schema_version = 
 
 `[updates].checkAutomatically` (on by default) lets an installed or portable Dustterm ask GitHub once a day for a newer release. The folder `updates` holds the last answer and a downloaded update; it can be deleted.
 
+`[programLog].enabled` (off by default) writes the log of Dustterm itself to `logs/dustterm.<date>.log`; it helps to find a fault. `keepDays` (5 by default, 1–365) is the age in days after which these files are deleted, also while the log is off. A crash is always written to `logs/crash.log`, which is deleted by the same rule. Recordings of terminals in `logs/sessions` are not touched.
+
 `[appearance].interfaceScale` is the size of the whole interface in percent, 80–200, 100 by default. The terminal font is not affected; it has its own `fontSize`.
 
 `[appearance].fontFamily` is the name of the interface font, exactly as the system shows it, for example `"Verdana"`. Empty (default) is the font of the system, which is also used when the named font is not installed. The terminal has its own `[terminal].fontFamily`.

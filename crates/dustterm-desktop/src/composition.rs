@@ -257,6 +257,7 @@ impl DesktopComposition {
             host_management.set_serial_port_settings(loaded.settings.serial_ports);
             android_devices.set_settings(loaded.settings.android);
             vault_keys.set_lock_settings(loaded.settings.vault);
+            crate::logging::apply_settings(loaded.settings.program_log);
         }
         let sftp_transfer_policy = SftpTransferPolicyStore::new(sftp_settings)?;
         let notification_port: Arc<dyn NotificationPort> = Arc::new(NotifyRustAdapter);
@@ -886,6 +887,7 @@ async fn reload_runtime_settings(
 ) {
     match preferences.load_settings().await {
         Ok(snapshot) => {
+            crate::logging::apply_settings(snapshot.settings.program_log);
             let writable = preferences.recovery_state().mode == ConfigurationMode::ReadWrite;
             update_auto_reconnect_safely(
                 sessions,

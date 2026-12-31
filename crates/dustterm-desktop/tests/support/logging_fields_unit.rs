@@ -10,7 +10,9 @@ use dustterm_application::data_migration::{
 };
 use tracing_subscriber::{EnvFilter, fmt::MakeWriter};
 
-use super::{ReadableFields, RedactedFields, report_migration};
+use dustterm_application::preferences::settings::ProgramLogSettings;
+
+use super::{LogFiles, LogWriter, ReadableFields, RedactedFields, delete_old_files, report_migration};
 
 #[test]
 fn host_shutdown_events_survive_without_dynamic_error_text() {
@@ -489,4 +491,65 @@ fn crash_file_keeps_reason_and_place() {
     assert!(report.contains("thread: crash-test"), "{report}");
     assert!(report.contains("synthetic crash"));
     assert!(report.contains("logging_fields_unit.rs:"));
+}
+
+#[test]
+fn only_old_files_of_the_program_log_are_deleted() {
+    let root = tempfile::tempdir().expect("log folder");
+    let old = std::time::SystemTime::now() - std::time::Duration::from_secs(6 * 24 * 60 * 60);
+    let create = |name: &str, is_old: bool| {
+        let file = std::fs::File::create(root.path().join(name)).expect("log file");
+        if is_old {
+            file.set_modified(old).expect("time of the file");
+        }
+    };
+    create("dustterm.2026-01-01.log", true);
+    create("crash.log", true);
+    create("notes.log", true);
+    create("dustterm.2026-01-07.log", false);
+    std::fs::create_dir(root.path().join("sessions")).expect("recordings");
+    create("sessions/dustterm.log", true);
+
+    let exists = |name: &str| root.path().join(name).exists();
+    delete_old_files(root.path(), 7);
+    assert!(exists("dustterm.2026-01-01.log"));
+    delete_old_files(root.path(), 5);
+    assert!(!exists("dustterm.2026-01-01.log"));
+    assert!(!exists("crash.log"));
+    assert!(exists("notes.log"));
+    assert!(exists("dustterm.2026-01-07.log"));
+    assert!(exists("sessions/dustterm.log"));
+}
+
+#[test]
+fn the_log_is_written_only_while_it_is_on() {
+    let root = tempfile::tempdir().expect("log folder");
+    let files = Arc::new(LogFiles::new(root.path().to_path_buf()));
+    let writer = LogWriter(Arc::clone(&files));
+    let write = |text: &str| {
+        writer.make_writer().write_all(text.as_bytes()).expect("log line");
+    };
+    let written = || {
+        std::fs::read_dir(root.path())
+            .expect("log folder")
+            .map(|entry| std::fs::read_to_string(entry.expect("entry").path()).expect("log"))
+            .collect::<String>()
+    };
+    let settings = |enabled| ProgramLogSettings { enabled, keep_days: 5 };
+
+    files.apply(ProgramLogSettings::default());
+    write("before\n");
+    assert_eq!(std::fs::read_dir(root.path()).expect("log folder").count(), 0);
+
+    files.apply(settings(true));
+    assert!(files.is_enabled());
+    write("during\n");
+    files.apply(settings(false));
+    write("after\n");
+    assert_eq!(written(), "during\n");
+
+    files.apply(settings(true));
+    write("again\n");
+    files.close();
+    assert_eq!(written(), "during\nagain\n");
 }

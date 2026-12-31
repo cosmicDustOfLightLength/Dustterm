@@ -16,6 +16,7 @@
 (invalid relative path)	(nieprawidłowa ścieżka względna)
 , selected 	, zaznaczono 
 0 disables; maximum 3,600 seconds.	0 wyłącza; najwyżej 3600 sekund.
+1 day	1 dzień
 1 h	1 godz.
 1 hour	1 godzinie
 1 min	1 min
@@ -523,6 +524,7 @@ Collapse quick commands	Zwiń szybkie polecenia
 Collapse session details	Zwiń szczegóły sesji
 Collapse transfers	Zwiń przesyłanie
 Collapse {display_name} details	Zwiń szczegóły: {}
+Collect program logs	Zbieraj logi programu
 Collecting system metrics…	Zbieranie danych o systemie…
 Color format	Format koloru
 Color picker	Próbnik kolorów
@@ -931,6 +933,7 @@ Delete my snippet	Usuń mój snippet
 Delete port forward	Usuń przekierowanie portu
 Delete profile	Usuń profil
 Delete profile ‘{name}’?	Usunąć profil „{}”?
+Delete program logs older than	Usuwaj logi programu starsze niż
 Delete recording	Usuń nagranie
 Delete recording file?	Usunąć plik nagrania?
 Delete rule	Usuń regułę
@@ -3847,6 +3850,7 @@ The profile shell path is empty or too long	Ścieżka powłoki profilu jest pust
 The profile write result is unknown. Read it back and verify it first.	Wynik zapisu profilu jest nieznany. Najpierw odczytaj go i sprawdź.
 The profile write result is unknown. Reload the list and verify it first.	Wynik zapisu profilu jest nieznany. Najpierw wczytaj listę ponownie i sprawdź go.
 The program cannot contain whitespace or control characters.	Program nie może zawierać odstępów ani znaków sterujących.
+The program deletes them by itself. Recordings of terminals are not touched.	Program sam je usuwa. Nagrań z terminali to nie dotyczy.
 The read returned a different Profile ID. The original form was preserved; retry the reload.	Odczyt zwrócił inne ID profilu. Pierwotny formularz zachowano; ponów wczytywanie.
 The read returned a different host ID. The original form was preserved; retry the reload.	Odczyt zwrócił inne ID hosta. Pierwotny formularz zachowano; ponów wczytywanie.
 The readback contains multiple default profiles. Repair the configuration and reload.	Odczyt zawiera kilka profili domyślnych. Napraw konfigurację i wczytaj ponownie.
@@ -4573,6 +4577,7 @@ Tunnel name	Nazwa tunelu
 Tunnel operation was cancelled.	Anulowano operację na tunelu.
 Tunnel outcome is unknown; refresh the list to verify.	Wynik operacji na tunelu jest nieznany; odśwież listę, aby sprawdzić.
 Tunnel {} failed. Check the connection.	Tunel {} nie działa. Sprawdź połączenie.
+Turn it on when something does not work, repeat the problem and open the logs. When off, only a crash of the program is written.	Włącz, gdy coś nie działa, powtórz problem i otwórz logi. Gdy wyłączone, zapisuje się tylko awaria programu.
 Turn off	Wyłącz
 Turn off the vault protection first	Najpierw wyłącz ochronę magazynu
 Turn on	Włącz
@@ -4920,6 +4925,7 @@ workflows	scenariusze
 {count} earlier tmux result(s) were not shown; the bounded backlog dropped them.	Nie pokazano {} wcześniejszych wyników tmux; usunięto je z ograniczonej kolejki.
 {count} items	elementy: {}
 {count} orphan terminals need cleanup	Osierocone terminale do posprzątania: {}
+{days} days	{} dni
 {days}d {hours}h	{} d {} godz.
 {en_subsystem} has an item to review; original files are preserved.	{en_subsystem}: element do sprawdzenia; oryginalne pliki zachowano.
 {en_subsystem} is temporarily unavailable; original files are preserved.	{en_subsystem}: chwilowo niedostępne; oryginalne pliki zachowano.

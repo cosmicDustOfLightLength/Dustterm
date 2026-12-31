@@ -12,6 +12,11 @@ If you still have 0.1.9 or older, download and start the `setup.exe` file by han
 - **Custom** at the end of the app color schemes in **Settings → Appearance**: choose the colors of the program yourself, separately for the dark and the light theme. It begins as a copy of the palette you used until then.
 - **Custom** also at the end of the terminal color schemes in **Settings → Terminal**: the background, the text, the cursor and the 16 colors that programs use.
 - Choice of the interface font in **Settings → Appearance**.
+- **Settings → About**: a switch for collecting the program logs and the number of days after which they are deleted.
+
+### Changed
+
+- Program logs are off by default. Log files older than 5 days are deleted; until now up to 8 were kept.
 
 ## 0.1.13
 

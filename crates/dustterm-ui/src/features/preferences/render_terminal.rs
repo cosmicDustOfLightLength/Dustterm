@@ -58,14 +58,14 @@ struct SchemeOption {
     label: &'static str,
 }
 
-struct SettingsDropdownSpec<T> {
-    id: &'static str,
-    label: SharedString,
-    accessibility_label: SharedString,
-    current_label: SharedString,
-    current: T,
-    options: Vec<(T, SharedString)>,
-    update: fn(&mut SettingsSnapshot, T),
+pub(super) struct SettingsDropdownSpec<T> {
+    pub(super) id: &'static str,
+    pub(super) label: Option<SharedString>,
+    pub(super) accessibility_label: SharedString,
+    pub(super) current_label: SharedString,
+    pub(super) current: T,
+    pub(super) options: Vec<(T, SharedString)>,
+    pub(super) update: fn(&mut SettingsSnapshot, T),
 }
 
 pub(super) struct PolicySwitchSpec {
@@ -366,7 +366,7 @@ impl PreferencesPanel {
             settings_dropdown(
                 SettingsDropdownSpec {
                     id: "terminal-font-weight",
-                    label: crate::locale::text("Font weight"),
+                    label: Some(crate::locale::text("Font weight")),
                     accessibility_label: crate::locale::text("Terminal weight"),
                     current_label: font_weight_label(terminal.font_weight),
                     current: terminal.font_weight,
@@ -574,9 +574,9 @@ impl PreferencesPanel {
                                     settings_dropdown(
                                         SettingsDropdownSpec {
                                             id: "terminal-right-click",
-                                            label: crate::locale::text(
+                                            label: Some(crate::locale::text(
                                                 "Right-click action",
-                                            ),
+                                            )),
                                             accessibility_label: crate::locale::text(
                                                 "Terminal right-click behavior",
                                             ),
@@ -1537,7 +1537,7 @@ fn number_setting_field(
         })
 }
 
-fn settings_dropdown<T>(
+pub(super) fn settings_dropdown<T>(
     spec: SettingsDropdownSpec<T>,
     disabled: bool,
     theme: ThemeTokens,
@@ -1562,7 +1562,7 @@ where
         .flex()
         .flex_col()
         .gap_1()
-        .child(field_label(label, theme))
+        .children(label.map(|label| field_label(label, theme)))
         .child(
             Button::new(id)
                 .compact()
