@@ -2,6 +2,7 @@
 /crates/infrastructure/src/shell_integration/scripts/* text eol=lf
 /docs/server-information.sh text eol=lf
 /installer/linux/* text eol=lf
+/installer/nix/* text eol=lf
 # These files are compared byte by byte.
 /crates/application/resources/config-guide.md text eol=lf
 /tests/fixtures/configuration/* text eol=lf

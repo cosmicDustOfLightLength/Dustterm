@@ -160,3 +160,26 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --notes-file changes.md --title "Dustterm ${GITHUB_REF_NAME#v}"
+
+  # NixOS takes Dustterm from the branch `nix`: the recipe with the version and the checksum of the
+  # newest release. A separate branch, so nothing has to be pulled into master after a release.
+  nix:
+    if: github.ref_type == 'tag'
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: Dustterm-linux
+          path: dist
+
+      - name: Update the branch for NixOS
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash installer/nix/publish.sh "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git"

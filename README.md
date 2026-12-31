@@ -182,7 +182,7 @@ sudo apt install ./Dustterm-VERSION-x64.deb   # Ubuntu 24.04, Debian 13 and newe
 sudo dnf install ./Dustterm-VERSION-x64.rpm   # Fedora 40 and newer
 ```
 
-The AppImage is one file that needs no installation and no administrator. It is for other systems of the same age, such as Arch or openSUSE; on NixOS start it with `appimage-run`:
+The AppImage is one file that needs no installation and no administrator. It is for other systems of the same age, such as Arch or openSUSE; NixOS has its own way, see below:
 
 ```bash
 chmod +x Dustterm-VERSION-x64.AppImage
@@ -191,7 +191,21 @@ chmod +x Dustterm-VERSION-x64.AppImage
 
 Dustterm tells when there is a newer version; download it and install or start it the same way. The data is in `~/.dustterm`. For serial ports your user must be in the group that owns them, usually `dialout`: `sudo usermod -aG dialout $USER`, then log in again.
 
-To make these files yourself, build the release version on Debian or Ubuntu and run `bash installer/linux/package.sh`; the beginning of that file tells what it needs.
+### NixOS
+
+Add this to `configuration.nix` and run `sudo nixos-rebuild switch`:
+
+```nix
+environment.systemPackages = [
+  (pkgs.callPackage (fetchTarball "https://github.com/cosmicDustOfLightLength/Dustterm/archive/nix.tar.gz") { })
+];
+```
+
+It installs the program from the newest release, without compiling, and each later `nixos-rebuild switch` also updates it. With flakes, use the input `github:cosmicDustOfLightLength/Dustterm/nix` and its package `packages.x86_64-linux.default`; `nix flake update` brings the new version.
+
+### Making the Linux files yourself
+
+To make the packages and the AppImage, build the release version on Debian or Ubuntu and run `bash installer/linux/package.sh`; the beginning of that file tells what it needs.
 
 ## License
 
