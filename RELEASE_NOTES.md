@@ -23,6 +23,7 @@ If you still have 0.1.9 or older, download and start the `setup.exe` file by han
 ### Fixed
 
 - The **tmux** panel works with tmux 3.4 and 3.5, for example on Debian 13: it showed "A tmux session row has missing fields".
+- The field for hex data in the serial port controls can be typed into; before, the text went to the device as if typed in the terminal.
 
 ### Removed
 

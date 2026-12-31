@@ -3,8 +3,8 @@
 use std::{collections::HashMap, sync::Arc};
 
 use gpui_kit::{
-    AnyElement, AppContext as _, Context, Entity, IntoElement as _, ParentElement as _,
-    Styled as _, Subscription, Window, div,
+    AnyElement, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement as _,
+    MouseButton, ParentElement as _, Styled as _, Subscription, Window, div,
 };
 use dustterm_application::sessions::{SerialDebugControl, SerialDebugSnapshot, UiSessionBinding};
 use dustterm_application::{
@@ -137,6 +137,9 @@ impl RootView {
                 .bg(theme.panel)
                 .border_b_1()
                 .border_color(theme.border)
+                // Otherwise the pane gives the focus to the terminal, and the text typed into
+                // the field for hex data goes to the device.
+                .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                 .child(toolbar)
                 .into_any_element(),
         )
