@@ -995,6 +995,24 @@ fn pane_more_menu_groups(
     ]
 }
 
+fn pane_more_icon(action: PaneMoreAction, zoomed: bool) -> IconName {
+    match action {
+        PaneMoreAction::Reconnect => IconName::RefreshCw,
+        PaneMoreAction::ExportOutput => IconName::Download,
+        PaneMoreAction::OpenRecordings => IconName::Film,
+        PaneMoreAction::Keybinding(KeybindingAction::TerminalSearch) => IconName::Search,
+        PaneMoreAction::Keybinding(KeybindingAction::TerminalDuplicateTab) => IconName::CopyPlus,
+        PaneMoreAction::Keybinding(KeybindingAction::TerminalToggleBroadcast) => IconName::Send,
+        PaneMoreAction::Keybinding(KeybindingAction::TerminalTogglePaneZoom) if zoomed => {
+            IconName::Minimize
+        }
+        PaneMoreAction::Keybinding(KeybindingAction::TerminalTogglePaneZoom) => IconName::Maximize,
+        PaneMoreAction::Keybinding(KeybindingAction::TerminalZoomReset) => IconName::ALargeSmall,
+        PaneMoreAction::Keybinding(KeybindingAction::TerminalClearScrollback) => IconName::Eraser,
+        _ => IconName::SquareTerminal,
+    }
+}
+
 fn pane_recording_button(
     pane_id: PaneId,
     recording: PaneRecordingProjection,
@@ -1229,7 +1247,9 @@ fn pane_more_actions_button(
                     } else {
                         crate::locale::text(entry.en_label)
                     };
-                    let mut item = PopupMenuItem::new(label).disabled(!enabled);
+                    let mut item = PopupMenuItem::new(label)
+                        .icon(pane_more_icon(action, zoomed))
+                        .disabled(!enabled);
                     if enabled {
                         item = item.on_click(move |_, _, app| {
                             let _ = panes_weak.update(app, |_, cx| {

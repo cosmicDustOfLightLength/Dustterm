@@ -18,7 +18,7 @@ If you still have 0.1.9 or older, download and start the `setup.exe` file by han
 
 - Program logs are off by default. Log files older than 5 days are deleted; until now up to 8 were kept.
 - **Settings saved** is a short bubble in the corner of the window instead of a line at the end of the page. Further changes keep the same bubble; they do not queue up.
-- The buttons of the serial port controls have icons.
+- The buttons of the serial port controls have icons, and so has the menu **More terminal actions**.
 
 ### Fixed
 
