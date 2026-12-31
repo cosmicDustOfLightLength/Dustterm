@@ -142,6 +142,7 @@ impl PreferencesPanel {
                             .compact()
                             .danger()
                             .outline()
+                            .icon(gpui_kit::assets::IconName::Trash)
                             .label(crate::locale::text("Delete…"))
                             .disabled(!can_delete)
                             .when(!can_delete && draft_dirty, |button| {
@@ -159,6 +160,7 @@ impl PreferencesPanel {
                     .compact()
                     .custom(settings_ghost_variant(theme, cx))
                     .icon(IconName::RefreshCw)
+                    .label(crate::locale::text("Refresh"))
                     .loading(self.loading_profiles)
                     .tooltip(crate::locale::text("Reload profiles"))
                     .accessibility_label(crate::locale::text("Reload profiles"))
@@ -172,6 +174,7 @@ impl PreferencesPanel {
                     Button::new("profile-save")
                         .compact()
                         .primary()
+                        .icon(gpui_kit::assets::IconName::Save)
                         .label(crate::locale::text("Save"))
                         .loading(saving)
                         .disabled(save_disabled)
