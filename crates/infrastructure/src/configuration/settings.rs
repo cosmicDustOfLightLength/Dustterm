@@ -46,6 +46,7 @@ struct AppearanceSettings {
     interface_language: InterfaceLanguage,
     #[serde(default = "default_interface_scale")]
     interface_scale: u16,
+    font_family: String,
     background_enabled: bool,
     background_fit: BackgroundFit,
     background_image_path: String,
@@ -70,6 +71,7 @@ impl SettingsDocument {
                 color_scheme: settings.app_color_scheme,
                 interface_language: settings.interface_language,
                 interface_scale: settings.interface_scale,
+                font_family: settings.interface_font,
                 background_enabled: settings.background_enabled,
                 background_fit: settings.background_fit,
                 background_image_path: settings.background_image_path,
@@ -102,6 +104,7 @@ impl SettingsDocument {
             interface_language: self.appearance.interface_language,
             interface_density: self.interface_density,
             interface_scale: self.appearance.interface_scale,
+            interface_font: self.appearance.font_family,
             background_enabled: self.appearance.background_enabled,
             background_fit: self.appearance.background_fit,
             background_image_path: self.appearance.background_image_path,

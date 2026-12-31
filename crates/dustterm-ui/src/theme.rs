@@ -3,7 +3,7 @@
 use std::{borrow::BorrowMut, time::Duration};
 
 use gpui_kit::component::{Theme as KitTheme, ThemeMode as KitThemeMode};
-use gpui_kit::{App, Context, Global, Hsla, Pixels, Window, WindowAppearance, px};
+use gpui_kit::{App, Context, Global, Hsla, Pixels, SharedString, Window, WindowAppearance, px};
 use dustterm_application::preferences::{
     AppColorScheme, ThemeMode,
     settings::{AppColorRole, CustomAppColors, CustomPalette, HexColor},
@@ -41,6 +41,36 @@ impl Global for ActiveCustomColors {}
 
 pub(crate) fn set_custom_app_colors(colors: CustomAppColors, cx: &mut App) {
     cx.set_global(ActiveCustomColors(colors));
+}
+
+/// The chosen font of the interface, and the one that the system gives.
+#[derive(Clone, Default)]
+struct ActiveInterfaceFont {
+    chosen: String,
+    installed: bool,
+    system: SharedString,
+}
+
+impl Global for ActiveInterfaceFont {}
+
+pub(crate) fn set_interface_font(name: &str, cx: &mut App) {
+    let previous = cx.try_global::<ActiveInterfaceFont>();
+    if previous.is_some_and(|font| font.chosen == name) {
+        return;
+    }
+    let system = match previous {
+        Some(font) => font.system.clone(),
+        None if cfg!(target_os = "windows") => "Segoe UI".into(),
+        None => cx.global::<KitTheme>().font_family.clone(),
+    };
+    let installed = !name.is_empty()
+        && cx.text_system().all_font_names().iter().any(|installed| installed == name);
+    cx.set_global(ActiveInterfaceFont { chosen: name.to_owned(), installed, system });
+}
+
+fn interface_font(cx: &App) -> Option<SharedString> {
+    let font = cx.try_global::<ActiveInterfaceFont>()?;
+    Some(if font.installed { font.chosen.clone().into() } else { font.system.clone() })
 }
 
 fn custom_app_colors(cx: &App) -> CustomAppColors {
@@ -439,9 +469,13 @@ pub(crate) fn apply_theme_mode<T: 'static>(
         .0;
     let custom = custom_app_colors(cx);
     let tokens = ThemeTokens::for_colors(appearance, mode, scheme, &custom);
+    let font_family = interface_font(cx);
     KitTheme::update(cx.borrow_mut(), |theme| {
         kit::apply_kit_palette(theme, tokens);
         theme.font_size = font_size;
+        if let Some(family) = font_family {
+            theme.font_family = family;
+        }
     });
     sync_native_window_appearance(mode, cx);
 }

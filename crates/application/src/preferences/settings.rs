@@ -39,6 +39,9 @@ pub struct SettingsSnapshot {
     /// Size of the whole interface in percent; the terminal font keeps its own size.
     #[serde(default = "default_interface_scale")]
     pub interface_scale: u16,
+    /// Font of the interface; empty is the font of the system.
+    #[serde(default)]
+    pub interface_font: String,
     pub background_enabled: bool,
     pub background_fit: BackgroundFit,
     pub background_image_path: String,
@@ -83,6 +86,7 @@ impl Default for SettingsSnapshot {
             interface_language: InterfaceLanguage::System,
             interface_density: InterfaceDensity::Compact,
             interface_scale: default_interface_scale(),
+            interface_font: String::new(),
             background_enabled: false,
             background_fit: BackgroundFit::Cover,
             background_image_path: String::new(),
@@ -116,6 +120,10 @@ impl SettingsSnapshot {
         self.interface_scale = self
             .interface_scale
             .clamp(MIN_INTERFACE_SCALE, MAX_INTERFACE_SCALE);
+        self.interface_font = self.interface_font.trim().to_owned();
+        if self.interface_font.len() > 160 {
+            self.interface_font.clear();
+        }
         self.terminal.font_family = self.terminal.font_family.trim().to_owned();
         if self.terminal.font_family.is_empty() || self.terminal.font_family.len() > 160 {
             return Err(AppError::invalid("The terminal font configuration is invalid"));

@@ -1504,6 +1504,7 @@ Insufficient permissions for the remote file	Brak uprawnień do zdalnego pliku
 Insufficient permissions on the target	Brak uprawnień w miejscu docelowym
 Interaction and connections	Obsługa i połączenia
 Interface density	Gęstość interfejsu
+Interface font	Czcionka interfejsu
 Interface language	Język interfejsu
 Interface size	Rozmiar interfejsu
 Interface size: {percent}%	Rozmiar interfejsu: {}%
@@ -1733,6 +1734,7 @@ Memory	Pamięć
 Memory for the replacement result could not be allocated. The document was not changed.	Zabrakło pamięci na wynik zamiany. Dokumentu nie zmieniono.
 Memory usage	Użycie pamięci
 Menu	Menu
+Menus, settings and lists. The terminal font is chosen in the Terminal settings.	Menu, ustawienia i listy. Czcionkę terminala wybierasz w ustawieniach „Terminal”.
 Migration contract {contract}	Kontrakt migracji {}
 Migration contract {migration_contract} isn't supported by this version; original files are untouched.	Ta wersja nie obsługuje kontraktu migracji {}; oryginalne pliki są nienaruszone.
 Migration journal	Dziennik migracji
@@ -3154,6 +3156,7 @@ Synchronizing the tool state failed: {error}	Synchronizacja stanu narzędzi nie 
 System	System
 System default	Domyślne systemowe
 System error log	Błędy systemowe
+System font (default)	Czcionka systemu (domyślna)
 System monitor	Monitor systemu
 Tab	Karta
 Tab badge	Znacznik na karcie

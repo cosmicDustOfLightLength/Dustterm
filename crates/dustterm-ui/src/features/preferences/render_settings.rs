@@ -9,6 +9,7 @@ use super::{
     },
     panel::{PreferencesPanel, keyboard_platform},
     render_app_palette::{app_color_editor, app_color_scheme_choices},
+    render_interface_font::interface_font_select,
     validate_settings,
 };
 use crate::theme::{ThemeTokens, is_dark_mode};
@@ -243,6 +244,8 @@ impl PreferencesPanel {
             })
             .collect::<Vec<_>>();
 
+        let interface_font =
+            interface_font_select(&settings, cx.entity(), controls_locked, theme, window, cx);
         let interface_scale_control = self.interface_scale_control(controls_locked, theme, cx);
 
         let window_backdrop = settings.window_backdrop;
@@ -401,6 +404,14 @@ impl PreferencesPanel {
                                         false,
                                     ),
                                     None,
+                                    theme,
+                                ))
+                                .child(settings_field(
+                                    crate::locale::text("Interface font"),
+                                    interface_font,
+                                    Some(crate::locale::text(
+                                        "Menus, settings and lists. The terminal font is chosen in the Terminal settings.",
+                                    )),
                                     theme,
                                 ))
                                 .child(settings_field(

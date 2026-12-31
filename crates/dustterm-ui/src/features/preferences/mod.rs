@@ -10,6 +10,7 @@ mod render_app_palette;
 mod render_command_suggestions;
 mod render_data_and_key;
 mod render_desktop_about;
+mod render_interface_font;
 mod render_keyword_highlights;
 mod render_profiles;
 mod render_save_recovery;

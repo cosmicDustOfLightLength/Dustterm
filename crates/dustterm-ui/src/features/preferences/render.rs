@@ -501,6 +501,7 @@ impl Render for PreferencesPanel {
         };
 
 
+        let family = gpui_kit::component::ActiveTheme::theme(&**cx).font_family.clone();
         settings_text_font(
             div()
                 .id("preferences-panel")
@@ -561,16 +562,20 @@ impl Render for PreferencesPanel {
                 .when_some(self.render_quit_confirmation(theme, cx), |root, overlay| {
                     root.child(overlay)
                 }),
+            family,
         )
     }
 }
 
 /// Windows Segoe UI does not contain CJK glyphs; direct its fallback to Microsoft YaHei UI / Microsoft YaHei.
 /// The settings subtree owns this fallback so other GPUI surfaces keep their existing platform typography.
-fn settings_text_font<T: gpui_kit::Styled>(element: T) -> T {
+fn settings_text_font<T: gpui_kit::Styled>(
+    element: T,
+    family: gpui_kit::SharedString,
+) -> T {
     #[cfg(target_os = "windows")]
     {
-        let font = gpui::font("Segoe UI");
+        let font = gpui::font(family);
         element.font(gpui::Font {
             fallbacks: Some(gpui::FontFallbacks::from_fonts(vec![
                 "Microsoft YaHei UI".to_owned(),
@@ -581,6 +586,7 @@ fn settings_text_font<T: gpui_kit::Styled>(element: T) -> T {
     }
     #[cfg(not(target_os = "windows"))]
     {
+        let _ = family;
         element
     }
 }

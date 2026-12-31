@@ -43,6 +43,8 @@ Plain TOML files use `schema_version = 1`; `hosts/*.toml` use `schema_version = 
 
 `[appearance].interfaceScale` is the size of the whole interface in percent, 80–200, 100 by default. The terminal font is not affected; it has its own `fontSize`.
 
+`[appearance].fontFamily` is the name of the interface font, exactly as the system shows it, for example `"Verdana"`. Empty (default) is the font of the system, which is also used when the named font is not installed. The terminal has its own `[terminal].fontFamily`.
+
 `[appearance].colorScheme` is the interface colour scheme: `dustterm` (default), `jetbrains`, `fleet`, `xcode`, `claude`, `vscode` or `custom`; any other value is invalid. Each scheme has a light and a dark version, and `themeMode` is `dark`, `light` or `system`. The terminal has its own `[terminal].colorScheme` and uses its light or dark palette to match the interface; changing the interface scheme does not change the terminal theme. The old `lightColorScheme` and `darkColorScheme` fields stay for compatibility and are updated when you choose a terminal theme. An old configuration without `colorScheme` takes the old theme that matches the current window brightness; reading changes only the state in memory, and the next settings change saves it. A missing interface scheme uses the default and reading never rewrites the file.
 
 The terminal `colorScheme` is `dustterm`, `tokyoNight`, `solarized`, `github`, `catppuccin`, `dracula`, `nord`, `gruvbox` or `oneDark`. `fontFamily` is a system font family or, as in older versions, a comma-separated list; the first installed font is used, otherwise the built-in fallback. `fontSize` is a whole number 10–24, `lineHeight` 1.0–1.8 and `scrollback` 1000–50000 lines; the validator rejects values outside these ranges.
@@ -88,6 +90,7 @@ keybindings = [{ action = "terminal.paste", label = "Paste into terminal", descr
 colorScheme = "dustterm"
 interfaceLanguage = "system"
 interfaceScale = 100
+fontFamily = ""
 backgroundEnabled = false
 backgroundFit = "cover"
 backgroundImagePath = ""
