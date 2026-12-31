@@ -1070,11 +1070,21 @@ impl CommandsView {
         } else {
             pending.command.clone()
         };
+        // Own commands keep the title that the user gave them.
+        let builtin = pending
+            .key
+            .as_ref()
+            .is_some_and(|key| key.origin == SnippetCatalogOrigin::Builtin);
+        let title = if builtin {
+            crate::locale::text(pending.title.clone()).to_string()
+        } else {
+            pending.title.clone()
+        };
         let parent = cx.entity().clone();
         let dialog_content = cx.new(|cx| {
             SnippetRunConfirmationView::new(
                 parent.clone(),
-                pending.title.clone(),
+                title,
                 pending.target_label.clone(),
                 preview,
                 pending.requires_strong_confirmation,

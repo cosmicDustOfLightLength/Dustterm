@@ -15,6 +15,7 @@ The newest version is at the top. Dustterm also shows the notes of a new version
 - The check whether a host is alive keeps its interval. Until now the time of a check, up to several seconds for a host that does not answer, was added to every interval.
 - A host that does not answer no longer holds back the other connections: they open while Dustterm still waits for it. The message about a failed connection names the host.
 - Notifications on Windows come from Dustterm itself and have its icon. Until now Windows took them for messages of Windows PowerShell, and did not show them when that program was unknown to it or its notifications were off.
+- The window that asks before running a ready-made command shows its title in the language of the program.
 
 ## 0.1.14
 
