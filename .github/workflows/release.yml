@@ -1,4 +1,4 @@
-# Windows installers and portable version, packages for Linux.
+# Windows installers and portable version, packages and an AppImage for Linux.
 # Push a tag such as v0.1.0: builds and publishes a release.
 # Actions > Release > Run workflow: only builds; the files are attached to the run.
 #
@@ -60,7 +60,7 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
-  # The packages work only on systems with the same or a newer glibc than the one of this Ubuntu:
+  # The files work only on systems with the same or a newer glibc than the one of this Ubuntu:
   # Ubuntu 24.04, Debian 13, Fedora 40.
   linux:
     runs-on: ubuntu-24.04
@@ -76,7 +76,8 @@ jobs:
           sudo apt-get install -y build-essential cmake pkg-config libfontconfig1-dev libvulkan-dev \
             libwayland-dev libx11-dev libx11-xcb-dev libxcb-render0-dev libxcb-shape0-dev \
             libxcb-xfixes0-dev libxcb-randr0-dev libxcb-xkb-dev libxkbcommon-dev \
-            libxkbcommon-x11-dev libegl1-mesa-dev libudev-dev dpkg-dev rpm
+            libxkbcommon-x11-dev libegl1-mesa-dev libudev-dev curl dpkg-dev patchelf \
+            rpm squashfs-tools
 
       - uses: Swatinem/rust-cache@v2
 
@@ -86,7 +87,7 @@ jobs:
       - name: Install cargo-about
         run: cargo install cargo-about --version 0.9.3 --locked --features cli
 
-      - name: Make the packages
+      - name: Make the packages and the AppImage
         run: bash installer/linux/package.sh
 
       - uses: actions/upload-artifact@v7
@@ -113,9 +114,9 @@ jobs:
           merge-multiple: true
           path: dist
 
-      - name: Add the Linux packages to the list of files
+      - name: Add the Linux files to the list of files
         working-directory: dist
-        run: sha256sum *.deb *.rpm >> SHA256SUMS.txt
+        run: sha256sum *.AppImage *.deb *.rpm >> SHA256SUMS.txt
 
       # Without the signature Dustterm shows the new version, but does not install it.
       - name: Sign the list of files

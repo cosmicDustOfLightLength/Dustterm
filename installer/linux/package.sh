@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Makes the packages for Debian / Ubuntu (.deb) and Fedora / openSUSE (.rpm) in `dist`.
+# Makes the packages for Debian / Ubuntu (.deb) and Fedora / openSUSE (.rpm), and the AppImage for
+# the other systems, in `dist`.
 # Run after: cargo build --release --locked -p dustterm-desktop
-# Needs dpkg-dev, rpm and cargo-about (see installer/package.ps1).
-# The packages work on systems with the same or a newer glibc than the one here.
+# Needs curl, dpkg-dev, patchelf, rpm, squashfs-tools and cargo-about (see installer/package.ps1).
+# The files work on systems with the same or a newer glibc than the one here.
 set -euo pipefail
 umask 022
 
@@ -36,6 +37,35 @@ rpmbuild -bb --quiet --target x86_64 \
   --define "files_root $files" \
   "$here/dustterm.spec"
 cp "$work/rpm/RPMS/x86_64/dustterm-$version-1.x86_64.rpm" "$root/dist/Dustterm-$version-x64.rpm"
+
+# An AppImage is a small program that mounts the files behind it and starts AppRun. The libraries
+# that many systems do not have are inside; those of the graphics driver must be of the system.
+app="$work/AppDir"
+libs="$app/usr/lib/dustterm"
+cp -a "$files" "$app"
+mkdir -p "$libs"
+for name in libxkbcommon.so.0 libxkbcommon-x11.so.0 libxcb-xkb.so.1; do
+  library=$(ldd "$app/usr/bin/dustterm" | awk -v name="$name" '$1 == name { print $3 }')
+  [ -f "$library" ] || { echo "The library $name is missing" >&2; exit 1; }
+  cp -L "$library" "$libs/$name"
+  patchelf --set-rpath '$ORIGIN' "$libs/$name"
+  package=$(dpkg-query -S "$(readlink -f "$library")" | cut -d: -f1)
+  cp -L "/usr/share/doc/$package/copyright" "$app/usr/share/doc/dustterm/$package.copyright"
+done
+patchelf --set-rpath '$ORIGIN/../lib/dustterm' "$app/usr/bin/dustterm"
+install -m755 "$here/AppRun" "$app/AppRun"
+cp "$here/dustterm.desktop" "$app/"
+cp "$root/resources/icons/128x128@2x.png" "$app/dustterm.png"
+ln -s dustterm.png "$app/.DirIcon"
+
+runtime="$work/runtime"
+curl -sSfL -o "$runtime" \
+  https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64
+echo "2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d  $runtime" | sha256sum -c --quiet
+mksquashfs "$app" "$work/files.squashfs" -all-root -noappend -comp zstd -quiet -no-progress
+image="$root/dist/Dustterm-$version-x64.AppImage"
+cat "$runtime" "$work/files.squashfs" > "$image"
+chmod 755 "$image"
 
 # dpkg-shlibdeps finds the packages of the linked libraries. The others are opened while the
 # program runs.

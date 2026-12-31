@@ -173,18 +173,25 @@ GitHub builds them ([release.yml](.github/workflows/release.yml)), and [Releases
 
 The installer is there as `setup.exe` and as `.msi`; take the first one, unless you need an `.msi` for managing computers. It needs no administrator: it puts the program in `%LOCALAPPDATA%\Programs\Dustterm`, for your account only, and keeps the data in `%USERPROFILE%\.dustterm`. Versions up to 0.1.9 were installed for all users in `Program Files`; `setup.exe` removes such a version by itself, for which Windows asks the administrator once. Before using the newer `.msi`, uninstall it in **Settings → Apps**. Your data stays. The portable version needs no installation: it keeps its data in the folder `dustterm-data` next to `dustterm.exe`. Anyone who copies that folder also has the key to the saved passwords, so look after it.
 
-### Linux packages
+### Linux packages and AppImage
 
-[Releases](https://github.com/cosmicDustOfLightLength/Dustterm/releases) also has packages for 64-bit PCs (x86-64):
+[Releases](https://github.com/cosmicDustOfLightLength/Dustterm/releases) also has files for 64-bit PCs (x86-64):
 
 ```bash
 sudo apt install ./Dustterm-VERSION-x64.deb   # Ubuntu 24.04, Debian 13 and newer
 sudo dnf install ./Dustterm-VERSION-x64.rpm   # Fedora 40 and newer
 ```
 
-Dustterm tells when there is a newer version; install its package the same way. The data is in `~/.dustterm`. For serial ports your user must be in the group that owns them, usually `dialout`: `sudo usermod -aG dialout $USER`, then log in again.
+The AppImage is one file that needs no installation and no administrator. It is for other systems of the same age, such as Arch or openSUSE; on NixOS start it with `appimage-run`:
 
-To make the packages yourself, build the release version on Debian or Ubuntu and run `bash installer/linux/package.sh`; the beginning of that file tells what it needs.
+```bash
+chmod +x Dustterm-VERSION-x64.AppImage
+./Dustterm-VERSION-x64.AppImage
+```
+
+Dustterm tells when there is a newer version; download it and install or start it the same way. The data is in `~/.dustterm`. For serial ports your user must be in the group that owns them, usually `dialout`: `sudo usermod -aG dialout $USER`, then log in again.
+
+To make these files yourself, build the release version on Debian or Ubuntu and run `bash installer/linux/package.sh`; the beginning of that file tells what it needs.
 
 ## License
 

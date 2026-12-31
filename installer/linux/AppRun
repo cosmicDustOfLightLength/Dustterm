@@ -1,0 +1,5 @@
+#!/bin/sh
+# Starts Dustterm from the AppImage. Programs in the terminals must not see the variables of the
+# AppImage; zsh, for example, gives ARGV0 as the name to every program that it starts.
+unset APPDIR APPIMAGE ARGV0 OWD
+exec "$(dirname "$(readlink -f "$0")")/usr/bin/dustterm" "$@"
