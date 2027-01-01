@@ -42,7 +42,8 @@ jobs:
           if ((Get-Content Cargo.toml -Raw) -notmatch '(?ms)^\[workspace\.package\]\s*^version = "([^"]+)"') { throw 'No version in Cargo.toml' }
           if ($env:GITHUB_REF_NAME -ne "v$($Matches[1])") { throw "The tag is $env:GITHUB_REF_NAME, but Cargo.toml has version $($Matches[1])" }
 
-      - uses: Swatinem/rust-cache@v2
+      # Somebody else's action, so it is fixed to one commit: a tag could be moved to other code.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
       - name: Build the program
         run: cargo build --release --locked -p dustterm-desktop
@@ -79,7 +80,7 @@ jobs:
             libxkbcommon-x11-dev libegl1-mesa-dev libudev-dev curl dpkg-dev patchelf \
             rpm squashfs-tools
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
       - name: Build the program
         run: cargo build --release --locked -p dustterm-desktop
