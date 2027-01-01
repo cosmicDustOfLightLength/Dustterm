@@ -3230,7 +3230,14 @@ pub(super) fn render_workbench(
         };
         let confirmation_padding = if rail_dialog { 16. } else { 20. };
         let confirmation_height = if rail_dialog {
-            (viewport.height.as_f32() - 48.0).clamp(0.0, 704.0)
+            let max_height = match root.root_confirmation_owner {
+                Some(RootConfirmationOwner::FileDelete) => root
+                    .root_confirmation_file_pane
+                    .as_ref()
+                    .map_or(704., |pane| pane.read(cx).global_dialog_max_height()),
+                _ => 704.,
+            };
+            (viewport.height.as_f32() - 48.0).clamp(0.0, max_height)
         } else {
             (viewport.height.as_f32() - 40.0).clamp(0.0, 720.0)
         };

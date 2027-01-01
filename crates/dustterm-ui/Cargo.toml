@@ -16,6 +16,8 @@ hot-reload = []
 
 [dependencies]
 zeroize.workspace = true
+# Compares two files; GPUI Kit draws the result and brings this library along anyway.
+similar = { version = "2.7", default-features = false, features = ["text"] }
 chrono = { workspace = true, features = ["clock"] }
 # Syntax colours only for the languages in use; every language adds megabytes of generated C code.
 gpui_kit = { workspace = true, features = [

@@ -6,6 +6,7 @@ use gpui_kit::{
     component::{
         ActiveTheme as _, Disableable as _, Sizable as _,
         button::{Button, ButtonVariants as _},
+        diff::{Diff, DiffHunkSeparator},
         input::Input,
     },
     div,
@@ -16,7 +17,10 @@ use dustterm_domain::files::{ConflictPolicy, FileEndpoint, FileEntry, FileEntryK
 
 use crate::{locale, theme::ThemeTokens};
 
-use super::{FileTargetNameState, FilesPane, NameAction, TransferConflictKind};
+use super::{
+    FileTargetNameState, FilesPane, NameAction, TransferConflictKind,
+    conflict_diff::{ConflictDiff, ConflictDiffContent},
+};
 
 struct TransferConflictPreview {
     source: (String, String),
@@ -25,9 +29,18 @@ struct TransferConflictPreview {
 }
 
 impl FilesPane {
+    /// Comparing files needs all the room there is; the other questions are short.
+    pub(crate) fn global_dialog_max_height(&self) -> f32 {
+        let comparing = self
+            .pending_transfer_conflict
+            .as_ref()
+            .is_some_and(|pending| pending.diff.is_some());
+        if comparing { 1000.0 } else { 704.0 }
+    }
+
     pub(crate) fn global_dialog_max_width(&self) -> f32 {
-        if self.pending_transfer_conflict_count().is_some() {
-            672.0
+        if let Some(pending) = self.pending_transfer_conflict.as_ref() {
+            if pending.diff.is_some() { 1200.0 } else { 672.0 }
         } else {
             576.0
         }
@@ -57,6 +70,20 @@ impl FilesPane {
         let close_focus = self.global_dialog_focus_handle(cx);
         let theme = ThemeTokens::current(window, cx).for_tool_panel();
         if let Some(pending) = self.pending_transfer_conflict.as_ref() {
+            if let Some(diff) = pending.diff.as_ref() {
+                // Lines of a file wrap and scroll, so the window keeps one size for every file.
+                let height = (window.viewport_size().height - px(50.))
+                    .clamp(px(0.), px(self.global_dialog_max_height() - 2.));
+                return Some(render_conflict_diff(
+                    diff,
+                    &pending.comparable(),
+                    theme,
+                    &close_focus,
+                    height,
+                    cx,
+                ));
+            }
+            let can_compare = !pending.comparable().is_empty();
             let conflict_count = pending.conflicts.len();
             let previews = pending
                 .conflict_items()
@@ -73,6 +100,7 @@ impl FilesPane {
             return Some(render_transfer_conflict_dialog(
                 conflict_count,
                 previews,
+                can_compare,
                 theme,
                 &close_focus,
                 cx,
@@ -92,6 +120,9 @@ impl FilesPane {
     }
 
     pub(crate) fn cancel_global_dialog(&mut self, cx: &mut Context<Self>) {
+        if self.close_conflict_diff(cx) {
+            return;
+        }
         if self.pending_transfer_conflict_count().is_some() {
             self.cancel_transfer_conflict(cx);
             return;
@@ -183,6 +214,7 @@ impl FilesPane {
 fn render_transfer_conflict_dialog(
     conflict_count: usize,
     previews: Vec<TransferConflictPreview>,
+    can_compare: bool,
     theme: ThemeTokens,
     close_focus: &FocusHandle,
     cx: &mut Context<FilesPane>,
@@ -266,37 +298,42 @@ fn render_transfer_conflict_dialog(
                                 .w_full()
                                 .h(theme.metrics.control_height * 1.5)
                                 .justify_start()
-                                .child(
-                                    div()
-                                        .w_full()
-                                        .flex()
-                                        .flex_col()
-                                        .items_start()
-                                        .gap_1()
-                                        .child(
-                                            div()
-                                                .text_size(theme.text_sm)
-                                                .font_weight(gpui_kit::FontWeight::SEMIBOLD)
-                                                .text_color(
-                                                    if policy == ConflictPolicy::Overwrite {
-                                                        theme.error
-                                                    } else {
-                                                        theme.foreground
-                                                    },
-                                                )
-                                                .child(label),
-                                        )
-                                        .child(
-                                            div()
-                                                .text_size(theme.text_xs)
-                                                .text_color(theme.muted)
-                                                .child(description),
-                                        ),
-                                )
+                                .child(conflict_option_text(
+                                    label,
+                                    description,
+                                    if policy == ConflictPolicy::Overwrite {
+                                        theme.error
+                                    } else {
+                                        theme.foreground
+                                    },
+                                    theme,
+                                ))
                                 .on_click(cx.listener(move |pane, _: &ClickEvent, _, cx| {
                                     pane.resolve_transfer_conflict(policy, cx);
                                 }))
-                        })),
+                        }))
+                        .when(can_compare, |options| {
+                            options.child(
+                                Button::new("files-transfer-conflict-compare")
+                                    .small()
+                                    .outline()
+                                    .rounded(theme.radius_sm)
+                                    .w_full()
+                                    .h(theme.metrics.control_height * 1.5)
+                                    .justify_start()
+                                    .child(conflict_option_text(
+                                        locale::text("Show differences"),
+                                        locale::text(
+                                            "Compare the files first. Nothing is transferred yet.",
+                                        ),
+                                        theme.foreground,
+                                        theme,
+                                    ))
+                                    .on_click(cx.listener(|pane, _: &ClickEvent, _, cx| {
+                                        pane.show_conflict_diff(0, cx);
+                                    })),
+                            )
+                        }),
                 ),
         )
         .child(
@@ -316,6 +353,198 @@ fn render_transfer_conflict_dialog(
                     )
                     .on_click(cx.listener(|pane, _: &ClickEvent, _, cx| {
                         pane.cancel_transfer_conflict(cx);
+                    })),
+                ),
+        )
+        .into_any_element()
+}
+
+fn conflict_option_text(
+    label: gpui_kit::SharedString,
+    description: gpui_kit::SharedString,
+    color: gpui_kit::Hsla,
+    theme: ThemeTokens,
+) -> impl IntoElement {
+    div()
+        .w_full()
+        .flex()
+        .flex_col()
+        .items_start()
+        .gap_1()
+        .child(
+            div()
+                .text_size(theme.text_sm)
+                .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                .text_color(color)
+                .child(label),
+        )
+        .child(
+            div()
+                .text_size(theme.text_xs)
+                .text_color(theme.muted)
+                .child(description),
+        )
+}
+
+fn render_conflict_diff(
+    diff: &ConflictDiff,
+    files: &[(FileEndpoint, FileEndpoint)],
+    theme: ThemeTokens,
+    close_focus: &FocusHandle,
+    height: gpui_kit::Pixels,
+    cx: &mut Context<FilesPane>,
+) -> AnyElement {
+    let position = diff.position;
+    let name = files
+        .get(position)
+        .and_then(|(target, _)| super::endpoint_name(target))
+        .unwrap_or_default();
+    let message = |text: String| {
+        div()
+            .size_full()
+            .flex()
+            .items_center()
+            .justify_center()
+            .px(theme.metrics.dialog_padding)
+            .text_size(theme.text_sm)
+            .text_color(theme.muted)
+            .child(text)
+            .into_any_element()
+    };
+    let mut notes = Vec::new();
+    let content = match &diff.content {
+        ConflictDiffContent::Loading => message(locale::text("Reading both files…").to_string()),
+        ConflictDiffContent::Message(text) => message(text.clone()),
+        ConflictDiffContent::Changes {
+            state,
+            added,
+            removed,
+            line_endings_differ,
+        } => {
+            notes.push(locale::text(format!(
+                "Added lines: {added} · removed lines: {removed}"
+            )));
+            if *line_endings_differ {
+                notes.push(locale::text(
+                    "The line endings differ too (Windows CRLF and Linux LF).",
+                ));
+            }
+            div()
+                .size_full()
+                .flex()
+                .flex_col()
+                .child(
+                    div()
+                        .w_full()
+                        .flex_shrink_0()
+                        .flex()
+                        .bg(theme.secondary)
+                        .text_size(theme.text_xs)
+                        .text_color(theme.muted)
+                        .children(
+                            [
+                                locale::text("Now in the target"),
+                                locale::text("After overwriting"),
+                            ]
+                            .map(|label| div().w(relative(0.5)).px_3().py_1().child(label)),
+                        ),
+                )
+                .child(
+                    div().w_full().flex_1().min_h(px(0.)).child(
+                        Diff::new(state)
+                            .header_visible(false)
+                            .hunk_separator(DiffHunkSeparator::Simple)
+                            .soft_wrap(true)
+                            .size_full(),
+                    ),
+                )
+                .into_any_element()
+        }
+    };
+    let step = |id: &'static str, label, icon, target: Option<usize>| {
+        dialog_button_label(
+            Button::new(id)
+                .compact()
+                .ghost()
+                .icon(icon)
+                .disabled(target.is_none()),
+            label,
+        )
+        .on_click(cx.listener(move |pane, _: &ClickEvent, _, cx| {
+            if let Some(target) = target {
+                pane.show_conflict_diff(target, cx);
+            }
+        }))
+    };
+    let steps = (files.len() > 1).then(|| {
+        [
+            step(
+                "files-transfer-diff-previous",
+                locale::text("Previous file"),
+                gpui_kit::assets::IconName::ChevronLeft,
+                position.checked_sub(1),
+            ),
+            step(
+                "files-transfer-diff-next",
+                locale::text("Next file"),
+                gpui_kit::assets::IconName::ChevronRight,
+                Some(position + 1).filter(|next| *next < files.len()),
+            ),
+        ]
+    });
+    let title = if files.len() > 1 {
+        format!("{name} ({}/{})", position + 1, files.len())
+    } else {
+        name
+    };
+    dialog_surface(theme)
+        .id("files-transfer-diff-dialog")
+        .h(height)
+        .child(dialog_header(
+            locale::text("Differences"),
+            title,
+            dialog_close_button(false, close_focus, theme, cx),
+            theme,
+        ))
+        .child(
+            dialog_body(theme)
+                .flex_1()
+                .child(
+                    div()
+                        .w_full()
+                        .flex_1()
+                        .min_h(px(0.))
+                        .overflow_hidden()
+                        .rounded_md()
+                        .border_1()
+                        .border_color(theme.border)
+                        .child(content),
+                )
+                .children(notes.into_iter().map(|note| {
+                    div()
+                        .text_size(theme.text_xs)
+                        .text_color(theme.muted)
+                        .child(note)
+                })),
+        )
+        .child(
+            crate::ui_surface::dialog_actions(theme)
+                .w_full()
+                .border_t_1()
+                .border_color(theme.border)
+                .px(theme.metrics.dialog_padding)
+                .py(theme.metrics.section_gap)
+                .children(steps.into_iter().flatten())
+                .child(
+                    dialog_button_label(
+                        Button::new("files-transfer-diff-back")
+                            .compact()
+                            .outline()
+                            .icon(gpui_kit::assets::IconName::ArrowLeft),
+                        locale::text("Back to the choice"),
+                    )
+                    .on_click(cx.listener(|pane, _: &ClickEvent, _, cx| {
+                        pane.close_conflict_diff(cx);
                     })),
                 ),
         )

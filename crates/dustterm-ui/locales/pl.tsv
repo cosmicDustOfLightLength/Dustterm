@@ -152,6 +152,7 @@ Add step	Dodaj krok
 Add tunnel	Dodaj tunel
 Add tunnel…	Dodaj tunel…
 Add variable	Dodaj zmienną
+Added lines: {added} · removed lines: {removed}	Dodane wiersze: {} · usunięte wiersze: {}
 Added {added} preset rules and skipped {skipped} existing ones.	Dodane gotowe reguły: {}, pominięte istniejące: {}.
 Added {added} preset rules and skipped {skipped} existing ones. The global switch is off; enable it to apply them.	Dodane gotowe reguły: {}, pominięte istniejące: {}. Główny przełącznik jest wyłączony; włącz go, aby działały.
 Added {added} preset rules.	Dodane gotowe reguły: {}.
@@ -169,6 +170,7 @@ Advanced options	Opcje zaawansowane
 Advanced transfer settings	Zaawansowane ustawienia przesyłania
 Affected: {en}	Dotyczy: {}
 After exit or Ctrl+D the tab closes without a question; in a split tab only that pane closes. When the connection is lost, the tab stays.	Po exit lub Ctrl+D karta zamyka się bez pytania, a w podzielonej karcie tylko ten panel. Gdy połączenie się zerwie, karta zostaje.
+After overwriting	Po nadpisaniu
 After reconnecting, the original terminal session could not be confirmed as running with a new generation	Po ponownym połączeniu nie udało się potwierdzić, że pierwotna sesja działa z nową generacją
 After reconnecting, the session identity or generation could not be confirmed.	Po ponownym połączeniu nie udało się potwierdzić tożsamości lub generacji sesji.
 Algorithm: {}	Algorytm: {}
@@ -252,6 +254,7 @@ Back	Wstecz
 Back to Common	Wróć do często używanych
 Back to Compose details	Wróć do szczegółów Compose
 Back to containers	Wróć do kontenerów
+Back to the choice	Wróć do wyboru
 Back up and start fresh	Zrób kopię i zacznij od nowa
 Back up and start fresh?	Zrobić kopię i zacząć od nowa?
 Back up and start fresh…	Zrób kopię i zacznij od nowa…
@@ -287,6 +290,7 @@ Bold	Pogrubiona
 Bookmark current path	Dodaj bieżącą ścieżkę do zakładek
 Bookmark this path	Dodaj tę ścieżkę do zakładek
 Borders	Krawędzie
+Both files are identical.	Oba pliki są identyczne.
 Both passwords have to be the same	Oba hasła muszą być takie same
 Bottom	Dół
 Bottom left	Lewy dolny róg
@@ -594,6 +598,7 @@ Committing destination	Zatwierdzanie w miejscu docelowym
 Common	Często używane
 Common snippets appear here.	Tu pojawią się często używane polecenia.
 Compact	Zwarta
+Compare the files first. Nothing is transferred yet.	Najpierw porównaj pliki. Nic nie zostanie jeszcze przesłane.
 Complete file and directory paths from the remote working directory.	Uzupełniaj ścieżki plików i katalogów ze zdalnego katalogu roboczego.
 Completed	Ukończono
 Compose YAML contains relative paths without workingDir	Compose YAML zawiera ścieżki względne bez workingDir
@@ -986,6 +991,7 @@ Device list unavailable; enter a path manually.	Lista urządzeń niedostępna; w
 Device path	Ścieżka urządzenia
 Diagnostic details	Szczegóły diagnostyczne
 Diagnostics	Diagnostyka
+Differences	Różnice
 Direction	Kierunek
 Directories are not ready; check or refresh	Katalogi nie są gotowe; sprawdź lub odśwież
 Directory	Katalog
@@ -1856,6 +1862,7 @@ New transfer tab	Nowa karta przesyłania
 New versions come from the releases on GitHub.	Nowe wersje pochodzą z wydań na GitHubie.
 New window	Nowe okno
 New workflow	Nowy scenariusz
+Next file	Następny plik
 Next history page	Następna strona historii
 Next match	Następne dopasowanie
 Next match (Enter / F3)	Następne dopasowanie (Enter / F3)
@@ -1993,6 +2000,7 @@ Notifications	Powiadomienia
 Notify about connected and disconnected ports	Powiadamiaj o podłączonych i odłączonych portach
 Notify important events only	Powiadamiaj tylko o ważnych zdarzeniach
 Notify only in the background	Powiadamiaj tylko w tle
+Now in the target	Teraz w miejscu docelowym
 OS	System
 OSC8 link	Odnośnik OSC8
 Octal mode, e.g. 0755	Tryb ósemkowy, np. 0755
@@ -2012,7 +2020,9 @@ Only SSH and SFTP support sign-in without authentication	Logowanie bez danych ob
 Only a built-in snippet can be saved as a user copy	Jako własną kopię można zapisać tylko wbudowane polecenie
 Only containers on a remote SSH host can be pinned.	Przypiąć można tylko kontenery na zdalnym hoście SSH.
 Only hidden items	Tylko ukryte elementy
+Only invisible characters differ.	Różnią się tylko znaki niewidoczne.
 Only letters, digits, _, ., and - are allowed	Dozwolone są tylko litery, cyfry oraz _, . i -
+Only ordinary text files (UTF-8) can be compared.	Porównać można tylko zwykłe pliki tekstowe (UTF-8).
 Only regular files and directories are supported	Obsługiwane są tylko zwykłe pliki i katalogi
 Only regular files and folders can be dragged out.	Przeciągać na zewnątrz można tylko zwykłe pliki i foldery.
 Only regular files can be opened in the editor.	W edytorze można otwierać tylko zwykłe pliki.
@@ -2214,6 +2224,7 @@ Press Enter or Space to expand	Naciśnij Enter lub spację, aby rozwinąć
 Press Enter or click Scan to load the updated SSH Config.	Naciśnij Enter lub kliknij Skanuj, aby wczytać zmienioną konfigurację SSH.
 Press a shortcut	Naciśnij skrót
 Preview broadcast	Podgląd rozgłaszania
+Previous file	Poprzedni plik
 Previous history page	Poprzednia strona historii
 Previous match	Poprzednie dopasowanie
 Previous match (Shift+Enter / Shift+F3)	Poprzednie dopasowanie (Shift+Enter / Shift+F3)
@@ -2306,6 +2317,7 @@ Reading SSH known_hosts failed; the strict check refused the connection	Nie uda�
 Reading and checking the snippet file…	Odczyt i sprawdzanie pliku gotowych poleceń…
 Reading and restoring the workspace.	Odczyt i przywracanie obszaru roboczego.
 Reading back…	Ponowny odczyt…
+Reading both files…	Odczytywanie obu plików…
 Reading command-block state for the active terminal.	Odczytywanie stanu bloków poleceń aktywnego terminala.
 Reading files. The app will quit when loading finishes.	Trwa odczyt plików. Program zamknie się po zakończeniu.
 Reading file…	Odczytywanie pliku…
@@ -2973,6 +2985,7 @@ Show broadcast bar	Pokaż pasek rozgłaszania
 Show connected serial ports	Pokazuj podłączone porty szeregowe
 Show destination folder	Pokaż folder docelowy
 Show details	Pokaż szczegóły
+Show differences	Pokaż różnice
 Show fewer interfaces	Pokaż mniej interfejsów
 Show full operation details	Pokaż szczegóły operacji
 Show hidden files	Pokaż ukryte pliki
@@ -3563,6 +3576,7 @@ The detach sequence could not be fully queued. Inspect the original terminal; it
 The detail source changed. Collapse and reopen this entry.	Źródło szczegółów się zmieniło. Zwiń i otwórz ten wpis ponownie.
 The device is connected	Urządzenie jest podłączone
 The device is not connected	Urządzenie nie jest podłączone
+The differences cannot be shown.	Nie można pokazać różnic.
 The directory contains a path outside the locked host	Katalog zawiera ścieżkę spoza zablokowanego hosta
 The directory contains a special file that is not supported yet	Katalog zawiera plik specjalny, który nie jest jeszcze obsługiwany
 The directory is unavailable. Try again.	Katalog jest niedostępny. Spróbuj ponownie.
@@ -3622,6 +3636,7 @@ The file is being reloaded. Close it after the read finishes.	Plik jest wczytywa
 The file is being saved; it can become read-only when that finishes	Trwa zapis pliku; po jego zakończeniu może przejść w tryb tylko do odczytu
 The file is not UTF-8 text and cannot be edited as text	Plik nie jest tekstem UTF-8 i nie można go edytować jako tekst
 The file is not valid UTF-8 and cannot be shown as Compose YAML.	Plik nie jest poprawnym UTF-8 i nie można go pokazać jako Compose YAML.
+The file is too large to compare. The limit is 10 MiB.	Plik jest za duży, żeby go porównać. Limit to 10 MiB.
 The file is unavailable or no longer exists.	Plik jest niedostępny lub już go nie ma.
 The file name cannot be saved safely on this computer; rename it and try again	Pliku o tej nazwie nie da się bezpiecznie zapisać na tym komputerze; zmień nazwę i spróbuj ponownie
 The file name cannot be used in the remote directory	Tej nazwy pliku nie można użyć w katalogu zdalnym
@@ -3764,6 +3779,7 @@ The launch configuration is loading. Wait before saving.	Trwa wczytywanie konfig
 The layout was not saved. Review Settings before retrying.	Układu nie zapisano. Sprawdź ustawienia przed ponowieniem.
 The left file endpoint does not match the locked host	Punkt końcowy lewego panelu nie zgadza się z zablokowanym hostem
 The legacy data migration was interrupted and can be resumed; original files are untouched.	Migrację starych danych przerwano i można ją wznowić; oryginalne pliki są nienaruszone.
+The line endings differ too (Windows CRLF and Linux LF).	Różnią się też końce wierszy (Windows CRLF i Linux LF).
 The list was refreshed. Verify the current state before acting again.	Listę odświeżono. Sprawdź obecny stan przed kolejną próbą.
 The listen address or port is invalid; port must be between 1 and 65535.	Adres lub port nasłuchu jest nieprawidłowy; port musi mieścić się w zakresie 1–65535.
 The listen port is already in use or conflicts with another tunnel.	Port nasłuchu jest już zajęty lub koliduje z innym tunelem.
@@ -4276,6 +4292,7 @@ The terminal workspace is preparing.	Przygotowywanie obszaru terminali.
 The terminal's first frame does not match its session identity or size; the resource is retained for cleanup.	Pierwszy obraz terminala nie zgadza się z tożsamością lub rozmiarem sesji; zasób zachowano do sprzątania.
 The terminal's shell integration is not confirmed yet; wait for the prompt state	Integracja z powłoką nie jest jeszcze potwierdzona; poczekaj na znak zachęty
 The text exceeds the 10 MiB editing limit	Tekst przekracza limit edycji 10 MiB
+The text is the same. Only the line endings differ (Windows CRLF and Linux LF).	Tekst jest taki sam. Różnią się tylko końce wierszy (Windows CRLF i Linux LF).
 The tmux command could not be encoded safely for this terminal; nothing was sent.	Polecenia tmux nie udało się bezpiecznie zapisać dla tego terminala; niczego nie wysłano.
 The tmux prefix was sent, but the following key could not be queued.	Prefiks tmux wysłano, ale kolejnego klawisza nie udało się dodać do kolejki.
 The tmux quickref payload is invalid and was not sent.	Dane skrótu tmux są nieprawidłowe i nie zostały wysłane.
@@ -4454,6 +4471,7 @@ There is no workspace conflict to overwrite	Nie ma konfliktu obszaru roboczego d
 There is no workspace conflict to reload	Nie ma konfliktu obszaru roboczego do wczytania
 These Shell arguments cannot be represented without loss. Enter them manually.	Tych argumentów powłoki nie da się zapisać bez strat. Wpisz je ręcznie.
 These Shell arguments contain a null character. Enter them manually.	Te argumenty powłoki zawierają znak zerowy. Wpisz je ręcznie.
+These files cannot be compared: {error}	Tych plików nie można porównać: {}
 This Compose project is no longer in the current snapshot. Return to the list and refresh.	Tego projektu Compose nie ma już w bieżącym odczycie. Wróć do listy i odśwież.
 This Shell path cannot be represented as text. Enter the path manually.	Tej ścieżki powłoki nie da się zapisać jako tekst. Wpisz ścieżkę ręcznie.
 This Shell path cannot be represented in a single line. Enter the path manually.	Tej ścieżki powłoki nie da się zapisać w jednym wierszu. Wpisz ścieżkę ręcznie.

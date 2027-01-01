@@ -1,5 +1,6 @@
 //! Local and remote file workspace.
 
+mod conflict_diff;
 mod context_menu;
 mod dialog;
 mod directory_follow;
@@ -472,6 +473,8 @@ struct TransferSubmission {
 struct PendingTransferConflict {
     plan: TransferBatchPlan,
     conflicts: Vec<TransferConflict>,
+    /// Open while the user looks at the differences.
+    diff: Option<conflict_diff::ConflictDiff>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -3967,7 +3970,11 @@ impl FilesPane {
                             } else {
                                 pane.status = None;
                                 pane.pending_transfer_conflict =
-                                    Some(PendingTransferConflict { plan, conflicts });
+                                    Some(PendingTransferConflict {
+                                        plan,
+                                        conflicts,
+                                        diff: None,
+                                    });
                                 cx.notify();
                             }
                         }

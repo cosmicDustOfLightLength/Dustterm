@@ -134,6 +134,7 @@ fn pending_conflict(endpoint: FileEndpoint, generation: u64) -> PendingTransferC
         child_endpoint(&endpoint, "report.txt").expect("test destination supports a child file");
 
     PendingTransferConflict {
+        diff: None,
         plan: TransferBatchPlan {
             items: vec![TransferEnqueueItem {
                 name: "report.txt".to_owned(),

@@ -54,6 +54,7 @@ fn seed_conflict(pane: &mut FilesPane, cx: &mut Context<FilesPane>) {
             item_index: 0,
             kind: TransferConflictKind::Existing,
         }],
+        diff: None,
     });
     cx.notify();
 }
@@ -392,6 +393,32 @@ fn transfer_conflict_buttons_release_the_dialog_without_entity_reentry(app: &mut
         settle(&runtime, visual);
         visual.update(|_, cx| assert!(!pane.read(cx).transfer_submission_busy, "{action}"));
     }
+}
+
+#[gpui_kit::test]
+fn differences_open_over_the_choice_and_lead_back_to_it(app: &mut TestAppContext) {
+    let (runtime, pane, _, visual) = fixture(app);
+    visual.update(|_, cx| pane.update(cx, seed_conflict));
+    let shown = |visual: &mut gpui_kit::VisualTestContext| {
+        pane.read_with(visual, |pane, _| {
+            pane.pending_transfer_conflict
+                .as_ref()
+                .map(|pending| pending.diff.is_some())
+        })
+    };
+    click(visual, "files-transfer-conflict-compare");
+    assert_eq!(shown(visual), Some(true));
+    settle(&runtime, visual);
+    click(visual, "files-transfer-diff-back");
+    assert_eq!(shown(visual), Some(false));
+
+    click(visual, "files-transfer-conflict-compare");
+    // Escape and the cross also lead back; only the second time they give up the transfer.
+    visual.update(|_, cx| pane.update(cx, |pane, cx| pane.cancel_global_dialog(cx)));
+    assert_eq!(shown(visual), Some(false));
+    visual.update(|_, cx| pane.update(cx, |pane, cx| pane.cancel_global_dialog(cx)));
+    assert_eq!(shown(visual), None);
+    settle(&runtime, visual);
 }
 
 #[gpui_kit::test]

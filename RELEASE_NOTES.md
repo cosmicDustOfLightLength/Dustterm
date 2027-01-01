@@ -2,6 +2,12 @@
 
 The newest version is at the top. Dustterm also shows the notes of a new version in **Settings → About → Updates**.
 
+## 0.1.21
+
+### Added
+
+- "Show differences" in the question about files that the target already has. It shows the file in the target and the one to be transferred side by side, before you decide.
+
 ## 0.1.20
 
 ### Removed
