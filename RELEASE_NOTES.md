@@ -12,6 +12,10 @@ The newest version is at the top. Dustterm also shows the notes of a new version
 
 - Files and folders with the name of the original program got the name of Dustterm: `.dustterm-recovery`, `.dustterm-migration`, `.dustterm-format.toml` and the temporary files of transfers. The first start renames those in the data folder; passwords, hosts and settings stay as they are, and interrupted transfers can still be resumed.
 
+### Removed
+
+- Copying the data of Kerminal at the first start. To bring that data along, start version 0.1.18 once before this one.
+
 ## 0.1.18
 
 ### Changed

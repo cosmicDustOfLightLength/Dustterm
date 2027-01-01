@@ -3,7 +3,7 @@
 use std::{
     error::Error,
     fmt,
-    path::{Path, PathBuf},
+    path::Path,
     sync::Arc,
 };
 
@@ -17,21 +17,8 @@ use dustterm_infrastructure::data_migration::FileDataMigrationRepository;
 
 use crate::config_root::ConfigRoot;
 
-pub(crate) fn migration_service(
-    root: &Path,
-    legacy_window_state: Option<&Path>,
-) -> DataMigrationService {
-    let repository = FileDataMigrationRepository::new(root);
-    let repository = match legacy_window_state {
-        Some(path) => repository.with_legacy_window_state(path),
-        None => repository,
-    };
-    let repository = if ConfigRoot::points_to_formal_default(root) {
-        repository.with_legacy_instance_check()
-    } else {
-        repository
-    };
-    DataMigrationService::new(Arc::new(repository))
+pub(crate) fn migration_service(root: &Path) -> DataMigrationService {
+    DataMigrationService::new(Arc::new(FileDataMigrationRepository::new(root)))
 }
 
 pub(crate) struct PreparedMigrationService {
@@ -42,11 +29,8 @@ pub(crate) struct PreparedMigrationService {
     pub inspection_error: Option<AppError>,
 }
 
-pub(crate) fn prepare_migration_service(
-    root: &Path,
-    legacy_window_state: Option<&Path>,
-) -> AppResult<PreparedMigrationService> {
-    let service = migration_service(root, legacy_window_state);
+pub(crate) fn prepare_migration_service(root: &Path) -> AppResult<PreparedMigrationService> {
+    let service = migration_service(root);
     let (inspection, inspection_error) = match service.inspect() {
         Ok(inspection) => (Some(inspection), None),
         Err(error) => (None, Some(error)),
@@ -141,33 +125,6 @@ fn has_dustterm_ownership_evidence(root: &Path) -> bool {
         std::fs::symlink_metadata(root.join(relative))
             .is_ok_and(|metadata| metadata.is_file() && !metadata.file_type().is_symlink())
     })
-}
-
-pub(crate) fn legacy_window_state_path(explicit_root: bool) -> Option<PathBuf> {
-    if !legacy_window_state_enabled(
-        ConfigRoot::uses_formal_default(),
-        explicit_root,
-        ConfigRoot::is_chosen(),
-        ConfigRoot::resolve()
-            .ok()
-            .is_some_and(|root| ConfigRoot::points_to_formal_default(root.as_path())),
-    ) {
-        return None;
-    }
-    dirs::config_dir().map(|directory| {
-        directory
-            .join("io.github.kongweiguang.kerminal")
-            .join(".window-state.json")
-    })
-}
-
-fn legacy_window_state_enabled(
-    formal_build: bool,
-    explicit_root: bool,
-    environment_override: bool,
-    formal_root: bool,
-) -> bool {
-    formal_build && formal_root && !explicit_root && !environment_override
 }
 
 #[cfg(test)]

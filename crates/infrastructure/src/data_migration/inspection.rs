@@ -38,27 +38,24 @@ pub(super) struct RootInspection {
 
 pub(super) fn inspect_root(
     root: &Path,
-    legacy_window_state: Option<&Path>,
 ) -> AppResult<DataMigrationInspection> {
-    inspect_root_detailed(root, legacy_window_state)
+    inspect_root_detailed(root)
         .map(|root_inspection| root_inspection.inspection)
 }
 
 pub(super) fn inspect_root_detailed(
     root: &Path,
-    legacy_window_state: Option<&Path>,
 ) -> AppResult<RootInspection> {
-    inspect_root_inner(root, legacy_window_state, false)
+    inspect_root_inner(root, false)
         .map(|inspection| inspection.expect("A precheck outside the fast path must return the full state"))
 }
 
 pub(super) fn inspect_current_fast_path(root: &Path) -> AppResult<Option<DataMigrationInspection>> {
-    Ok(inspect_root_inner(root, None, true)?.map(|result| result.inspection))
+    Ok(inspect_root_inner(root, true)?.map(|result| result.inspection))
 }
 
 fn inspect_root_inner(
     root: &Path,
-    legacy_window_state: Option<&Path>,
     require_current: bool,
 ) -> AppResult<Option<RootInspection>> {
     let root_metadata = match fs::symlink_metadata(root) {
@@ -190,7 +187,7 @@ fn inspect_root_inner(
                     "command_history",
                     sqlite::inspect_legacy_command_history_outcome(root),
                 );
-                match collect_plan_outcome(root, legacy_window_state, Some(contract)) {
+                match collect_plan_outcome(root, Some(contract)) {
                     Ok(mut outcome) => {
                         let edits = std::mem::take(&mut outcome.edits);
                         extend_inspection_outcome(
@@ -281,7 +278,7 @@ fn inspect_root_inner(
                     ..InspectionParts::default()
                 })));
             }
-            match collect_plan_outcome(root, legacy_window_state, None) {
+            match collect_plan_outcome(root, None) {
                 Ok(mut outcome) => {
                     let edits = std::mem::take(&mut outcome.edits);
                     extend_inspection_outcome(&mut plans, &mut extra_issues, &mut notices, outcome);
@@ -310,10 +307,9 @@ fn inspect_root_inner(
 #[allow(dead_code)]
 pub(super) fn collect_plan(
     root: &Path,
-    legacy_window_state: Option<&Path>,
     source_contract: Option<u32>,
 ) -> Result<Vec<FileEdit>, DataMigrationBlocker> {
-    let outcome = collect_plan_outcome(root, legacy_window_state, source_contract)?;
+    let outcome = collect_plan_outcome(root, source_contract)?;
     if outcome.completion != PlannerCompletion::Complete {
         return Err(DataMigrationBlocker::ConfigurationNotMigratable);
     }
@@ -322,15 +318,13 @@ pub(super) fn collect_plan(
 
 pub(super) fn collect_plan_detailed(
     root: &Path,
-    legacy_window_state: Option<&Path>,
     source_contract: Option<u32>,
 ) -> Result<PlannerOutcome, DataMigrationBlocker> {
-    collect_plan_outcome(root, legacy_window_state, source_contract)
+    collect_plan_outcome(root, source_contract)
 }
 
 pub(super) fn collect_plan_detailed_with<F>(
     root: &Path,
-    legacy_window_state: Option<&Path>,
     source_contract: Option<u32>,
     fault: &F,
 ) -> Result<PlannerOutcome, DataMigrationBlocker>
@@ -339,7 +333,6 @@ where
 {
     collect_plan_outcome_with(
         root,
-        legacy_window_state,
         source_contract,
         fault,
     )
@@ -347,12 +340,10 @@ where
 
 fn collect_plan_outcome(
     root: &Path,
-    legacy_window_state: Option<&Path>,
     source_contract: Option<u32>,
 ) -> Result<PlannerOutcome, DataMigrationBlocker> {
     collect_plan_outcome_with(
         root,
-        legacy_window_state,
         source_contract,
         &|_: &'static str| None,
     )
@@ -360,7 +351,6 @@ fn collect_plan_outcome(
 
 fn collect_plan_outcome_with<F>(
     root: &Path,
-    legacy_window_state: Option<&Path>,
     source_contract: Option<u32>,
     fault: &F,
 ) -> Result<PlannerOutcome, DataMigrationBlocker>
@@ -431,7 +421,7 @@ where
     );
     let window_state_result = match fault("window_state") {
         Some(error) => Err(error),
-        None => window_state::plan_window_state_migration_outcome(root, legacy_window_state),
+        None => window_state::plan_window_state_migration_outcome(root),
     };
     extend_critical_planner_result(
         &mut combined,

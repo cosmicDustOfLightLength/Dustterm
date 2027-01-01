@@ -17,7 +17,7 @@ use dustterm_application::{
 };
 
 use super::{
-    allow_backup_and_initialize, legacy_window_state_enabled,
+    allow_backup_and_initialize,
     migration_service, run_startup_migration,
 };
 
@@ -85,27 +85,6 @@ impl DataMigrationRepository for ContractThreeMigration {
     fn migrate(&self) -> AppResult<DataMigrationReport> {
         self.called.store(true, Ordering::SeqCst);
         Ok(report(DataMigrationOutcome::Migrated))
-    }
-}
-
-#[test]
-fn legacy_source_is_only_enabled_for_the_formal_default_root() {
-    for formal_build in [false, true] {
-        for explicit_root in [false, true] {
-            for environment_override in [false, true] {
-                for formal_root in [false, true] {
-                    assert_eq!(
-                        legacy_window_state_enabled(
-                            formal_build,
-                            explicit_root,
-                            environment_override,
-                            formal_root
-                        ),
-                        formal_root && formal_build && !explicit_root && !environment_override,
-                    );
-                }
-            }
-        }
     }
 }
 
@@ -185,7 +164,7 @@ fn pending_recovery_and_transient_errors_are_never_swallowed() {
 fn successful_migration_commits_before_the_start_callback() {
     let fixture = tempfile::tempdir().expect("isolated bootstrap fixture");
     let root = fixture.path().join("new-current-root");
-    let service = migration_service(&root, None);
+    let service = migration_service(&root);
     let report = run_startup_migration(&service).expect("migration succeeded");
     assert_eq!(report.outcome, DataMigrationOutcome::Initialized);
     assert_eq!(

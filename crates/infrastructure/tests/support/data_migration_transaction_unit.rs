@@ -1137,7 +1137,7 @@ fn invalid_associated_edit_set_is_rejected_before_any_journal_or_file_write() {
     .unwrap();
     fs::write(root.path().join("settings.toml"), b"schema_version = 1\n").unwrap();
     let original_settings = fs::read(root.path().join("settings.toml")).unwrap();
-    let inspection_result = inspection::inspect_root(root.path(), None).unwrap();
+    let inspection_result = inspection::inspect_root(root.path()).unwrap();
     let plan = PlannerOutcome {
         edits: vec![
             FileEdit {
@@ -1211,7 +1211,7 @@ fn planner_failure_defers_marker_and_retry_converges() {
             }
         };
 
-        let first = apply_locked_with_planner_fault(root.path(), &None, &fault);
+        let first = apply_locked_with_planner_fault(root.path(), &fault);
         assert!(first.is_err(), "{stage} should defer migration");
         assert_eq!(
             fs::read(&marker_path).unwrap(),

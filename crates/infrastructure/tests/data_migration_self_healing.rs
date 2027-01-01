@@ -136,28 +136,7 @@ fn legacy_profile(id: &str, group: Option<&str>) -> String {
 }
 
 #[test]
-fn data_migration_window_state_legacy_is_skipped_and_corrupt_current_is_quarantined() {
-    let fixture = tempfile::tempdir().unwrap();
-    let legacy_path = fixture.path().join("legacy-window.json");
-    fs::write(&legacy_path, b"{broken").unwrap();
-    let root = fixture.path().join("root");
-    fs::create_dir_all(&root).unwrap();
-    write_previous_marker(&root, 2);
-    let repository = FileDataMigrationRepository::new(&root).with_legacy_window_state(&legacy_path);
-    let inspection = repository.inspect().unwrap();
-    assert!(inspection.blockers.is_empty());
-    assert!(inspection.issues.iter().any(|issue| {
-        issue.code == "window_state_legacy_skipped"
-            && issue.subsystem == DataMigrationSubsystem::WindowState
-            && issue.impact == RecoveryImpact::Notice
-    }));
-    let report = repository
-        .migrate()
-        .expect("corrupt legacy window state must not block");
-    assert_eq!(report.outcome, DataMigrationOutcome::Migrated);
-    assert_eq!(fs::read(&legacy_path).unwrap(), b"{broken");
-    assert!(!root.join("window-state.json").exists());
-
+fn data_migration_corrupt_window_state_is_quarantined() {
     let corrupt_root = tempfile::tempdir().unwrap();
     write_previous_marker(corrupt_root.path(), 2);
     let original = b"{broken current";

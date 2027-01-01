@@ -3311,7 +3311,6 @@ The Dustterm single-instance listener could not be obtained	Nie udało się uruc
 The Dustterm startup log task ended unexpectedly; the workbench keeps running.	Zadanie dziennika uruchamiania zakończyło się niespodziewanie; program działa dalej.
 The IdentityFile argument is invalid	Argument IdentityFile jest nieprawidłowy
 The Include condition around this alias does not apply to it	Warunek Include wokół tego aliasu go nie dotyczy
-The Kerminal data could not be copied: {error}. Close Kerminal and start Dustterm again. To start without the old data, create an empty folder: {}	Nie udało się skopiować danych Kerminala: {}. Zamknij Kerminal i uruchom Dustterm ponownie. Aby zacząć bez starych danych, utwórz pusty folder: {}
 The OS accepted the directory request; this does not confirm a file manager window is visible.	System przyjął żądanie otwarcia folderu; nie potwierdza to, że okno menedżera plików jest widoczne.
 The OS accepted the request; folder visibility depends on the system.	System przyjął prośbę; to od niego zależy, czy folder się pokaże.
 The OSC 133 command-block source is not connected.	Źródło bloków poleceń OSC 133 nie jest podłączone.

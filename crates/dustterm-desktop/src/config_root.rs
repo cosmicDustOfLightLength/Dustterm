@@ -45,30 +45,10 @@ impl ConfigRoot {
         resolve_from_inputs(None, home, formal_build)
     }
 
-    /// True when the data folder comes from the environment or from the portable version.
-    pub(crate) fn is_chosen() -> bool {
-        chosen_root().is_some()
-    }
-
     /// True for the portable version, also when the environment points to other data.
     #[allow(dead_code)] // Only the desktop program updates itself.
     pub(crate) fn is_portable() -> bool {
         env::current_exe().is_ok_and(|program| portable_root(&program).is_some())
-    }
-
-    /// Data folders of Kerminal to copy on the first start; empty when the folder was chosen by hand.
-    #[allow(dead_code)] // Only the desktop program imports data.
-    pub(crate) fn kerminal_roots() -> Vec<PathBuf> {
-        if chosen_root().is_some() {
-            return Vec::new();
-        }
-        let (home, names) = if Self::uses_formal_default() {
-            (dirs::home_dir(), [".kerminal", ".kerminal-gpui"])
-        } else {
-            (development_home_dir(), [".kerminal-gpui", ".kerminal"])
-        };
-        home.map(|home| names.map(|name| home.join(name)).to_vec())
-            .unwrap_or_default()
     }
 
     pub(crate) const fn uses_formal_default() -> bool {
@@ -82,10 +62,6 @@ impl ConfigRoot {
     #[allow(dead_code)]
     pub(crate) fn from_path(path: PathBuf) -> Self {
         Self(path)
-    }
-
-    pub(crate) fn points_to_formal_default(path: &Path) -> bool {
-        points_to_formal_default_from_inputs(path, dirs::home_dir(), env::current_dir().ok())
     }
 
     #[allow(dead_code)]
@@ -143,26 +119,6 @@ fn formal_default_root(home_dir: Option<PathBuf>) -> Result<PathBuf, ConfigRootE
     home_dir
         .map(|home| home.join(".dustterm"))
         .ok_or(ConfigRootError::HomeDirectoryUnavailable)
-}
-
-fn points_to_formal_default_from_inputs(
-    path: &Path,
-    home_dir: Option<PathBuf>,
-    current_dir: Option<PathBuf>,
-) -> bool {
-    let Ok(formal_root) = formal_default_root(home_dir) else {
-        return true;
-    };
-    if !formal_root.is_absolute() {
-        return true;
-    }
-    let Some(path) = resolved_path_identity(path, current_dir.as_deref()) else {
-        return true;
-    };
-    let Some(formal_root) = resolved_path_identity(&formal_root, current_dir.as_deref()) else {
-        return true;
-    };
-    paths_may_match_formal_root(&path, &formal_root)
 }
 
 #[allow(dead_code)]
@@ -464,31 +420,6 @@ pub(crate) fn normalize_path(path: &Path) -> PathBuf {
         }
     }
     normalized
-}
-
-#[cfg(windows)]
-fn paths_may_match_formal_root(left: &Path, right: &Path) -> bool {
-    let left: Vec<_> = left.components().collect();
-    let right: Vec<_> = right.components().collect();
-    if left.len() != right.len() {
-        return false;
-    }
-    for (left, right) in left.into_iter().zip(right) {
-        let left = left.as_os_str().as_encoded_bytes();
-        let right = right.as_os_str().as_encoded_bytes();
-        if left == right || left.eq_ignore_ascii_case(right) {
-            continue;
-        }
-        if left.is_ascii() && right.is_ascii() {
-            return false;
-        }
-    }
-    true
-}
-
-#[cfg(not(windows))]
-fn paths_may_match_formal_root(left: &Path, right: &Path) -> bool {
-    left == right
 }
 
 #[cfg(windows)]

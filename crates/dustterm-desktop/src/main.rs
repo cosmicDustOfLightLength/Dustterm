@@ -418,16 +418,6 @@ fn run_application(
             Ok(())
         }
         SingleApplication::PrimaryInstance(primary) => {
-            dustterm_infrastructure::kerminal_import::import_once(
-                &config_root::ConfigRoot::kerminal_roots(),
-                config_root.as_path(),
-            )
-            .map_err(|error| {
-                format!(
-                    "The Kerminal data could not be copied: {error}. Close Kerminal and start Dustterm again. To start without the old data, create an empty folder: {}",
-                    config_root.as_path().display()
-                )
-            })?;
             dustterm_infrastructure::data_migration::adopt_present_names(config_root.as_path())
                 .map_err(|error| {
                     format!(
@@ -435,17 +425,14 @@ fn run_application(
                         config_root.as_path().display()
                     )
                 })?;
-            let legacy_window_state = bootstrap::legacy_window_state_path(false);
             let prepared_migration = bootstrap::prepare_migration_service(
                 config_root.as_path(),
-                legacy_window_state.as_deref(),
             )?;
             let initial_inspection = prepared_migration.inspection.clone();
             let initial_inspection_error = prepared_migration.inspection_error.clone();
             let mut context = StartupContext::new(
                 config_root,
                 prepared_migration.service,
-                legacy_window_state,
             );
             if let Some(inspection) = initial_inspection.as_ref() {
                 context.recovery_state.observe_inspection(inspection);
@@ -1778,7 +1765,7 @@ fn perform_recovery_action(
             action_instance_id = new_instance_id;
             switch_instance = true;
             let prepared_migration =
-                match bootstrap::prepare_migration_service(&isolated.isolated_root, None) {
+                match bootstrap::prepare_migration_service(&isolated.isolated_root) {
                     Ok(prepared) => prepared,
                     Err(error) => {
                         return Err(recovery_action_failure(
@@ -1793,7 +1780,6 @@ fn perform_recovery_action(
             let next_context = StartupContext::new(
                 ConfigRoot::from_path(isolated.isolated_root.clone()),
                 prepared_migration.service,
-                None,
             );
             (next_context, isolated.migration_report)
         }
@@ -1813,12 +1799,10 @@ fn perform_recovery_action(
             };
             let migration = bootstrap::migration_service(
                 context.root.as_path(),
-                context.legacy_window_state.as_deref(),
             );
             let mut next_context = StartupContext::new(
                 context.root.clone(),
                 migration,
-                context.legacy_window_state.clone(),
             );
             next_context.recovery_state = context.recovery_state.clone();
             next_context.recovery_state.previous_root_backup_name =

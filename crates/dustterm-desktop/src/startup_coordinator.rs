@@ -3,7 +3,7 @@
 
 use std::{
     cell::RefCell,
-    path::{Path, PathBuf},
+    path::Path,
     rc::Rc,
 };
 
@@ -80,7 +80,6 @@ impl Default for DesktopStartupCoordinator {
 pub(crate) struct StartupContext {
     pub root: ConfigRoot,
     pub migration: DataMigrationService,
-    pub legacy_window_state: Option<PathBuf>,
     pub recovery_state: RecoveryContextState,
 }
 
@@ -88,12 +87,10 @@ impl StartupContext {
     pub fn new(
         root: ConfigRoot,
         migration: DataMigrationService,
-        legacy_window_state: Option<PathBuf>,
     ) -> Self {
         Self {
             root,
             migration,
-            legacy_window_state,
             recovery_state: RecoveryContextState::default(),
         }
     }

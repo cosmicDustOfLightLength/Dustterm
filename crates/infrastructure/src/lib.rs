@@ -8,7 +8,6 @@ pub mod connections;
 pub mod data_migration;
 mod diagnostics;
 pub mod files;
-pub mod kerminal_import;
 pub mod local_pty;
 pub mod operations;
 pub mod platform;

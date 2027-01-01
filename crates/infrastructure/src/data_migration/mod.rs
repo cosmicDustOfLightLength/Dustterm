@@ -4,7 +4,6 @@ mod configuration;
 mod inspection;
 mod journal;
 mod marker;
-mod offline_guard;
 mod old_names;
 mod operational_state;
 mod profile_hosts;
@@ -69,8 +68,6 @@ impl Drop for FileEdit {
 pub struct FileDataMigrationRepository {
     root: PathBuf,
     storage: StorageCoordinator,
-    legacy_window_state: Option<PathBuf>,
-    legacy_instance_check: bool,
 }
 
 impl FileDataMigrationRepository {
@@ -79,28 +76,13 @@ impl FileDataMigrationRepository {
         Self {
             storage: StorageCoordinator::new(root.clone()),
             root,
-            legacy_window_state: None,
-            legacy_instance_check: false,
         }
-    }
-
-    pub fn with_legacy_window_state(mut self, path: impl Into<PathBuf>) -> Self {
-        self.legacy_window_state = Some(path.into());
-        self
-    }
-
-    pub fn with_legacy_instance_check(mut self) -> Self {
-        self.legacy_instance_check = true;
-        self
     }
 }
 
 impl DataMigrationRepository for FileDataMigrationRepository {
     fn inspect(&self) -> AppResult<DataMigrationInspection> {
-        inspection::inspect_root(
-            &self.root,
-            self.legacy_window_state.as_deref(),
-        )
+        inspection::inspect_root(&self.root)
     }
 
     fn migrate(&self) -> AppResult<DataMigrationReport> {
@@ -159,10 +141,7 @@ impl FileDataMigrationRepository {
         let backup_receipt_pending = recovery::has_pending_backup_receipt(&self.root)?;
         let mut recovery_summary: Option<StartupRecoverySummary> = None;
         let sqlite_material_present = has_sqlite_material(&self.root);
-        let initial = inspection::inspect_root_detailed(
-            &self.root,
-            self.legacy_window_state.as_deref(),
-        )?;
+        let initial = inspection::inspect_root_detailed(&self.root)?;
         if initial.inspection.requires_recovery() {
             return Err(AppError::conflict("The data migration precheck found blockers"));
         }
@@ -185,42 +164,17 @@ impl FileDataMigrationRepository {
         ensure_migration_root_precheck(&self.root)?;
         recovery::validate_staging_intents(&self.root)?;
         let staging_under_lock = recovery::has_staging_intents(&self.root)?;
-        let marker_before_recovery = marker::read_marker(&self.root)?;
-        let mut offline_checked = false;
-        if self.legacy_instance_check
-            && matches!(marker_before_recovery, marker::MarkerRead::Missing)
-            && (staging_under_lock || initial.inspection.readiness != DataMigrationReadiness::Fresh)
-        {
-            offline_guard::ensure_legacy_instance_stopped()?;
-            offline_checked = true;
-        }
         if staging_under_lock {
             let summary = recovery::reconcile_staging_intents(&self.root)?;
             merge_recovery_summary(&mut recovery_summary, summary);
         }
-        let under_lock = inspection::inspect_root_detailed(
-            &self.root,
-            self.legacy_window_state.as_deref(),
-        )?;
+        let under_lock = inspection::inspect_root_detailed(&self.root)?;
         if under_lock.inspection.requires_recovery() {
             return Err(AppError::conflict("The data migration precheck found blockers"));
         }
-        if self.legacy_instance_check
-            && !offline_checked
-            && under_lock.inspection.readiness != DataMigrationReadiness::Fresh
-            && matches!(
-                marker::read_marker(&self.root)?,
-                marker::MarkerRead::Missing
-            )
-        {
-            offline_guard::ensure_legacy_instance_stopped()?;
-        }
         let mut previous_plan_keys: Option<Vec<String>> = None;
         for _ in 0..MAX_QUARANTINE_ROUNDS {
-            let detailed = inspection::inspect_root_detailed(
-                &self.root,
-                self.legacy_window_state.as_deref(),
-            )?;
+            let detailed = inspection::inspect_root_detailed(&self.root)?;
             if detailed.inspection.requires_recovery() {
                 return Err(AppError::conflict("The data migration precheck found blockers"));
             }
@@ -248,10 +202,7 @@ impl FileDataMigrationRepository {
                 break;
             }
         }
-        let current = inspection::inspect_root_detailed(
-            &self.root,
-            self.legacy_window_state.as_deref(),
-        )?;
+        let current = inspection::inspect_root_detailed(&self.root)?;
         let command_history_quarantine_pending = current
             .quarantine
             .iter()
@@ -266,10 +217,7 @@ impl FileDataMigrationRepository {
         {
             merge_recovery_summary(&mut recovery_summary, summary);
         }
-        let mut report = transaction::apply_locked(
-            &self.root,
-            &self.legacy_window_state,
-        )?;
+        let mut report = transaction::apply_locked(&self.root)?;
         if let Some(apply_summary) = report.recovery_summary.take() {
             merge_recovery_summary(&mut recovery_summary, apply_summary);
         }
@@ -338,7 +286,7 @@ impl FileDataMigrationRepository {
             marker::MarkerRead::Blocked(_) => {}
         }
         let source_inspection =
-            inspection::inspect_root(&source, None)?;
+            inspection::inspect_root(&source)?;
         if source_inspection.requires_recovery() || source_inspection.recovery_pending {
             return Err(AppError::conflict("The import source needs its old transaction recovered first"));
         }

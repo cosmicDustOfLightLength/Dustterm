@@ -32,23 +32,21 @@ pub(super) fn inspect_active_journals(root: &Path) -> AppResult<journal::Journal
 
 pub(super) fn apply_locked(
     root: &Path,
-    legacy_window_state: &Option<PathBuf>,
 ) -> AppResult<DataMigrationReport> {
-    apply_locked_with_planner_fault(root, legacy_window_state, &|_: &'static str| {
+    apply_locked_with_planner_fault(root, &|_: &'static str| {
         None
     })
 }
 
 fn apply_locked_with_planner_fault<F>(
     root: &Path,
-    legacy_window_state: &Option<PathBuf>,
     fault: &F,
 ) -> AppResult<DataMigrationReport>
 where
     F: Fn(&'static str) -> Option<AppError> + ?Sized,
 {
     let mut inspection_result =
-        inspection::inspect_root(root, legacy_window_state.as_deref())?;
+        inspection::inspect_root(root)?;
     if inspection_result.requires_recovery() {
         return Err(AppError::conflict("The data migration precheck found blockers"));
     }
@@ -90,7 +88,7 @@ where
                 );
             }
             inspection_result =
-                inspection::inspect_root(root, legacy_window_state.as_deref())?;
+                inspection::inspect_root(root)?;
             if inspection_result.requires_recovery() {
                 return Err(AppError::conflict("The old migration was recovered, but the new contract precheck still found blockers"));
             }
@@ -112,7 +110,6 @@ where
 
         let plan = inspection::collect_plan_detailed_with(
             root,
-            legacy_window_state.as_deref(),
             inspection_result.migration_contract,
             fault,
         )
@@ -134,7 +131,7 @@ where
                 },
             );
             inspection_result =
-                inspection::inspect_root(root, legacy_window_state.as_deref())?;
+                inspection::inspect_root(root)?;
             continue;
         }
 
@@ -156,7 +153,7 @@ where
             previous_committed.as_ref(),
         )?;
         let final_inspection =
-            inspection::inspect_root_detailed(root, legacy_window_state.as_deref())?;
+            inspection::inspect_root_detailed(root)?;
         if final_inspection.inspection.readiness != DataMigrationReadiness::Current
             || final_inspection.inspection.recovery_pending
             || final_inspection.inspection.requires_recovery()
@@ -231,13 +228,11 @@ fn with_retained_backups(
 #[allow(dead_code)]
 fn apply_new_transaction(
     root: &Path,
-    legacy_window_state: &Option<PathBuf>,
     inspection_result: DataMigrationInspection,
     previous_committed: Option<&MigrationJournal>,
 ) -> AppResult<DataMigrationReport> {
     let plan = inspection::collect_plan_detailed(
         root,
-        legacy_window_state.as_deref(),
         inspection_result.migration_contract,
     )
     .map_err(|blocker| {

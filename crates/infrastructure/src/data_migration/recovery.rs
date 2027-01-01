@@ -1068,9 +1068,6 @@ pub(super) fn backup_and_initialize(
         .ok_or_else(|| AppError::invalid("The data root name is invalid"))?;
 
     let exclusive_lease = acquire_exclusive_lease(root)?;
-    if repository.legacy_instance_check {
-        super::offline_guard::ensure_legacy_instance_stopped()?;
-    }
     let storage_guard = repository
         .storage
         .lock_under_exclusive_lease(&exclusive_lease)

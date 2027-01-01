@@ -157,7 +157,7 @@ cargo build --profile fast -p dustterm-desktop   # everyday builds: target/fast/
 cargo build --release -p dustterm-desktop        # smallest program: target/release/
 ```
 
-Set `DUSTTERM_CONFIG_ROOT` to use another data folder. On the first start Dustterm copies the data of Kerminal to its own folder and leaves the original as it was.
+Set `DUSTTERM_CONFIG_ROOT` to use another data folder.
 
 ### Changing the interface while the program runs
 

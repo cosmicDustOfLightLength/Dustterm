@@ -8,9 +8,16 @@ use std::{
 use std::{os::windows::process::CommandExt, process::Command};
 
 use super::{
-    ConfigRootError, points_to_formal_default_from_inputs, points_to_named_default,
-    resolve_from_inputs,
+    ConfigRootError, points_to_named_default, resolve_from_inputs,
 };
+
+fn points_to_formal_default_from_inputs(
+    path: &Path,
+    home: Option<PathBuf>,
+    current: Option<PathBuf>,
+) -> bool {
+    points_to_named_default(path, home, current.as_deref(), ".dustterm")
+}
 
 #[test]
 fn formal_root_check_resolves_relative_dot_segments() {
@@ -150,32 +157,6 @@ fn missing_formal_root_resolves_parent_alias_without_creating_root() {
     assert!(!formal_root.exists());
 }
 
-#[test]
-fn uncertain_root_origin_conservatively_requires_legacy_instance_check() {
-    assert!(points_to_formal_default_from_inputs(
-        Path::new("relative"),
-        None,
-        None
-    ));
-    assert!(points_to_formal_default_from_inputs(
-        Path::new("relative"),
-        Some(PathBuf::from("relative-home")),
-        None,
-    ));
-    #[cfg(windows)]
-    assert!(points_to_formal_default_from_inputs(
-        Path::new("C:\\isolated\0root"),
-        Some(PathBuf::from(r"C:\unavailable-user-home")),
-        None,
-    ));
-    #[cfg(not(windows))]
-    assert!(points_to_formal_default_from_inputs(
-        Path::new("/isolated\0root"),
-        Some(PathBuf::from("/unavailable-user-home")),
-        None,
-    ));
-}
-
 #[cfg(windows)]
 #[test]
 fn windows_formal_root_check_accepts_ascii_case_and_extended_prefixes() {
@@ -196,28 +177,12 @@ fn windows_formal_root_check_accepts_ascii_case_and_extended_prefixes() {
         None,
     ));
     assert!(
-        points_to_formal_default_from_inputs(
-            Path::new(r"C:\Usér\.dustterm"),
-            Some(PathBuf::from(r"C:\USÉR")),
-            None,
-        ),
-        "Unicode case ambiguity must enable, not bypass, the old-instance guard"
-    );
-    assert!(
-        points_to_formal_default_from_inputs(
-            Path::new(r"\\.\C:\owned-test-home\.dustterm"),
-            Some(PathBuf::from(r"C:\owned-test-home")),
-            None,
-        ),
-        "unrecognized device path identity must not bypass the old-instance guard"
-    );
-    assert!(
         !points_to_formal_default_from_inputs(
             Path::new(r"C:\zażółć home\isolated-879fe9f8-config"),
             Some(PathBuf::from(r"C:\zażółć home")),
             None,
         ),
-        "known isolated UUID root must not probe the real legacy instance"
+        "another folder in the home folder is not the data folder"
     );
 }
 
