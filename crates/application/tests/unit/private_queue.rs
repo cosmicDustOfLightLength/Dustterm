@@ -580,6 +580,7 @@ fn terminal_record(kind: TransferFailureKind, sequence: u64) -> (TransferId, Tra
             worker: None,
             worker_join_pending: false,
             sequence,
+            skipped: Default::default(),
         },
     )
 }

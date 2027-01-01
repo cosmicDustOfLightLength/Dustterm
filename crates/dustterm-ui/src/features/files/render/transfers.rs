@@ -16,7 +16,8 @@ use gpui_kit::{
     px, relative,
 };
 use dustterm_domain::files::{
-    TransferFailureKind, TransferKind, TransferPhase, TransferStatus, TransferSummary,
+    TransferFailureKind, TransferKind, TransferPhase, TransferSkipReason, TransferSkippedEntry,
+    TransferStatus, TransferSummary,
 };
 use dustterm_domain::identity::TransferId;
 
@@ -382,6 +383,7 @@ pub(super) fn render_transfers(
             && !summary.cleanup_pending
             && !summary.partial_commit
             && safe_error.is_empty()
+            && summary.skipped.count() == 0
             && !commit_unknown;
         let has_top_border = rendered_item_count > 0;
         rendered_item_count += 1;
@@ -404,13 +406,16 @@ pub(super) fn render_transfers(
             });
         let status_icon = match summary.status {
             TransferStatus::Cancelled if paused => IconName::Pause,
+            TransferStatus::Succeeded if summary.skipped.count() > 0 => IconName::CircleAlert,
             TransferStatus::Succeeded | TransferStatus::Unchanged | TransferStatus::Skipped => {
                 IconName::CircleCheck
             }
             TransferStatus::Failed | TransferStatus::Cancelled => IconName::CircleAlert,
             _ => IconName::LoaderCircle,
         };
-        let status_tone = if summary.cleanup_pending {
+        let status_tone = if summary.cleanup_pending
+            || (summary.status == TransferStatus::Succeeded && summary.skipped.count() > 0)
+        {
             theme.warning
         } else {
             match summary.status {
@@ -724,6 +729,9 @@ pub(super) fn render_transfers(
                         format_size(Some(summary.commit_summary.committed_bytes()))
                     )),
             );
+        }
+        if summary.skipped.count() > 0 {
+            item = item.child(skipped_entries(summary, detail_indent, &theme));
         }
         if !safe_error.is_empty() {
             item = item.child(
@@ -1144,3 +1152,59 @@ fn transfer_phase_label(phase: TransferPhase, confirmed_bytes: u64) -> String {
 #[cfg(test)]
 #[path = "../../../../tests/unit/files_transfer_history_projection.rs"]
 mod tests;
+
+/// The entries that a folder transfer left out: the first ones here, more in the tooltip.
+fn skipped_entries(
+    summary: &TransferSummary,
+    indent: gpui_kit::Pixels,
+    theme: &ThemeTokens,
+) -> impl IntoElement {
+    const SHOWN: usize = 5;
+    let skipped = &summary.skipped;
+    let line = |entry: &TransferSkippedEntry| {
+        format!("{} – {}", entry.path, skip_reason_label(entry.reason))
+    };
+    let all = skipped.first().iter().map(line).collect::<Vec<_>>().join("\n");
+    let hidden = skipped.count().saturating_sub(SHOWN);
+    div()
+        .id(format!("files-transfer-skipped-{}", summary.id))
+        .ml(indent)
+        .flex()
+        .flex_col()
+        .text_size(theme.text_xs)
+        .text_color(theme.warning)
+        .tooltip(move |window, cx| Tooltip::new(all.clone()).build(window, cx))
+        .child(format!(
+            "{} {}",
+            locale::text("Problems with items:"),
+            skipped.count()
+        ))
+        .children(skipped.first().iter().take(SHOWN).map(|entry| {
+            div()
+                .overflow_hidden()
+                .text_ellipsis()
+                .text_color(theme.muted)
+                .child(line(entry))
+        }))
+        .when(hidden > 0, |list| {
+            list.child(
+                div()
+                    .text_color(theme.muted)
+                    .child(format!("{} {hidden}", locale::text("More:"))),
+            )
+        })
+}
+
+fn skip_reason_label(reason: TransferSkipReason) -> SharedString {
+    locale::text(match reason {
+        TransferSkipReason::Link => "skipped, symbolic link",
+        TransferSkipReason::UnusableLink => "skipped, the link leads nowhere, outside or in a circle",
+        TransferSkipReason::SpecialFile => "skipped, special file",
+        TransferSkipReason::Unreadable => "skipped, no permission to read or in use",
+        TransferSkipReason::Missing => "skipped, it no longer exists",
+        TransferSkipReason::Changed => "skipped, it became shorter during the transfer",
+        TransferSkipReason::ChangedCopy => "copied, but it was changing at the same time",
+        TransferSkipReason::Name => "skipped, the target does not allow this name or already has it",
+        TransferSkipReason::OtherType => "skipped, the target has something else under this name",
+    })
+}

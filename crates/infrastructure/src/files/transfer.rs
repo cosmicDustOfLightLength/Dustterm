@@ -26,7 +26,7 @@ use dustterm_application::{
 use dustterm_domain::{
     files::{
         ConflictPolicy, FileEndpoint, FileEntryKind, FileRevision, TransferFailureKind,
-        TransferKind, TransferRequest,
+        TransferKind, TransferRequest, TransferSkipReason,
     },
     identity::TransferId,
 };
@@ -136,6 +136,8 @@ struct StreamTransferPlan<'a> {
 
 /// One file for the staging folder of a folder transfer.
 struct TreeFile {
+    /// From the transferred folder.
+    relative: String,
     source: FileEndpoint,
     metadata: ObjectMetadata,
     staging: FileEndpoint,
@@ -1271,8 +1273,9 @@ impl SftpTransferBackend {
                 .set_permissions(&staging, Some(0o700))
                 .await
                 .map_err(|error| transfer_error(error, None, Some(destination.clone())))?;
+            let skip = |path: String, reason| context.progress.skip(path, reason);
             let mut pending = vec![(source_root.clone(), staging.clone(), false, 0_usize)];
-            let mut visited_source_directories = HashSet::new();
+            let mut visited_source_directories = HashSet::from([source_root.clone()]);
             while let Some((source_directory, staging_directory, visited, depth)) = pending.pop() {
                 if context.cancellation.is_cancelled() {
                     return Err(Box::new(cancelled(None, Some(destination.clone()))));
@@ -1303,22 +1306,29 @@ impl SftpTransferBackend {
                     staging_directories_postorder.push(staging_directory.clone());
                     continue;
                 }
-                register_source_directory(
-                    &mut visited_source_directories,
-                    &source_directory,
-                    depth,
-                )
-                .map_err(|error| transfer_error(error, None, Some(destination.clone())))?;
+                let relative = relative_path(&staging, &staging_directory);
                 pending.push((
                     source_directory.clone(),
                     staging_directory.clone(),
                     true,
                     depth,
                 ));
-                let entries = source_session
-                    .list_children(&source_directory)
-                    .await
-                    .map_err(|error| transfer_error(error, None, Some(destination.clone())))?;
+                let entries = match source_session.list_children(&source_directory).await {
+                    Ok(entries) => entries,
+                    Err(error) => match skippable(&source_directory, &error) {
+                        Some(reason) if depth > 0 => {
+                            skip(relative, reason);
+                            continue;
+                        }
+                        _ => {
+                            return Err(Box::new(transfer_error(
+                                error,
+                                None,
+                                Some(destination.clone()),
+                            )));
+                        }
+                    },
+                };
                 let mut files = Vec::new();
                 for ListedChild {
                     endpoint: listed_child,
@@ -1326,35 +1336,73 @@ impl SftpTransferBackend {
                     metadata: listed,
                 } in entries
                 {
+                    let child_relative = if relative.is_empty() {
+                        name.clone()
+                    } else {
+                        format!("{relative}/{name}")
+                    };
                     let (source_child, metadata) = if listed.kind == FileEntryKind::Symlink {
                         if !options.follow_source_symlinks {
-                            return Err(Box::new(transfer_error(
-                                AppError::unsupported("Following source symbolic links is not enabled for the directory transfer"),
-                                None,
-                                Some(destination.clone()),
-                            )));
+                            skip(child_relative, TransferSkipReason::Link);
+                            continue;
                         }
-                        resolve_source_object(
+                        match resolve_source_object(
                             source_session,
                             &listed_child,
                             true,
                             source_scope.as_ref(),
                         )
                         .await
-                        .map_err(|error| transfer_error(error, None, Some(destination.clone())))?
+                        {
+                            Ok(resolved) => resolved,
+                            Err(error) => {
+                                if matches!(
+                                    error.public_code(),
+                                    PublicErrorCode::Timeout | PublicErrorCode::Cancelled
+                                ) {
+                                    return Err(Box::new(transfer_error(
+                                        error,
+                                        None,
+                                        Some(destination.clone()),
+                                    )));
+                                }
+                                skip(child_relative, TransferSkipReason::UnusableLink);
+                                continue;
+                            }
+                        }
                     } else {
                         (listed_child, listed)
                     };
-                    let staging_child = sibling_child(&staging_directory, &name)
-                        .map_err(|error| transfer_error(error, None, Some(destination.clone())))?;
+                    let Ok(staging_child) = sibling_child(&staging_directory, &name) else {
+                        skip(child_relative, TransferSkipReason::Name);
+                        continue;
+                    };
                     match metadata.kind {
                         FileEntryKind::Directory => {
-                            destination_session
-                                .create_directory(&staging_child)
-                                .await
-                                .map_err(|error| {
-                                    transfer_error(error, None, Some(destination.clone()))
-                                })?;
+                            if register_source_directory(
+                                &mut visited_source_directories,
+                                &source_child,
+                                depth + 1,
+                            )
+                            .is_err()
+                            {
+                                skip(child_relative, TransferSkipReason::UnusableLink);
+                                continue;
+                            }
+                            match destination_session.create_directory(&staging_child).await {
+                                Ok(()) => {}
+                                Err(error) if name_is_taken(&staging_child, &error) => {
+                                    skip(child_relative, TransferSkipReason::Name);
+                                    continue;
+                                }
+                                Err(error) => {
+                                    return Err(Box::new(transfer_error(
+                                        error,
+                                        None,
+                                        Some(destination.clone()),
+                                    )));
+                                }
+                            }
                             destination_session
                                 .set_permissions(&staging_child, Some(0o700))
                                 .await
@@ -1365,24 +1413,17 @@ impl SftpTransferBackend {
                         }
                         FileEntryKind::File => {
                             files.push(TreeFile {
+                                relative: child_relative,
                                 source: source_child,
                                 metadata,
                                 staging: staging_child,
                             });
                         }
                         FileEntryKind::Symlink => {
-                            return Err(Box::new(transfer_error(
-                                AppError::conflict("The canonicalized source entry is still a symbolic link"),
-                                None,
-                                Some(destination.clone()),
-                            )));
+                            skip(child_relative, TransferSkipReason::UnusableLink);
                         }
                         FileEntryKind::Other => {
-                            return Err(Box::new(transfer_error(
-                                AppError::unsupported("The directory contains a special file that is not supported yet"),
-                                None,
-                                Some(destination.clone()),
-                            )));
+                            skip(child_relative, TransferSkipReason::SpecialFile);
                         }
                     }
                 }
@@ -1657,9 +1698,11 @@ impl SftpTransferBackend {
                                 continue;
                             }
                             Ok(Some(_)) => {
-                                return Err(CommitFailure::Known(AppError::conflict(
-                                    "The type of the directory merge target does not match",
-                                )));
+                                context.progress.skip(
+                                    relative_path(staging, &source_child),
+                                    TransferSkipReason::OtherType,
+                                );
+                                continue;
                             }
                             Ok(None) => {}
                             Err(error) => return Err(CommitFailure::Known(error)),
@@ -1738,9 +1781,11 @@ impl SftpTransferBackend {
                             .as_ref()
                             .is_some_and(|item| item.kind != FileEntryKind::File)
                         {
-                            return Err(CommitFailure::Known(AppError::conflict(
-                                "The type of the directory merge file target does not match",
-                            )));
+                            context.progress.skip(
+                                relative_path(staging, &source_child),
+                                TransferSkipReason::OtherType,
+                            );
+                            continue;
                         }
                         let replacement_permissions = match exists.as_ref() {
                             Some(existing) => Some(existing.permissions.ok_or_else(|| {
@@ -2296,6 +2341,45 @@ impl SftpTransferBackend {
     }
 }
 
+/// The path of an entry from the root of its tree, for the list of skipped entries.
+fn relative_path(root: &FileEndpoint, entry: &FileEndpoint) -> String {
+    match (root, entry) {
+        (FileEndpoint::Local { path: root }, FileEndpoint::Local { path }) => path
+            .strip_prefix(root)
+            .unwrap_or(path)
+            .to_string_lossy()
+            .replace('\\', "/"),
+        (FileEndpoint::Remote { path: root, .. }, FileEndpoint::Remote { path, .. }) => path
+            .as_str()
+            .strip_prefix(root.as_str())
+            .unwrap_or(path.as_str())
+            .trim_start_matches('/')
+            .to_owned(),
+        _ => String::new(),
+    }
+}
+
+/// Problems of a single source entry. Anything else, such as a lost connection, ends the transfer.
+fn skippable(source: &FileEndpoint, error: &AppError) -> Option<TransferSkipReason> {
+    match error.public_code() {
+        PublicErrorCode::NotFound => Some(TransferSkipReason::Missing),
+        // Also how a server reports missing permissions.
+        PublicErrorCode::Conflict => Some(TransferSkipReason::Unreadable),
+        // Here it can only be the file itself, for example when another program has locked it.
+        _ if matches!(source, FileEndpoint::Local { .. }) => Some(TransferSkipReason::Unreadable),
+        _ => None,
+    }
+}
+
+/// On Windows `Name` and `name` are the same file, and some names are not allowed at all.
+fn name_is_taken(target: &FileEndpoint, error: &AppError) -> bool {
+    matches!(target, FileEndpoint::Local { .. })
+        && matches!(
+            error.public_code(),
+            PublicErrorCode::Conflict | PublicErrorCode::Invalid
+        )
+}
+
 async fn copy_tree_files(
     plan: &CopyTreeFilesPlan<'_>,
     files: Vec<TreeFile>,
@@ -2328,15 +2412,29 @@ async fn copy_tree_file(
             Some((*public_destination).clone()),
         ))
     };
+    let skip = |reason| context.progress.skip(file.relative.clone(), reason);
     let copy = async {
-        let mut reader = source_session
+        let mut reader = match source_session
             .open_reader(&file.source, 0, file.metadata.size)
             .await
-            .map_err(failed)?;
-        let mut writer = destination_session
-            .open_writer(&file.staging, true)
-            .await
-            .map_err(failed)?;
+        {
+            Ok(reader) => reader,
+            Err(error) => {
+                let Some(reason) = skippable(&file.source, &error) else {
+                    return Err(failed(error));
+                };
+                skip(reason);
+                return Ok(());
+            }
+        };
+        let mut writer = match destination_session.open_writer(&file.staging, true).await {
+            Ok(writer) => writer,
+            Err(error) if name_is_taken(&file.staging, &error) => {
+                skip(TransferSkipReason::Name);
+                return Ok(());
+            }
+            Err(error) => return Err(failed(error)),
+        };
         let mut copied = 0_u64;
         loop {
             let part = reader
@@ -2365,13 +2463,23 @@ async fn copy_tree_file(
             .map_err(|error| failed(map_endpoint_io_error(&file.staging, error)))?;
         drop(writer);
         if copied != file.metadata.size {
-            return Err(failed(AppError::conflict(
-                "The transfer stream length or content does not match the source file version",
-            )));
+            destination_session
+                .remove_staging_file(&file.staging)
+                .await
+                .map_err(failed)?;
+            skip(TransferSkipReason::Changed);
+            return Ok(());
         }
-        confirm_source_revision(source_session, &file.source, &file.metadata)
-            .await
-            .map_err(failed)?;
+        if let Err(error) =
+            confirm_source_revision(source_session, &file.source, &file.metadata).await
+        {
+            match error.public_code() {
+                // The whole file is here already, so its copy stays.
+                PublicErrorCode::NotFound => {}
+                PublicErrorCode::Conflict => skip(TransferSkipReason::ChangedCopy),
+                _ => return Err(failed(error)),
+            }
+        }
         apply_source_modified_time(
             destination_session,
             &file.staging,
@@ -2802,7 +2910,11 @@ async fn confirm_source_revision(
         .metadata(source)
         .await?
         .ok_or_else(|| AppError::not_found("The transfer source disappeared before the commit"))?;
-    if current.kind != FileEntryKind::File || current.revision() != initial.revision() {
+    // A file that only grew, such as a log, was copied up to its size from the start.
+    let grew = current.kind == FileEntryKind::File && current.size > initial.size;
+    if !grew
+        && (current.kind != FileEntryKind::File || current.revision() != initial.revision())
+    {
         return Err(AppError::conflict("The transfer source attributes changed before the commit"));
     }
     Ok(())

@@ -8,6 +8,7 @@ The newest version is at the top. Dustterm also shows the notes of a new version
 
 - Files can be sent to disks without hard links, such as FAT on a USB stick in a router, and to SFTP servers without the extensions of OpenSSH. A refused transfer does not leave `.kerminal-…` files behind.
 - SFTP transfers over a connection with a noticeable delay are many times faster: several parts of a file and several small files go at once. Files for a folder that already exists are no longer sent twice.
+- One difficult file does not stop a whole folder any more. Symbolic links (when following them is off), special files, files without permission to read and names that the target does not allow are left out, and the transfer list shows them. A file that grows meanwhile, such as a log, is copied up to its size from the start.
 
 ## 0.1.15
 

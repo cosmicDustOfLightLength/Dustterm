@@ -461,6 +461,58 @@ pub struct TransferSummary {
     pub commit_summary: TransferCommitSummary,
     pub partial_commit: bool,
     pub cleanup_pending: bool,
+    pub skipped: TransferSkippedEntries,
+}
+
+/// Why a folder transfer left one of its entries out.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TransferSkipReason {
+    Link,
+    UnusableLink,
+    SpecialFile,
+    Unreadable,
+    Missing,
+    /// The file became shorter while it was read, so there is no whole copy.
+    Changed,
+    /// Copied, but the file was written to at the same time.
+    ChangedCopy,
+    /// The target cannot hold this name, or already has it in another letter case.
+    Name,
+    /// The target has a folder where the source has a file, or the other way round.
+    OtherType,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TransferSkippedEntry {
+    /// From the transferred folder.
+    pub path: String,
+    pub reason: TransferSkipReason,
+}
+
+/// Counts every entry and keeps the first ones by name.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct TransferSkippedEntries {
+    count: usize,
+    first: Vec<TransferSkippedEntry>,
+}
+
+impl TransferSkippedEntries {
+    const KEPT: usize = 100;
+
+    pub fn add(&mut self, path: String, reason: TransferSkipReason) {
+        self.count += 1;
+        if self.first.len() < Self::KEPT {
+            self.first.push(TransferSkippedEntry { path, reason });
+        }
+    }
+
+    pub const fn count(&self) -> usize {
+        self.count
+    }
+
+    pub fn first(&self) -> &[TransferSkippedEntry] {
+        &self.first
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1003,6 +1055,7 @@ impl TransferTask {
             commit_summary,
             partial_commit,
             cleanup_pending: false,
+            skipped: TransferSkippedEntries::default(),
         }
     }
 }

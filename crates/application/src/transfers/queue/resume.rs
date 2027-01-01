@@ -164,6 +164,7 @@ impl TransferService {
             worker: None,
             worker_join_pending: false,
             sequence: record.sequence,
+            skipped: Default::default(),
         };
         timeout_at(deadline, self.persist_recovery_record(&resumed))
             .await

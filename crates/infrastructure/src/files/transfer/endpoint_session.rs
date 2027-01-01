@@ -253,7 +253,7 @@ impl EndpointSession {
         Ok(())
     }
 
-    async fn remove_staging_file(&self, endpoint: &FileEndpoint) -> AppResult<()> {
+    pub(super) async fn remove_staging_file(&self, endpoint: &FileEndpoint) -> AppResult<()> {
         match (self, endpoint) {
             (Self::Local, FileEndpoint::Local { path }) => match fs::remove_file(path).await {
                 Ok(()) => Ok(()),

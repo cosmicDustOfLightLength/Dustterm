@@ -18,7 +18,7 @@ use std::{
 use dustterm_domain::{
     files::{
         TransferCommitSummary, TransferFailureKind, TransferKind, TransferRequest, TransferStatus,
-        TransferSummary, TransferTask,
+        TransferSkippedEntries, TransferSummary, TransferTask,
     },
     identity::{HostId, TransferId},
 };
@@ -120,6 +120,7 @@ struct TransferRecord {
     worker: Option<JoinHandle<()>>,
     worker_join_pending: bool,
     sequence: u64,
+    skipped: Arc<StdMutex<TransferSkippedEntries>>,
 }
 
 impl TransferRecord {
@@ -140,6 +141,11 @@ impl TransferRecord {
         };
         summary.speed_bytes_per_second = self.speed_bytes_per_second;
         summary.last_progress_at = self.last_progress_at;
+        summary.skipped = self
+            .skipped
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone();
         summary.effective_idle_timeout_seconds = Some(self.effective_idle_timeout_seconds);
         summary
     }
@@ -456,6 +462,7 @@ impl TransferService {
                 worker: None,
                 worker_join_pending: false,
                 sequence: self.inner.next_sequence.fetch_add(1, Ordering::Relaxed),
+                skipped: Arc::default(),
             };
             self.persist_recovery_record(&record).await?;
             let summary = record.summary();
@@ -1310,6 +1317,7 @@ impl TransferService {
                 worker: None,
                 worker_join_pending: false,
                 sequence: self.inner.next_sequence.fetch_add(1, Ordering::Relaxed),
+                skipped: Arc::default(),
             };
             self.persist_recovery_record(&record).await?;
             records
@@ -1720,6 +1728,11 @@ impl TransferService {
             effective_idle_timeout_seconds,
         } = attempt;
         let idle_timeout = Duration::from_secs(effective_idle_timeout_seconds);
+        // Each attempt starts a folder from the beginning, so its list starts empty too.
+        let skipped = Arc::<StdMutex<TransferSkippedEntries>>::default();
+        if let Some(record) = self.inner.records.lock().await.get_mut(id) {
+            record.skipped = skipped.clone();
+        }
         let (sender, mut progress) = tokio::sync::watch::channel(TransferProgressUpdate::default());
         let (control_sender, mut control_requests) = tokio::sync::mpsc::channel(4);
         let context = TransferExecutionContext {
@@ -1728,7 +1741,7 @@ impl TransferService {
             resume_from,
             actual_destination,
             cancellation: cancellation.clone(),
-            progress: TransferProgressReporter::new(sender, control_sender),
+            progress: TransferProgressReporter::new(sender, control_sender, skipped),
             sftp_policy,
             source_sftp,
             destination_sftp,

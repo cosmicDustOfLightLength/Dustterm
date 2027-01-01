@@ -2,10 +2,11 @@
 
 use dustterm_domain::files::{
     FileEndpoint, FileRevision, TransferCommitSummary, TransferFailureKind, TransferRequest,
+    TransferSkipReason, TransferSkippedEntries,
 };
 use dustterm_domain::identity::{PaneId, TabId, TransferId};
 use std::sync::{
-    Arc,
+    Arc, Mutex,
     atomic::{AtomicU64, Ordering},
 };
 use tokio::sync::{broadcast, mpsc, oneshot, watch};
@@ -302,6 +303,7 @@ pub struct TransferProgressReporter {
     sender: watch::Sender<TransferProgressUpdate>,
     control_sender: mpsc::Sender<TransferControlRequest>,
     activity_sequence: Arc<AtomicU64>,
+    skipped: Arc<Mutex<TransferSkippedEntries>>,
 }
 
 impl TransferProgressReporter {
@@ -335,12 +337,22 @@ impl TransferProgressReporter {
     pub(crate) fn new(
         sender: watch::Sender<TransferProgressUpdate>,
         control_sender: mpsc::Sender<TransferControlRequest>,
+        skipped: Arc<Mutex<TransferSkippedEntries>>,
     ) -> Self {
         Self {
             sender,
             control_sender,
             activity_sequence: Arc::new(AtomicU64::new(0)),
+            skipped,
         }
+    }
+
+    /// Notes an entry that a folder transfer leaves out; the transfer itself goes on.
+    pub fn skip(&self, path: String, reason: TransferSkipReason) {
+        self.skipped
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .add(path, reason);
     }
 
     pub fn report(&self, mut update: TransferProgressUpdate) {

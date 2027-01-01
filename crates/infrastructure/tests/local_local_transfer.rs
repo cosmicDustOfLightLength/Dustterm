@@ -833,3 +833,54 @@ async fn local_directory_transfer_commits_nested_files_over_legacy_max_path() {
         .await
         .expect("all local workers release before queue shutdown");
 }
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn difficult_entries_do_not_stop_a_folder() {
+    use dustterm_domain::files::TransferSkipReason;
+
+    let root = tempfile::tempdir().expect("temporary folder");
+    let source = root.path().join("source");
+    std::fs::create_dir_all(source.join("sub")).expect("source folder");
+    std::fs::write(source.join("sub/file"), b"content").expect("source file");
+    std::os::unix::fs::symlink("sub/file", source.join("link")).expect("link");
+    let _socket = std::os::unix::net::UnixListener::bind(source.join("sub/socket")).expect("socket");
+    // The target already has a folder under the name of a file.
+    std::fs::write(source.join("other"), b"file").expect("source file");
+    let destination = root.path().join("destination");
+    std::fs::create_dir_all(destination.join("other")).expect("destination folder");
+
+    let (service, _, _) = local_transfer_service();
+    let summary = run_transfer(
+        &service,
+        request(
+            source,
+            destination.clone(),
+            TransferKind::Directory,
+            ConflictPolicy::Overwrite,
+        ),
+    )
+    .await;
+
+    assert_eq!(summary.status, TransferStatus::Succeeded);
+    assert_eq!(
+        std::fs::read(destination.join("sub/file")).expect("copied file"),
+        b"content"
+    );
+    assert!(!destination.join("link").exists());
+    let mut skipped: Vec<_> = summary
+        .skipped
+        .first()
+        .iter()
+        .map(|entry| (entry.path.as_str(), entry.reason))
+        .collect();
+    skipped.sort_by_key(|entry| entry.0);
+    assert_eq!(
+        skipped,
+        [
+            ("link", TransferSkipReason::Link),
+            ("other", TransferSkipReason::OtherType),
+            ("sub/socket", TransferSkipReason::SpecialFile),
+        ]
+    );
+}

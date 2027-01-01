@@ -42,6 +42,7 @@ fn summary(
         commit_summary: TransferCommitSummary::empty(),
         partial_commit: false,
         cleanup_pending: false,
+        skipped: Default::default(),
     }
 }
 

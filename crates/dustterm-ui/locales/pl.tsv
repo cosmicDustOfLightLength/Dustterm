@@ -1784,6 +1784,7 @@ More spacing.	Większe odstępy.
 More terminal actions	Więcej akcji terminala
 More tools and actions	Więcej narzędzi i akcji
 More tunnel actions for {}	Więcej akcji tunelu {}
+More:	Więcej:
 Move down	Przesuń w dół
 Move down {label}	Przesuń w dół: {}
 Move group left	Przesuń grupę w lewo
@@ -2230,6 +2231,7 @@ Private key file path	Ścieżka pliku klucza prywatnego
 Private-key authentication needs a key path or a saved private-key credential	Logowanie kluczem prywatnym wymaga ścieżki klucza lub zapisanego klucza prywatnego
 Private-key path cannot contain control characters	Ścieżka klucza prywatnego nie może zawierać znaków sterujących
 Probe command failed	Polecenie pomiaru nie powiodło się
+Problems with items:	Elementy z problemami:
 Process	Proces
 Process overview	Przegląd procesów
 Processes	Procesy
@@ -4876,6 +4878,7 @@ connect the serial terminal	połącz terminal szeregowy
 connection refused	odmowa połączenia
 container	kontener
 containers	kontenery
+copied, but it was changing at the same time	skopiowano, ale plik zmieniał się w tym czasie
 development	programowanie
 disk	dysk
 e.g. PostgreSQL tunnel	np. tunel PostgreSQL
@@ -4921,6 +4924,14 @@ security	bezpieczeństwo
 service	usługi
 session no longer exists	sesja już nie istnieje
 session state: {lifecycle_en}	stan sesji: {lifecycle_en}
+skipped, it became shorter during the transfer	pominięto, skrócił się w trakcie przesyłania
+skipped, it no longer exists	pominięto, już nie istnieje
+skipped, no permission to read or in use	pominięto, brak prawa odczytu albo plik w użyciu
+skipped, special file	pominięto, plik specjalny
+skipped, symbolic link	pominięto, dowiązanie symboliczne
+skipped, the link leads nowhere, outside or in a circle	pominięto, dowiązanie prowadzi donikąd, poza folder albo w kółko
+skipped, the target does not allow this name or already has it	pominięto, cel nie pozwala na taką nazwę albo już ją ma
+skipped, the target has something else under this name	pominięto, w celu jest pod tą nazwą coś innego
 snippets	gotowe polecenia
 source and target are the same directory.	źródło i cel to ten sam katalog.
 source and target identify the same item.	źródło i cel to ten sam element.
