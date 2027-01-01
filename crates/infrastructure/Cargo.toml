@@ -61,7 +61,7 @@ tracing_subscriber.workspace = true
 libc.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]
-zbus = { version = "=6.9.0", default-features = false, features = ["tokio", "proxy"] }
+zbus = { version = "=6.12.0", default-features = false, features = ["tokio", "proxy"] }
 
 [target.'cfg(windows)'.dependencies]
 windows.workspace = true

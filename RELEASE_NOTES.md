@@ -21,6 +21,7 @@ The newest version is at the top. Dustterm also shows the notes of a new version
 - On Linux and macOS only you can open the data folder of Dustterm. Until now other users of the same computer could read the command history and the list of hosts there, if they had access to your home directory. Passwords and keys were closed to them before.
 - The command history is encrypted, the commands and the folders they ran in. Its key lies in the key vault, next to the saved passwords. With a master password or a security key, commands from before the last start can be read only while the vault is unlocked; new ones are saved all the same. The existing history is encrypted at the first use of the unlocked vault, and a deleted command is overwritten in the file.
 - More commands with a password or a key in them stay out of the command history, for example `sshpass -p …`, `mysql -p…`, `curl -u name:…`, `TOKEN=…`, an address with a password, and the SIM card PIN in `AT+CPIN=…`.
+- On Linux: newer libraries for D-Bus. In the older ones another program of the same computer could make Dustterm hang.
 
 ## 0.1.15
 
