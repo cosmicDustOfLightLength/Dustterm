@@ -3,6 +3,7 @@
 use gpui_kit::{
     AnyElement, ClickEvent, Context, Focusable, InteractiveElement as _, IntoElement, Render,
     StatefulInteractiveElement as _, Window,
+    assets::IconName,
     component::{
         Disableable, FocusTrapElement as _, Sizable as _,
         button::{Button, ButtonVariants},
@@ -394,6 +395,7 @@ fn render_local_host_unknown_banner(
         .child(
             Button::new("connections-review-local-host-unknown-banner")
                 .compact()
+                .icon(IconName::RefreshCw)
                 .label(if reading {
                     crate::locale::text("Reviewing…")
                 } else {
@@ -563,6 +565,7 @@ fn render_group_rename_editor(
             .child(
                 Button::new("connections-verify-group-save")
                     .compact()
+                    .icon(IconName::RefreshCw)
                     .label(if panel.loading {
                         crate::locale::text("Checking…")
                     } else {
@@ -598,6 +601,7 @@ fn render_group_rename_editor(
                 .child(
                     Button::new("connections-acknowledge-group-review")
                         .compact()
+                        .icon(IconName::Check)
                         .label(crate::locale::text(
                             "Reviewed; allow a new save",
                         ))
@@ -1038,6 +1042,7 @@ fn render_local_host_deletion_confirmation(
         actions = actions.child(
             Button::new("connections-review-local-host-delete")
                 .compact()
+                .icon(IconName::RefreshCw)
                 .label(if reading {
                     crate::locale::text("Reviewing…")
                 } else {

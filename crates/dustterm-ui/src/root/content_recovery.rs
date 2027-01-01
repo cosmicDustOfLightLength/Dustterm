@@ -60,6 +60,7 @@ impl RootView {
             .child(div().max_w(px(560.)).child(crate::locale::text(message)))
             .children(retry_scope.map(|scope| {
                 gpui_kit::component::button::Button::new("retry-content")
+                    .icon(gpui_kit::assets::IconName::RefreshCw)
                     .label(crate::locale::text("Retry"))
                     .on_click(cx.listener(move |root, _, window, cx| {
                         if !root.host_shutdown_requested

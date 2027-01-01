@@ -4,6 +4,7 @@ use std::time::{Duration, Instant};
 
 use gpui_kit::{
     AnyElement, ClickEvent, Context, IntoElement, SharedString, Window,
+    assets::IconName,
     base::StyledExt as _,
     component::{
         Disableable as _,
@@ -663,6 +664,7 @@ impl RootView {
                         .child(
                             Button::new("quit-preparation-retry")
                                 .compact()
+                                .icon(IconName::RefreshCw)
                                 .label(crate::locale::text("Retry quitting"))
                                 .disabled(actions_disabled)
                                 .on_click(cx.listener(|root, _: &ClickEvent, _, cx| {
@@ -673,6 +675,7 @@ impl RootView {
                             Button::new("quit-preparation-force-exit")
                                 .compact()
                                 .danger()
+                                .icon(IconName::LogOut)
                                 .label(crate::locale::text("Quit without saving"))
                                 .disabled(actions_disabled)
                                 .on_click(cx.listener(|root, _: &ClickEvent, _, cx| {
@@ -683,6 +686,7 @@ impl RootView {
                             Button::new("quit-preparation-cancel")
                                 .compact()
                                 .ghost()
+                                .icon(IconName::ArrowLeft)
                                 .label(crate::locale::text("Keep working"))
                                 .disabled(actions_disabled)
                                 .on_click(cx.listener(|root, _: &ClickEvent, _, cx| {

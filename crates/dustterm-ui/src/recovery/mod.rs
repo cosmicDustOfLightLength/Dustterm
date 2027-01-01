@@ -849,6 +849,7 @@ impl StartupRecoveryView {
                     .child(
                         Button::new("startup-recovery-backup-cancel")
                             .outline()
+                            .icon(IconName::X)
                             .label(cancel_label.clone())
                             .accessibility_label(cancel_label)
                             .track_focus(&self.backup_cancel_focus)
@@ -861,6 +862,7 @@ impl StartupRecoveryView {
                     .child(
                         Button::new("startup-recovery-backup-confirm")
                             .primary()
+                            .icon(IconName::FolderOutput)
                             .label(confirm_label.clone())
                             .accessibility_label(confirm_label)
                             .tab_stop(true)

@@ -3663,6 +3663,7 @@ fn render_workbench_feedback(
                         .ghost()
                         .compact()
                         .with_size(theme.metrics.control_height)
+                        .icon(IconName::Settings)
                         .label(crate::locale::text("Settings"))
                         .disabled(layout_in_flight)
                         .on_click(cx.listener(RootView::open_preferences)),
@@ -3672,6 +3673,7 @@ fn render_workbench_feedback(
                         .ghost()
                         .compact()
                         .with_size(theme.metrics.control_height)
+                        .icon(IconName::Search)
                         .label(crate::locale::text("Verify"))
                         .disabled(layout_in_flight)
                         .on_click(cx.listener(|root, _, _, cx| {
@@ -3683,6 +3685,7 @@ fn render_workbench_feedback(
                         .ghost()
                         .compact()
                         .with_size(theme.metrics.control_height)
+                        .icon(IconName::RefreshCw)
                         .label(crate::locale::text("Retry"))
                         .disabled(layout_in_flight)
                         .on_click(cx.listener(|root, _, _, cx| {

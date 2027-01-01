@@ -126,6 +126,7 @@ fn workspace_create_target_list(
                 Button::new("workspace-tabs-create-target-retry")
                     .compact()
                     .ghost()
+                    .icon(IconName::RefreshCw)
                     .label(crate::locale::text("Retry loading"))
                     .on_click(move |_, window, app| {
                         navigation.update(app, |navigation, cx| navigation.reload(cx));

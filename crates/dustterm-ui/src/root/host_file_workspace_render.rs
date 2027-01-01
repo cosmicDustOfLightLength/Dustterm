@@ -245,6 +245,7 @@ impl RootView {
                 .child(crate::locale::text(message))
                 .child(
                     Button::new("file-workspace-retry")
+                        .icon(IconName::RefreshCw)
                         .label(crate::locale::text("Retry"))
                         .on_click(cx.listener(move |root, _: &ClickEvent, window, cx| {
                             root.retry_workspace_file_tab(&retry_id, window, cx);

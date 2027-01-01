@@ -780,6 +780,7 @@ fn tmux_tree_error_retry_row(
                 .compact()
                 .outline()
                 .rounded(theme.control_radius)
+                .icon(IconName::RefreshCw)
                 .label(crate::locale::text("Retry"))
                 .on_click(on_retry),
         )

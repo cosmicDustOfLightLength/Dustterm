@@ -2264,6 +2264,7 @@ impl Render for HostNavigation {
                     .child(
                         Button::new("host-navigation-retry")
                             .compact()
+                            .icon(IconName::RefreshCw)
                             .label(crate::locale::text("Retry"))
                             .on_click(cx.listener(|navigation, _: &ClickEvent, _, cx| {
                                 navigation.reload(cx)
@@ -2334,6 +2335,7 @@ impl Render for HostNavigation {
                         overlay.child(
                             Button::new("host-navigation-retry-read")
                                 .compact()
+                                .icon(IconName::RefreshCw)
                                 .label(crate::locale::text("Retry read"))
                                 .on_click(cx.listener(|navigation, _: &ClickEvent, _, cx| {
                                     navigation.reload(cx)

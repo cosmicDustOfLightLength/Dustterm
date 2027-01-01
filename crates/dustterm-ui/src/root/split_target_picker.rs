@@ -8,6 +8,7 @@ use std::{
 use gpui_kit::{
     AnyView, App, AppContext as _, Context, Entity, EventEmitter, FocusHandle, Focusable as _,
     IntoElement, Render, SharedString, Subscription, Window,
+    assets::IconName,
     component::button::{Button, ButtonVariants as _},
     component::input::{InputEvent, InputState},
     prelude::*,
@@ -356,6 +357,7 @@ impl SplitTargetPicker {
                 Button::new("split-target-picker-retry")
                     .compact()
                     .ghost()
+                    .icon(IconName::RefreshCw)
                     .label(crate::locale::text("Retry loading"))
                     .on_click(move |_, window, app| {
                         navigation.update(app, |navigation, cx| navigation.reload(cx));

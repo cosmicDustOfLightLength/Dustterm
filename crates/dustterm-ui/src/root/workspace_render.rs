@@ -1079,6 +1079,7 @@ fn render_close_failure_placeholder(
                 .child(
                     Button::new(format!("workspace-pane-retry-close-{}", pane_id.as_str()))
                         .compact()
+                        .icon(gpui_kit::assets::IconName::RefreshCw)
                         .label(crate::locale::text("Retry close"))
                         .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
                             retry_action(retry_tab.clone(), retry_pane.clone(), cx);
@@ -1087,6 +1088,7 @@ fn render_close_failure_placeholder(
                 .child(
                     Button::new(format!("workspace-pane-keep-{}", pane_id.as_str()))
                         .compact()
+                        .icon(gpui_kit::assets::IconName::ArrowLeft)
                         .label(keep_label)
                         .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
                             keep_action(keep_event.clone(), cx);

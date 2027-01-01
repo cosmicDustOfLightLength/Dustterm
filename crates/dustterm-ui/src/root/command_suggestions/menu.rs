@@ -315,6 +315,7 @@ impl TerminalCommandSuggestionMenu {
                         Button::new("suggestion-menu-retry")
                             .compact()
                             .ghost()
+                            .icon(IconName::RefreshCw)
                             .label(crate::locale::text("Retry"))
                             .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
                                 cx.emit(TerminalCommandSuggestionMenuEvent::Retry {
@@ -567,6 +568,7 @@ impl Render for TerminalCommandSuggestionMenu {
                                 Button::new("suggestion-menu-retry-partial")
                                     .compact()
                                     .ghost()
+                                    .icon(IconName::RefreshCw)
                                     .label(crate::locale::text("Retry"))
                                     .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
                                         cx.emit(TerminalCommandSuggestionMenuEvent::Retry {

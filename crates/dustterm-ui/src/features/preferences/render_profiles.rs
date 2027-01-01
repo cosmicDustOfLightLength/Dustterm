@@ -428,6 +428,7 @@ impl PreferencesPanel {
                                                     Button::new("profile-use-readback")
                                                         .compact()
                                                         .outline()
+                                                        .icon(IconName::Check)
                                                         .label(crate::locale::text(
                                                             "Use current version",
                                                         ))
@@ -445,6 +446,7 @@ impl PreferencesPanel {
                                             Button::new("profile-keep-draft")
                                                 .compact()
                                                 .outline()
+                                                .icon(IconName::Pencil)
                                                 .label(crate::locale::text(
                                                     "Keep draft and continue",
                                                 ))

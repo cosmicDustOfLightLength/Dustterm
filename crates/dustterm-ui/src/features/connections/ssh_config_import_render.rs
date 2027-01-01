@@ -778,6 +778,7 @@ impl SshConfigImportDialog {
                     Button::new("ssh-config-readback")
                         .compact()
                         .outline()
+                        .icon(IconName::RefreshCw)
                         .label(crate::locale::text("Read back"))
                         .disabled(busy)
                         .on_click(cx.listener(|dialog, _: &ClickEvent, _, cx| {

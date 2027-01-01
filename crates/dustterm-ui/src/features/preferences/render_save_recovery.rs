@@ -2,6 +2,7 @@
 
 use gpui_kit::{
     AnyElement, ClickEvent, Context, IntoElement,
+    assets::IconName,
     component::{Disableable as _, button::Button},
     div,
     prelude::*,
@@ -104,6 +105,7 @@ impl PreferencesPanel {
                     Button::new(id)
                         .compact()
                         .outline()
+                        .icon(IconName::RefreshCw)
                         .label(crate::locale::text("Retry save"))
                         .on_click(cx.listener(|panel, _: &ClickEvent, window, cx| {
                             if panel.save_settings(cx) {
@@ -116,6 +118,7 @@ impl PreferencesPanel {
                 Button::new("preferences-read-back-settings")
                     .compact()
                     .outline()
+                    .icon(IconName::RefreshCw)
                     .label(crate::locale::text("Read back"))
                     .loading(self.settings_readback_running)
                     .disabled(self.loading_settings || self.settings_readback_running)

@@ -293,6 +293,7 @@ fn render_remote_host_editor(
                 .child(
                     Button::new("connections-editor-review-unknown-save")
                         .compact()
+                        .icon(IconName::RefreshCw)
                         .label(if panel.unknown_host_save_review_in_progress() {
                             crate::locale::text("Reading back…")
                         } else {
@@ -307,6 +308,7 @@ fn render_remote_host_editor(
                     footer.child(
                         Button::new("connections-editor-use-save-readback")
                             .compact()
+                            .icon(IconName::Check)
                             .label(crate::locale::text("Use stored configuration"))
                             .disabled(saving || panel.unknown_host_save_review_in_progress())
                             .on_click(cx.listener(|panel, _: &ClickEvent, window, cx| {
@@ -897,6 +899,7 @@ fn render_local_host_unknown_recovery(
                     "unknown-use-readback",
                     Button::new("connections-local-use-save-readback")
                         .compact()
+                        .icon(IconName::Check)
                         .label(crate::locale::text("Use current version"))
                         .disabled(in_flight)
                         .on_click(cx.listener(|panel, _: &ClickEvent, window, cx| {
@@ -909,6 +912,7 @@ fn render_local_host_unknown_recovery(
                     "unknown-keep-save-draft",
                     Button::new("connections-local-keep-save-draft")
                         .compact()
+                        .icon(gpui_kit::assets::IconName::Pencil)
                         .label(crate::locale::text("Keep draft and continue"))
                         .disabled(
                             in_flight
@@ -927,6 +931,7 @@ fn render_local_host_unknown_recovery(
                 "unknown-keep-missing-save-draft",
                 Button::new("connections-local-keep-missing-save-draft")
                     .compact()
+                    .icon(gpui_kit::assets::IconName::Pencil)
                     .label(crate::locale::text(
                         "Keep draft for a fresh save",
                     ))
@@ -947,6 +952,7 @@ fn render_local_host_unknown_recovery(
                 "unknown-review-save-result",
                 Button::new("connections-local-review-save-result")
                     .compact()
+                    .icon(IconName::RefreshCw)
                     .label(if in_flight {
                         crate::locale::text("Checking…")
                     } else {
@@ -1009,6 +1015,7 @@ fn render_local_host_editor_load(
         page = page.child(
             Button::new("connections-local-editor-retry-load")
                 .compact()
+                .icon(IconName::RefreshCw)
                 .label(crate::locale::text("Retry loading"))
                 .disabled(disabled)
                 .on_click(cx.listener(|panel, _: &ClickEvent, window, cx| {
@@ -1915,6 +1922,7 @@ fn render_conflict_reload_action(
     Some(
         Button::new("connections-editor-reload-conflict")
             .compact()
+            .icon(IconName::RefreshCw)
             .label(if loading {
                 crate::locale::text("Reading…")
             } else {

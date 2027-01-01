@@ -4,6 +4,7 @@ use std::future::Future;
 
 use gpui_kit::{
     ClickEvent, Context, EventEmitter, IntoElement, Render, SharedString, Window,
+    assets::IconName,
     component::{
         Disableable as _,
         button::{Button, ButtonVariants as _},
@@ -135,6 +136,7 @@ impl WorkspaceOrphanCleanupPanel {
                             .compact()
                             .ghost()
                             .disabled(item.cleanup_in_flight)
+                            .icon(IconName::RefreshCw)
                             .label(retry_label)
                             .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
                                 cx.emit(WorkspaceOrphanCleanupEvent::Retry(session_id.clone()));
@@ -191,6 +193,7 @@ impl Render for WorkspaceOrphanCleanupPanel {
                             .compact()
                             .primary()
                             .disabled(!can_retry_all)
+                            .icon(IconName::RefreshCw)
                             .label(crate::locale::text("Retry all"))
                             .on_click(cx.listener(|_, _: &ClickEvent, _, cx| {
                                 cx.emit(WorkspaceOrphanCleanupEvent::RetryAll);

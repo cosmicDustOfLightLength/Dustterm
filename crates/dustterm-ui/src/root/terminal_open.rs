@@ -7,7 +7,7 @@ use gpui_kit::{
     assets::IconName,
     component::{
         Disableable as _, Sizable as _, WindowExt as _,
-        button::{Button, ButtonVariant, ButtonVariants as _},
+        button::{Button, ButtonVariants as _},
     },
     div,
     prelude::*,
@@ -1733,6 +1733,7 @@ impl RootView {
         let expected_latest = latest.clone();
         let expected_snapshot = controller.snapshot().clone();
         let entity = cx.entity().downgrade();
+        let buttons = crate::dialog_focus::DangerButtons::new(cx);
         window.open_alert_dialog(cx, move |alert, _, _| {
             let entity = entity.clone();
             let expected_latest = expected_latest.clone();
@@ -1743,9 +1744,7 @@ impl RootView {
                 .description(crate::locale::text(
                     "The current window's workspace layout will replace the saved layout, discarding the other changes. Open terminals, files, and editor drafts will not be reloaded.",
                 ))
-                .ok_text(crate::locale::text("Overwrite workspace"))
-                .ok_variant(ButtonVariant::Danger)
-                .cancel_text(crate::locale::text("Cancel"))
+                .footer(buttons.footer(crate::locale::text("Overwrite workspace"), IconName::Save))
                 .on_ok(move |_, _, app| {
                     if let Some(entity) = entity.upgrade() {
                         entity.update(app, |root, cx| {
@@ -1871,6 +1870,12 @@ impl RootView {
                     || controller.pending_close_batch_remaining_count().is_some()
             });
         for action in actions {
+            let icon = match action {
+                WorkspaceRecoveryAction::ConfirmOverwrite => IconName::Save,
+                WorkspaceRecoveryAction::Readback
+                | WorkspaceRecoveryAction::RetryUncommitted
+                | WorkspaceRecoveryAction::RetryFailed => IconName::RefreshCw,
+            };
             let (id, label) = match action {
                 WorkspaceRecoveryAction::Readback => (
                     "workspace-persistence-readback",
@@ -1892,6 +1897,7 @@ impl RootView {
             buttons = buttons.child(
                 Button::new(id)
                     .compact()
+                    .icon(icon)
                     .label(label)
                     .disabled(
                         disabled
