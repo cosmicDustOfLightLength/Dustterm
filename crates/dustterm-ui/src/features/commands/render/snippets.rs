@@ -137,6 +137,11 @@ impl CommandsView {
                         .secondary()
                         .loading(loading)
                         .disabled(loading)
+                        .icon(if continuation_failed {
+                            IconName::RefreshCw
+                        } else {
+                            IconName::ChevronDown
+                        })
                         .label(if continuation_failed {
                             crate::locale::text("Retry load more")
                         } else if loading {
@@ -366,6 +371,7 @@ impl CommandsView {
                 Button::new("snippet-catalog-retry")
                     .compact()
                     .secondary()
+                    .icon(IconName::RefreshCw)
                     .label(crate::locale::text("Retry"))
                     .on_click(cx.listener(|view, _: &ClickEvent, window, cx| {
                         view.retry_snippet_page(window, cx);
@@ -1414,6 +1420,7 @@ impl CommandsView {
             Button::new("snippet-empty-clear-query")
                 .compact()
                 .secondary()
+                .icon(IconName::X)
                 .label(action_label)
                 .on_click(cx.listener(|view, _: &ClickEvent, window, cx| {
                     view.set_snippet_query(String::new(), window, cx);
@@ -1423,6 +1430,7 @@ impl CommandsView {
             Button::new("snippet-empty-create")
                 .compact()
                 .secondary()
+                .icon(IconName::Plus)
                 .label(action_label)
                 .on_click(cx.listener(|view, _: &ClickEvent, window, cx| {
                     view.new_snippet(window, cx);
@@ -1437,6 +1445,11 @@ impl CommandsView {
             Button::new("snippet-empty-change-section")
                 .compact()
                 .secondary()
+                .icon(if section == SnippetCatalogSection::Common {
+                    IconName::BookOpen
+                } else {
+                    IconName::Star
+                })
                 .label(action_label)
                 .on_click(cx.listener(move |view, _: &ClickEvent, window, cx| {
                     view.select_snippet_catalog_section(destination, window, cx);

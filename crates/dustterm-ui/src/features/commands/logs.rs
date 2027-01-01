@@ -5,9 +5,9 @@ use std::{collections::HashMap, sync::Arc, time::Instant};
 use gpui_kit::{
     AppContext as _, ClipboardItem, Context, Entity, EventEmitter, FocusHandle, SharedString,
     Subscription, Window,
+    assets::IconName,
     component::{
         WindowExt as _,
-        button::ButtonVariant,
         input::{InputEvent, InputState},
     },
     div,
@@ -976,6 +976,7 @@ impl LogsView {
         let target_label = target.label();
         let target_detail = target.detail().to_owned();
         let expected_target = target;
+        let buttons = crate::dialog_focus::DangerButtons::new(cx);
         window.open_alert_dialog(cx, move |alert, _, _| {
             let confirm_entity = entity.clone();
             let cancel_entity = entity.clone();
@@ -1021,9 +1022,7 @@ impl LogsView {
                         ),
                 )
                 .confirm()
-                .cancel_text(crate::locale::text("Cancel"))
-                .ok_text(crate::locale::text("Clear history"))
-                .ok_variant(ButtonVariant::Danger)
+                .footer(buttons.footer(crate::locale::text("Clear history"), IconName::Trash))
                 .on_ok(move |_, _, app| {
                     confirm_entity.update(app, |view, cx| {
                         view.confirm_clear_history(&confirm_target, cx);

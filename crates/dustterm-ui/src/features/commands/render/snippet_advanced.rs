@@ -2,6 +2,7 @@
 
 use gpui_kit::{
     ClickEvent, Context, IntoElement,
+    assets::IconName,
     component::{
         Disableable,
         button::{Button, ButtonVariants},
@@ -392,6 +393,7 @@ impl CommandsView {
                         Button::new(format!("snippet-context-binding-remove-{index}"))
                             .compact()
                             .ghost()
+                            .icon(IconName::Trash)
                             .label(crate::locale::text("Remove"))
                             .disabled(!writable || self.snippet_saving)
                             .on_click(cx.listener(move |view, _: &ClickEvent, window, cx| {
@@ -425,6 +427,7 @@ impl CommandsView {
                     .child(
                         Button::new("snippet-context-binding-add")
                             .compact()
+                            .icon(IconName::Plus)
                             .label(crate::locale::text("Add binding"))
                             .disabled(!can_add)
                             .on_click(cx.listener(|view, _: &ClickEvent, window, cx| {

@@ -8,7 +8,7 @@ use gpui_kit::{
     assets::IconName,
     component::{
         ActiveTheme as _, Disableable as _, WindowExt as _,
-        button::{Button, ButtonVariant, ButtonVariants as _},
+        button::{Button, ButtonVariants as _},
         menu::{DropdownMenu as _, PopupMenuItem},
         tooltip::Tooltip,
     },
@@ -233,6 +233,7 @@ impl LogsView {
         let theme = ThemeTokens::current(window, cx).for_tool_panel();
         let entity = cx.entity().clone();
         let expected_file = file_name.clone();
+        let buttons = crate::dialog_focus::DangerButtons::new(cx);
         window.open_alert_dialog(cx, move |alert, _, _| {
             let confirm_entity = entity.clone();
             let cancel_entity = entity.clone();
@@ -246,9 +247,7 @@ impl LogsView {
                     "Permanently delete \"{file_name}\"? This action cannot be undone."
                 )))
                 .confirm()
-                .cancel_text(crate::locale::text("Cancel"))
-                .ok_text(crate::locale::text("Delete file"))
-                .ok_variant(ButtonVariant::Danger)
+                .footer(buttons.footer(crate::locale::text("Delete file"), IconName::Trash))
                 .on_ok(move |_, _, app| {
                     confirm_entity.update(app, |view, cx| {
                         view.confirm_delete_recording(&confirm_file, cx);
@@ -972,6 +971,7 @@ impl LogsView {
                         Button::new("logs-recordings-retry")
                             .compact()
                             .outline()
+                            .icon(IconName::RefreshCw)
                             .label(crate::locale::text("Retry"))
                             .disabled(loading)
                             .on_click(cx.listener(|view, _: &ClickEvent, _, cx| {
@@ -1038,6 +1038,7 @@ impl LogsView {
                             Button::new("logs-recordings-inline-retry")
                                 .compact()
                                 .ghost()
+                                .icon(IconName::RefreshCw)
                                 .label(crate::locale::text("Retry"))
                                 .disabled(loading)
                                 .on_click(cx.listener(|view, _: &ClickEvent, _, cx| {

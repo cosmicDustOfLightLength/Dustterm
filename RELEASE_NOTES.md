@@ -8,6 +8,10 @@ The newest version is at the top. Dustterm also shows the notes of a new version
 
 - **Saved passwords and private keys were missing after the second start of version 0.1.16** ("Could not read the saved password or key"). The check of the data folder did not know the new key of the command history, took the key vault for damaged and set it aside in `.kerminal-recovery`. Nothing was deleted: this version brings the passwords back at its first start. Passwords that you saved again since then stay.
 
+### Changed
+
+- Buttons in the snippets, workflows, command history and recordings have icons.
+
 ## 0.1.16
 
 ### Added

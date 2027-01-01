@@ -72,6 +72,7 @@ impl CommandsView {
                         ))
                         .compact()
                         .secondary()
+                        .icon(IconName::RefreshCw)
                         .label(crate::locale::text("Retry"))
                         .on_click(cx.listener({
                             let key = key.clone();
@@ -322,6 +323,7 @@ impl CommandsView {
                                                         ))
                                                         .compact()
                                                         .ghost()
+                                                        .icon(IconName::Pencil)
                                                         .label(crate::locale::text("Edit"))
                                                         .disabled(!can_edit)
                                                         .on_click(cx.listener({
@@ -386,6 +388,7 @@ impl CommandsView {
                                                 .compact()
                                                 .when(fill_primary, Button::primary)
                                                 .when(!fill_primary, Button::secondary)
+                                                .icon(IconName::ClipboardPaste)
                                                 .label(crate::locale::text("Fill draft"))
                                                 .tooltip(crate::locale::text(
                                                     "Put the rendered command in the workbench draft",
@@ -409,6 +412,7 @@ impl CommandsView {
                                                 .when(fill_primary, Button::primary)
                                                 .when(!fill_primary, Button::secondary)
                                                 .loading(fill_loading)
+                                                .icon(IconName::ClipboardPaste)
                                                 .label(crate::locale::text("Fill"))
                                                 .tooltip(crate::locale::text(
                                                     "Fill the terminal input without submitting the command",
@@ -431,6 +435,7 @@ impl CommandsView {
                                             .when(run_primary, Button::primary)
                                             .when(!run_primary, Button::secondary)
                                             .loading(run_loading)
+                                            .icon(IconName::Play)
                                             .label(if self.compact_layout {
                                                 crate::locale::text("Run")
                                             } else {

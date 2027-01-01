@@ -5,6 +5,7 @@ use std::{collections::BTreeMap, future::Future, sync::Arc, time::Duration};
 
 use gpui_kit::{
     AppContext as _, ClickEvent, Context, Entity, IntoElement, Render, Subscription, Window,
+    assets::IconName,
     component::{
         ActiveTheme as _, Disableable as _, WindowExt as _,
         button::{Button, ButtonVariants},
@@ -219,6 +220,7 @@ impl Render for SnippetRunConfirmationView {
                 .child(
                     Button::new("snippet-run-cancel")
                         .compact()
+                        .icon(IconName::X)
                         .label(crate::locale::text("Cancel"))
                         .on_click(cx.listener(|view, _: &ClickEvent, window, cx| {
                             let parent = view.parent.clone();
@@ -233,6 +235,7 @@ impl Render for SnippetRunConfirmationView {
                         .compact()
                         .when(self.requires_strong_confirmation, Button::danger)
                         .when(!self.requires_strong_confirmation, Button::primary)
+                        .icon(IconName::Play)
                         .label(crate::locale::text("Confirm run"))
                         .disabled(confirm_disabled)
                         .on_click(cx.listener(|view, _: &ClickEvent, window, cx| {
@@ -1397,6 +1400,7 @@ impl CommandsView {
                             .compact()
                             .ghost()
                             .disabled(cancellation.is_cancelled())
+                            .icon(IconName::X)
                             .label(if cancellation.is_cancelled() {
                                 crate::locale::text("Cancelling…")
                             } else {
@@ -1418,6 +1422,7 @@ impl CommandsView {
                     Button::new("snippet-fill-reviewed")
                         .compact()
                         .secondary()
+                        .icon(IconName::Check)
                         .label(crate::locale::text(
                             "I checked the original terminal; allow another action",
                         ))

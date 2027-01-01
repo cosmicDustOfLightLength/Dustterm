@@ -409,6 +409,7 @@ impl Render for LogsView {
                             .debug_selector(|| "rr-logs-clear-filters".into())
                             .compact()
                             .outline()
+                            .icon(IconName::X)
                             .label(crate::locale::text("Clear filters"))
                             .on_click(cx.listener(|view, _: &ClickEvent, window, cx| {
                                 view.clear_filters(window, cx);
@@ -666,6 +667,7 @@ impl Render for LogsView {
                                     Button::new("logs-fill-reviewed")
                                         .compact()
                                         .outline()
+                                        .icon(IconName::Check)
                                         .label(crate::locale::text(
                                             "Original terminal checked; allow another fill",
                                         ))
@@ -745,6 +747,7 @@ impl Render for LogsView {
                                     Button::new("logs-history-inline-retry")
                                         .compact()
                                         .ghost()
+                                        .icon(IconName::RefreshCw)
                                         .label(crate::locale::text("Retry"))
                                         .disabled(loading || clearing || unbound || !available)
                                         .on_click(cx.listener(|view, _: &ClickEvent, _, cx| {
@@ -808,6 +811,7 @@ impl Render for LogsView {
                                                 Button::new("logs-history-retry")
                                                     .compact()
                                                     .outline()
+                                                    .icon(IconName::RefreshCw)
                                                     .label(crate::locale::text("Retry"))
                                                     .disabled(
                                                         loading

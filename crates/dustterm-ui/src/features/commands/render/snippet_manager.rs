@@ -357,6 +357,7 @@ impl CommandsView {
                                                         .compact()
                                                         .ghost()
                                                         .disabled(usage_clear_busy)
+                                                        .icon(IconName::X)
                                                         .label(crate::locale::text("Cancel"))
                                                         .on_click(cx.listener(|view, _: &ClickEvent, _, cx| {
                                                             view.cancel_clear_snippet_usage(cx);
@@ -368,6 +369,7 @@ impl CommandsView {
                                                         .danger()
                                                         .loading(usage_clear_busy)
                                                         .disabled(usage_clear_busy)
+                                                        .icon(IconName::ListRestart)
                                                         .label(if usage_clear_busy {
                                                             crate::locale::text("Clearing")
                                                         } else {
@@ -423,6 +425,7 @@ impl CommandsView {
                         Button::new("snippet-manager-done")
                             .compact()
                             .secondary()
+                            .icon(IconName::Check)
                             .label(crate::locale::text("Done"))
                             .on_click(cx.listener(|view, _: &ClickEvent, _, cx| {
                                 if view.snippet_validation_running

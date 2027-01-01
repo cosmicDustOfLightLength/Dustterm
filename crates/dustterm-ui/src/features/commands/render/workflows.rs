@@ -355,6 +355,7 @@ impl CommandsView {
                         Button::new("workflow-unknown-review-acknowledge")
                             .compact()
                             .primary()
+                            .icon(IconName::Check)
                             .label(crate::locale::text(
                                 "I checked the original terminal",
                             ))
@@ -582,6 +583,7 @@ impl CommandsView {
                             Button::new("workflow-confirm-step")
                                 .compact()
                                 .primary()
+                                .icon(IconName::Check)
                                 .label(crate::locale::text("Confirm and continue"))
                                 .on_click(cx.listener(|view, _: &ClickEvent, _, cx| {
                                     view.confirm_workflow_step(cx);
@@ -593,6 +595,7 @@ impl CommandsView {
                             Button::new("workflow-retry-step")
                                 .compact()
                                 .secondary()
+                                .icon(IconName::RefreshCw)
                                 .label(crate::locale::text("Retry failed step"))
                                 .on_click(cx.listener(|view, _: &ClickEvent, _, cx| {
                                     view.retry_workflow_step(cx);
@@ -604,6 +607,7 @@ impl CommandsView {
                             Button::new("workflow-cancel")
                                 .compact()
                                 .danger()
+                                .icon(IconName::X)
                                 .label(if is_cancelling {
                                     crate::locale::text("Cancelling…")
                                 } else {
@@ -634,6 +638,7 @@ impl CommandsView {
                             .when(save_is_primary, Button::primary)
                             .when(!save_is_primary, Button::secondary)
                             .loading(self.workflow_saving)
+                            .icon(IconName::Save)
                             .label(crate::locale::text("Save"))
                             .disabled(editor_locked)
                             .on_click(cx.listener(|view, _: &ClickEvent, window, cx| {
@@ -676,6 +681,7 @@ impl CommandsView {
                                     Button::new("workflow-transition-save")
                                         .compact()
                                         .primary()
+                                        .icon(IconName::Save)
                                         .label(crate::locale::text("Save and continue"))
                                         .disabled(
                                             self.workflow_saving
@@ -692,6 +698,7 @@ impl CommandsView {
                                     Button::new("workflow-transition-discard")
                                         .compact()
                                         .secondary()
+                                        .icon(IconName::Undo2)
                                         .label(crate::locale::text(
                                             "Discard and continue",
                                         ))
@@ -710,6 +717,7 @@ impl CommandsView {
                                     Button::new("workflow-transition-cancel")
                                         .compact()
                                         .ghost()
+                                        .icon(IconName::X)
                                         .label(crate::locale::text("Cancel"))
                                         .on_click(cx.listener(|view, _: &ClickEvent, _, cx| {
                                             view.cancel_workflow_transition(cx);
@@ -741,6 +749,7 @@ impl CommandsView {
                                     Button::new("workflow-delete-confirm")
                                         .compact()
                                         .danger()
+                                        .icon(IconName::Trash)
                                         .label(crate::locale::text("Confirm delete"))
                                         .on_click(cx.listener(
                                             |view, _: &ClickEvent, window, cx| {
@@ -752,6 +761,7 @@ impl CommandsView {
                                     Button::new("workflow-delete-cancel")
                                         .compact()
                                         .ghost()
+                                        .icon(IconName::X)
                                         .label(crate::locale::text("Cancel"))
                                         .on_click(cx.listener(|view, _: &ClickEvent, _, cx| {
                                             view.cancel_workflow_delete(cx);

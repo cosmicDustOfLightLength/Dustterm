@@ -321,6 +321,7 @@ impl CommandsView {
                                     section.child(
                                         Button::new("snippet-variable-add")
                                             .compact()
+                                            .icon(IconName::Plus)
                                             .label(crate::locale::text("Add variable"))
                                             .disabled(self.snippet_saving || send_in_flight)
                                             .on_click(cx.listener(
@@ -400,6 +401,7 @@ impl CommandsView {
                                     .h(theme.metrics.control_height)
                                     .text_size(theme.text_sm)
                                     .text_color(theme.muted)
+                                    .icon(IconName::X)
                                     .label(crate::locale::text("Cancel"))
                                     .disabled(locked)
                                     .on_click(cx.listener(|view, _: &ClickEvent, _, cx| {
@@ -441,6 +443,7 @@ impl CommandsView {
                                 .compact()
                                 .when(fill_primary, Button::primary)
                                 .when(!fill_primary, Button::secondary)
+                                .icon(IconName::ClipboardPaste)
                                 .label(crate::locale::text("Fill draft"))
                                 .disabled(
                                     self.snippet_saving
@@ -458,6 +461,7 @@ impl CommandsView {
                             Button::new("snippet-copy-preview")
                                 .compact()
                                 .ghost()
+                                .icon(IconName::Copy)
                                 .label(crate::locale::text("Copy rendered command"))
                                 .accessibility_label(crate::locale::text("Copy rendered command"))
                                 .tooltip(if copy_preview_sensitive {
@@ -479,6 +483,7 @@ impl CommandsView {
                                 .compact()
                                 .when(run_primary, Button::primary)
                                 .when(!run_primary, Button::secondary)
+                                .icon(IconName::Play)
                                 .label(crate::locale::text("Send"))
                                 .disabled(send_disabled)
                                 .on_click(cx.listener(|view, _: &ClickEvent, window, cx| {
@@ -492,6 +497,7 @@ impl CommandsView {
                                 Button::new("snippet-delete")
                                     .compact()
                                     .danger()
+                                    .icon(IconName::Trash)
                                     .label(crate::locale::text("Delete"))
                                     .disabled(
                                         !can_delete
@@ -507,6 +513,7 @@ impl CommandsView {
                                 Button::new("snippet-save")
                                     .compact()
                                     .secondary()
+                                    .icon(IconName::Save)
                                     .label(crate::locale::text("Save"))
                                     .disabled(
                                         self.snippet_saving
@@ -524,6 +531,7 @@ impl CommandsView {
                             Button::new("snippet-save-as-user")
                                 .compact()
                                 .primary()
+                                .icon(IconName::Save)
                                 .label(if self.builtin_copy_requires_reconciliation() {
                                     crate::locale::text("Check save result")
                                 } else {
@@ -883,6 +891,11 @@ impl CommandsView {
                                 .child(
                                     Button::new(format!("snippet-variable-required-{index}"))
                                         .compact()
+                                        .icon(if required {
+                                            IconName::SquareCheck
+                                        } else {
+                                            IconName::Square
+                                        })
                                         .label(crate::locale::text(if required {
                                             "Required"
                                         } else {
@@ -898,6 +911,11 @@ impl CommandsView {
                                 .child(
                                     Button::new(format!("snippet-variable-sensitive-{index}"))
                                         .compact()
+                                        .icon(if sensitive {
+                                            IconName::Lock
+                                        } else {
+                                            IconName::LockOpen
+                                        })
                                         .label(crate::locale::text(if sensitive {
                                             "Secret"
                                         } else {
@@ -915,6 +933,7 @@ impl CommandsView {
                                 .child(
                                     Button::new(format!("snippet-variable-remove-{index}"))
                                         .compact()
+                                        .icon(IconName::Trash)
                                         .label(crate::locale::text("Remove variable"))
                                         .disabled(!writable)
                                         .on_click(cx.listener(
@@ -957,6 +976,7 @@ impl CommandsView {
                         Button::new("snippet-transition-save")
                             .compact()
                             .primary()
+                            .icon(IconName::Save)
                             .label(crate::locale::text(
                                 "Save definition and continue",
                             ))
@@ -968,6 +988,7 @@ impl CommandsView {
                     .child(
                         Button::new("snippet-transition-discard")
                             .compact()
+                            .icon(IconName::Undo2)
                             .label(crate::locale::text(
                                 "Discard these inputs and continue",
                             ))
@@ -979,6 +1000,7 @@ impl CommandsView {
                     .child(
                         Button::new("snippet-transition-cancel")
                             .compact()
+                            .icon(IconName::X)
                             .label(crate::locale::text("Cancel switch"))
                             .on_click(cx.listener(|view, _: &ClickEvent, _, cx| {
                                 view.cancel_snippet_transition(cx);
@@ -1023,6 +1045,7 @@ impl CommandsView {
                         Button::new("snippet-delete-cancel")
                             .compact()
                             .ghost()
+                            .icon(IconName::X)
                             .label(crate::locale::text("Cancel"))
                             .disabled(self.snippet_saving)
                             .on_click(cx.listener(|view, _: &ClickEvent, _, cx| {
@@ -1034,6 +1057,7 @@ impl CommandsView {
                             .compact()
                             .danger()
                             .loading(self.snippet_saving)
+                            .icon(IconName::Trash)
                             .label(crate::locale::text("Delete"))
                             .disabled(!can_delete || self.snippet_saving)
                             .on_click(cx.listener(|view, _: &ClickEvent, window, cx| {
