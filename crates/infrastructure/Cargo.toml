@@ -42,6 +42,7 @@ tempfile.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
 tokio_serial.workspace = true
+futures-util = "0.3.34"
 tokio-util.workspace = true
 tray_icon.workspace = true
 toml.workspace = true

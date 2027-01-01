@@ -5,7 +5,10 @@ use std::{
     future::Future,
     io,
     path::{Path, PathBuf},
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicU64, Ordering},
+    },
     time::Duration,
 };
 
@@ -27,6 +30,7 @@ use dustterm_domain::{
     },
     identity::TransferId,
 };
+use futures_util::{StreamExt, TryStreamExt, stream};
 use russh_sftp::{
     client::{Config as SftpClientConfig, error::Error as SftpError},
     protocol::FileType,
@@ -34,7 +38,7 @@ use russh_sftp::{
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 use tokio::{
-    io::{AsyncRead, AsyncReadExt, AsyncSeek, AsyncSeekExt, AsyncWrite, AsyncWriteExt, SeekFrom},
+    io::{AsyncSeek, AsyncSeekExt, AsyncWrite, AsyncWriteExt, SeekFrom},
     time::Instant,
 };
 use tokio_util::sync::CancellationToken;
@@ -45,11 +49,16 @@ use crate::storage::AtomicCommitError;
 
 mod endpoint_session;
 mod resume_hash;
-use self::endpoint_session::{CommitFailure, EndpointSession, FileCommitMode, ObjectMetadata};
+use self::endpoint_session::{CommitFailure, EndpointSession, FileCommitMode, ListedChild, ObjectMetadata};
 use self::resume_hash::ResumeHashCache;
 
-const COPY_BUFFER_BYTES: usize = 64 * 1024;
+/// The largest write that OpenSSH accepts, so one part goes out as one request.
+const COPY_BUFFER_BYTES: usize = 255 * 1024;
 const CHECKPOINT_INTERVAL_BYTES: u64 = 4 * 1024 * 1024;
+/// A checkpoint waits for all sent data, so a fast transfer makes them less often.
+const CHECKPOINT_INTERVAL: Duration = Duration::from_secs(1);
+/// Small files of a folder go side by side; each alone would wait for several round trips.
+const TREE_FILES_AT_ONCE: usize = 8;
 const STAGING_MARKER_MAX_BYTES: u64 = 1024;
 const STAGING_MARKER_SCHEMA_VERSION: u8 = 2;
 const MAX_SOURCE_DIRECTORY_DEPTH: usize = 128;
@@ -97,13 +106,9 @@ fn sftp_client_config(
     }
 }
 
-trait AsyncReadSeek: AsyncRead + AsyncWrite + AsyncSeek + Send + Unpin {}
-impl<T> AsyncReadSeek for T where T: AsyncRead + AsyncWrite + AsyncSeek + Send + Unpin {}
-
 trait AsyncWriteSeek: AsyncWrite + AsyncSeek + Send + Unpin {}
 impl<T> AsyncWriteSeek for T where T: AsyncWrite + AsyncSeek + Send + Unpin {}
 
-type BoxReader = Box<dyn AsyncReadSeek>;
 type BoxWriter = Box<dyn AsyncWriteSeek>;
 
 type CompactTransferResult<T> = Result<T, Box<TransferExecutionError>>;
@@ -123,20 +128,25 @@ struct StreamTransferPlan<'a> {
     hasher: Sha256,
     base_confirmed: u64,
     source_revision: Option<&'a FileRevision>,
+    source_size: u64,
     resume_existing: bool,
     report_progress: bool,
     allow_checkpoint: bool,
 }
 
-struct CopyFileIntoTreePlan<'a> {
+/// One file for the staging folder of a folder transfer.
+struct TreeFile {
+    source: FileEndpoint,
+    metadata: ObjectMetadata,
+    staging: FileEndpoint,
+}
+
+struct CopyTreeFilesPlan<'a> {
     context: &'a TransferExecutionContext,
     source_session: &'a EndpointSession,
     destination_session: &'a EndpointSession,
-    source: &'a FileEndpoint,
-    destination_in_tree: &'a FileEndpoint,
     public_destination: &'a FileEndpoint,
-    total_bytes: &'a mut u64,
-    staging_tracker: &'a StagingCleanupTracker,
+    total_bytes: &'a AtomicU64,
     preserve_mtime: bool,
 }
 
@@ -670,9 +680,9 @@ async fn make_owned_staging_tree_writable(
             continue;
         }
         session.set_permissions(&directory, Some(0o700)).await?;
-        for (child, _, kind, _) in session.list_children_for_cleanup(&directory).await? {
-            if kind == FileEntryKind::Directory {
-                pending.push(child);
+        for child in session.list_children_for_cleanup(&directory).await? {
+            if child.metadata.kind == FileEntryKind::Directory {
+                pending.push(child.endpoint);
             }
         }
     }
@@ -1004,6 +1014,7 @@ impl SftpTransferBackend {
                 hasher: source_hash,
                 base_confirmed: resume_offset,
                 source_revision: Some(&source_revision),
+                source_size: source_revision.size,
                 resume_existing: resume.is_some(),
                 report_progress: true,
                 allow_checkpoint: true,
@@ -1131,13 +1142,7 @@ impl SftpTransferBackend {
                 )
             })?;
         match destination_session
-            .commit_file(
-                &self.files,
-                &staging,
-                &destination,
-                mode,
-                context.cancellation.clone(),
-            )
+            .commit_file(&staging, &destination, mode)
             .await
         {
             Ok(()) => {
@@ -1248,7 +1253,7 @@ impl SftpTransferBackend {
         if context.cancellation.is_cancelled() {
             return Err(Box::new(cancelled(None, Some(destination))));
         }
-        let mut total_bytes = 0_u64;
+        let transferred = AtomicU64::new(0);
         let mut source_directory_modes = HashMap::new();
         let mut source_directory_mtimes = HashMap::new();
         let mut staging_directories_postorder = Vec::new();
@@ -1314,8 +1319,14 @@ impl SftpTransferBackend {
                     .list_children(&source_directory)
                     .await
                     .map_err(|error| transfer_error(error, None, Some(destination.clone())))?;
-                for (listed_child, name, listed_kind, size) in entries {
-                    let (source_child, kind) = if listed_kind == FileEntryKind::Symlink {
+                let mut files = Vec::new();
+                for ListedChild {
+                    endpoint: listed_child,
+                    name,
+                    metadata: listed,
+                } in entries
+                {
+                    let (source_child, metadata) = if listed.kind == FileEntryKind::Symlink {
                         if !options.follow_source_symlinks {
                             return Err(Box::new(transfer_error(
                                 AppError::unsupported("Following source symbolic links is not enabled for the directory transfer"),
@@ -1323,21 +1334,20 @@ impl SftpTransferBackend {
                                 Some(destination.clone()),
                             )));
                         }
-                        let (resolved, metadata) = resolve_source_object(
+                        resolve_source_object(
                             source_session,
                             &listed_child,
                             true,
                             source_scope.as_ref(),
                         )
                         .await
-                        .map_err(|error| transfer_error(error, None, Some(destination.clone())))?;
-                        (resolved, metadata.kind)
+                        .map_err(|error| transfer_error(error, None, Some(destination.clone())))?
                     } else {
-                        (listed_child, listed_kind)
+                        (listed_child, listed)
                     };
                     let staging_child = sibling_child(&staging_directory, &name)
                         .map_err(|error| transfer_error(error, None, Some(destination.clone())))?;
-                    match kind {
+                    match metadata.kind {
                         FileEntryKind::Directory => {
                             destination_session
                                 .create_directory(&staging_child)
@@ -1354,19 +1364,11 @@ impl SftpTransferBackend {
                             pending.push((source_child, staging_child, false, depth + 1));
                         }
                         FileEntryKind::File => {
-                            self.copy_file_into_tree(CopyFileIntoTreePlan {
-                                context,
-                                source_session,
-                                destination_session,
-                                source: &source_child,
-                                destination_in_tree: &staging_child,
-                                public_destination: &destination,
-                                total_bytes: &mut total_bytes,
-                                staging_tracker,
-                                preserve_mtime: options.preserve_mtime,
-                            })
-                            .await?;
-                            let _ = size;
+                            files.push(TreeFile {
+                                source: source_child,
+                                metadata,
+                                staging: staging_child,
+                            });
                         }
                         FileEntryKind::Symlink => {
                             return Err(Box::new(transfer_error(
@@ -1384,12 +1386,25 @@ impl SftpTransferBackend {
                         }
                     }
                 }
+                copy_tree_files(
+                    &CopyTreeFilesPlan {
+                        context,
+                        source_session,
+                        destination_session,
+                        public_destination: &destination,
+                        total_bytes: &transferred,
+                        preserve_mtime: options.preserve_mtime,
+                    },
+                    files,
+                )
+                .await?;
             }
             Ok::<(), Box<TransferExecutionError>>(())
         }
         .await;
 
         stage_result?;
+        let total_bytes = transferred.into_inner();
         if context.cancellation.is_cancelled() {
             return Err(Box::new(cancelled(None, Some(destination))));
         }
@@ -1544,124 +1559,6 @@ impl SftpTransferBackend {
         }
     }
 
-    async fn copy_file_into_tree(
-        &self,
-        plan: CopyFileIntoTreePlan<'_>,
-    ) -> CompactTransferResult<()> {
-        let CopyFileIntoTreePlan {
-            context,
-            source_session,
-            destination_session,
-            source,
-            destination_in_tree,
-            public_destination,
-            total_bytes,
-            staging_tracker,
-            preserve_mtime,
-        } = plan;
-        let metadata = source_session
-            .metadata(source)
-            .await
-            .map_err(|error| transfer_error(error, None, Some(public_destination.clone())))?
-            .ok_or_else(|| {
-                transfer_error(
-                    AppError::not_found("A source file in the directory does not exist"),
-                    None,
-                    Some(public_destination.clone()),
-                )
-            })?;
-        if metadata.kind != FileEntryKind::File {
-            return Err(Box::new(transfer_error(
-                AppError::conflict("A directory entry changed its type during the transfer"),
-                None,
-                Some(public_destination.clone()),
-            )));
-        }
-        let source_revision = metadata.revision();
-        let temporary = temporary_sibling(destination_in_tree)
-            .map_err(|error| transfer_error(error, None, Some(public_destination.clone())))?;
-        let copied = self
-            .stream_file(StreamTransferPlan {
-                context,
-                source_session,
-                destination_session,
-                source,
-                checkpoint_source: None,
-                destination_stage: &temporary,
-                staging_token: Uuid::new_v4().simple().to_string(),
-                staging_tracker,
-                public_destination,
-                recovery_destination: None,
-                offset: 0,
-                hasher: Sha256::new(),
-                base_confirmed: *total_bytes,
-                source_revision: Some(&source_revision),
-                resume_existing: false,
-                report_progress: true,
-                allow_checkpoint: false,
-            })
-            .await;
-        match copied {
-            Ok((bytes, _)) => {
-                confirm_source_revision(source_session, source, &metadata)
-                    .await
-                    .map_err(|error| {
-                        transfer_error(error, None, Some(public_destination.clone()))
-                    })?;
-                *total_bytes = total_bytes.saturating_add(bytes);
-                if let Err(error) = apply_source_modified_time(
-                    destination_session,
-                    &temporary,
-                    &metadata,
-                    preserve_mtime,
-                )
-                .await
-                {
-                    return Err(Box::new(transfer_error(
-                        error,
-                        None,
-                        Some(public_destination.clone()),
-                    )));
-                }
-                if let Err(error) = destination_session
-                    .set_permissions(&temporary, metadata.permissions)
-                    .await
-                {
-                    return Err(Box::new(transfer_error(
-                        error,
-                        None,
-                        Some(public_destination.clone()),
-                    )));
-                }
-                match destination_session
-                    .commit_file(
-                        &self.files,
-                        &temporary,
-                        destination_in_tree,
-                        FileCommitMode::CreateNew,
-                        context.cancellation.clone(),
-                    )
-                    .await
-                {
-                    Ok(()) => {
-                        staging_tracker.mark_committed(&temporary);
-                        Ok(())
-                    }
-                    Err(CommitFailure::Known(error)) => Err(Box::new(transfer_error(
-                        error,
-                        None,
-                        Some(public_destination.clone()),
-                    ))),
-                    Err(CommitFailure::Unknown(error)) => Err(Box::new(unknown_commit(
-                        error,
-                        Some(public_destination.clone()),
-                    ))),
-                }
-            }
-            Err(error) => Err(error),
-        }
-    }
-
     async fn merge_staged_directory(
         &self,
         plan: MergeStagedDirectoryPlan<'_>,
@@ -1718,7 +1615,12 @@ impl SftpTransferBackend {
                 created_modified_seconds: frame.created_modified_seconds,
                 postorder: true,
             });
-            for (source_child, name, kind, size) in entries {
+            for ListedChild {
+                endpoint: source_child,
+                name,
+                metadata,
+            } in entries
+            {
                 if context.cancellation.is_cancelled() {
                     return Err(CommitFailure::Known(AppError::cancelled("The directory merge was cancelled")));
                 }
@@ -1727,7 +1629,7 @@ impl SftpTransferBackend {
                 }
                 let destination_child =
                     sibling_child(&frame.destination, &name).map_err(CommitFailure::Known)?;
-                match kind {
+                match metadata.kind {
                     FileEntryKind::Directory => {
                         let source_metadata = destination_session
                             .metadata(&source_child)
@@ -1828,13 +1730,6 @@ impl SftpTransferBackend {
                         });
                     }
                     FileEntryKind::File => {
-                        let metadata = destination_session
-                            .metadata(&source_child)
-                            .await
-                            .map_err(CommitFailure::Known)?
-                            .ok_or_else(|| {
-                                CommitFailure::Known(AppError::not_found("The directory staging file does not exist"))
-                            })?;
                         let exists = destination_session
                             .metadata(&destination_child)
                             .await
@@ -1847,6 +1742,68 @@ impl SftpTransferBackend {
                                 "The type of the directory merge file target does not match",
                             )));
                         }
+                        let replacement_permissions = match exists.as_ref() {
+                            Some(existing) => Some(existing.permissions.ok_or_else(|| {
+                                CommitFailure::Known(AppError::unsupported(
+                                    "The existing remote file provided no permissions; it cannot be overwritten while keeping them",
+                                ))
+                            })?),
+                            None => metadata.permissions,
+                        };
+                        let mode = if exists.is_some() {
+                            FileCommitMode::ReplaceExisting
+                        } else {
+                            FileCommitMode::CreateNew
+                        };
+
+                        // The staged file moves to its place. Only when the target is on another
+                        // disk its content has to go through this computer once more.
+                        if replacement_permissions != metadata.permissions {
+                            destination_session
+                                .set_permissions(&source_child, replacement_permissions)
+                                .await
+                                .map_err(CommitFailure::Known)?;
+                        }
+                        context
+                            .progress
+                            .begin_commit(destination.clone(), total_bytes, Some(total_bytes), None)
+                            .await
+                            .map_err(CommitFailure::Known)?;
+                        match destination_session
+                            .commit_file(&source_child, &destination_child, mode)
+                            .await
+                        {
+                            Ok(()) => {
+                                context
+                                    .progress
+                                    .record_committed_entry(metadata.size)
+                                    .await
+                                    .map_err(|error| {
+                                        CommitFailure::Unknown(
+                                            AppError::outcome_unknown_with_source(
+                                                "The directory file was committed, but the queue did not confirm its receipt",
+                                                error,
+                                            ),
+                                        )
+                                    })?;
+                                changed = true;
+                                continue;
+                            }
+                            Err(CommitFailure::Known(error)) => {
+                                context
+                                    .progress
+                                    .confirm_no_change()
+                                    .await
+                                    .map_err(CommitFailure::Known)?;
+                                if error.public_code() != PublicErrorCode::Infrastructure {
+                                    return Err(CommitFailure::Known(error));
+                                }
+                            }
+                            Err(CommitFailure::Unknown(error)) => {
+                                return Err(CommitFailure::Unknown(error));
+                            }
+                        }
+
                         let temporary =
                             temporary_sibling(&destination_child).map_err(CommitFailure::Known)?;
                         let copied = match self
@@ -1865,6 +1822,7 @@ impl SftpTransferBackend {
                                 hasher: Sha256::new(),
                                 base_confirmed: 0,
                                 source_revision: None,
+                                source_size: metadata.size,
                                 resume_existing: false,
                                 report_progress: false,
                                 allow_checkpoint: false,
@@ -1885,7 +1843,7 @@ impl SftpTransferBackend {
                                 }
                             },
                         };
-                        if copied.0 != metadata.size || copied.0 != size {
+                        if copied.0 != metadata.size {
                             return Err(CommitFailure::Known(AppError::conflict(
                                 "The directory staging file changed during the merge",
                             )));
@@ -1901,14 +1859,6 @@ impl SftpTransferBackend {
                                 .await
                                 .map_err(CommitFailure::Known)?;
                         }
-                        let replacement_permissions = match exists.as_ref() {
-                            Some(existing) => Some(existing.permissions.ok_or_else(|| {
-                                CommitFailure::Known(AppError::unsupported(
-                                    "The existing remote file provided no permissions; it cannot be overwritten while keeping them",
-                                ))
-                            })?),
-                            None => metadata.permissions,
-                        };
                         if let Err(error) = destination_session
                             .set_permissions(&temporary, replacement_permissions)
                             .await
@@ -1927,19 +1877,8 @@ impl SftpTransferBackend {
                         {
                             return Err(CommitFailure::Known(error));
                         }
-                        let mode = if exists.is_some() {
-                            FileCommitMode::ReplaceExisting
-                        } else {
-                            FileCommitMode::CreateNew
-                        };
                         match destination_session
-                            .commit_file(
-                                &self.files,
-                                &temporary,
-                                &destination_child,
-                                mode,
-                                context.cancellation.clone(),
-                            )
+                            .commit_file(&temporary, &destination_child, mode)
                             .await
                         {
                             Ok(()) => {
@@ -2014,6 +1953,7 @@ impl SftpTransferBackend {
             mut hasher,
             base_confirmed,
             source_revision,
+            source_size,
             resume_existing,
             report_progress,
             allow_checkpoint,
@@ -2103,7 +2043,11 @@ impl SftpTransferBackend {
             )));
         }
         let Some(opened_reader) =
-            await_unless_cancelled(&context.cancellation, source_session.open_reader(source)).await
+            await_unless_cancelled(
+                &context.cancellation,
+                source_session.open_reader(source, offset, source_size),
+            )
+            .await
         else {
             return Err(Box::new(cancelled(
                 context.resume_from.clone(),
@@ -2117,22 +2061,6 @@ impl SftpTransferBackend {
                 public_destination,
             ))
         })?;
-        if offset > 0 {
-            tokio::select! {
-                biased;
-                _ = context.cancellation.cancelled() => {
-                    return Err(Box::new(cancelled(
-                        context.resume_from.clone(),
-                        Some(public_destination.clone()),
-                    )));
-                }
-                result = reader.seek(SeekFrom::Start(offset)) => {
-                    result.map_err(|error| verification_error(
-                        map_endpoint_io_error(source, error), context.resume_from.clone(), public_destination,
-                    ))?;
-                }
-            }
-        }
         let mut writer = tokio::select! {
             biased;
             _ = context.cancellation.cancelled() => {
@@ -2149,18 +2077,6 @@ impl SftpTransferBackend {
         };
         if !resume_existing {
             staging_tracker.mark_stage_created(destination_stage);
-        }
-        if !resume_existing
-            && let Err(error) = destination_session
-                .set_permissions(destination_stage, Some(0o600))
-                .await
-        {
-            drop(writer);
-            return Err(Box::new(transfer_error(
-                error,
-                None,
-                Some(public_destination.clone()),
-            )));
         }
         if offset > 0 {
             tokio::select! {
@@ -2179,14 +2095,10 @@ impl SftpTransferBackend {
             }
         }
 
-        let packet_bytes = context
-            .sftp_policy
-            .map(|policy| policy.packet_bytes() as usize)
-            .unwrap_or(COPY_BUFFER_BYTES);
-        let mut buffer = vec![0_u8; packet_bytes];
         let mut copied = 0_u64;
         let mut confirmed = offset;
         let mut last_checkpoint_at = offset;
+        let mut last_checkpoint_time = Instant::now();
         let mut checkpoint = context.resume_from.clone();
         let mut interrupted = false;
         loop {
@@ -2194,13 +2106,13 @@ impl SftpTransferBackend {
                 interrupted = true;
                 break;
             }
-            let read = tokio::select! {
+            let part = tokio::select! {
                 biased;
                 _ = context.cancellation.cancelled() => {
                     interrupted = true;
                     break;
                 }
-                result = reader.read(&mut buffer) => result.map_err(|error| {
+                result = reader.next_part() => result.map_err(|error| {
                     transfer_error(
                         map_endpoint_io_error(source, error),
                         checkpoint.clone(),
@@ -2208,7 +2120,7 @@ impl SftpTransferBackend {
                     )
                 })?,
             };
-            if read == 0 {
+            if part.is_empty() {
                 break;
             }
             tokio::select! {
@@ -2217,7 +2129,7 @@ impl SftpTransferBackend {
                     interrupted = true;
                     break;
                 }
-                result = writer.write_all(&buffer[..read]) => result.map_err(|error| {
+                result = writer.write_all(&part) => result.map_err(|error| {
                     transfer_error(
                         map_endpoint_io_error(destination_stage, error),
                         checkpoint.clone(),
@@ -2225,27 +2137,14 @@ impl SftpTransferBackend {
                     )
                 })?,
             }
-            tokio::select! {
-                biased;
-                _ = context.cancellation.cancelled() => {
-                    interrupted = true;
-                    break;
-                }
-                result = writer.flush() => result.map_err(|error| {
-                    transfer_error(
-                        map_endpoint_io_error(destination_stage, error),
-                        checkpoint.clone(),
-                        Some(public_destination.clone()),
-                    )
-                })?,
-            }
-            hasher.update(&buffer[..read]);
-            copied = copied.saturating_add(read as u64);
-            confirmed = confirmed.saturating_add(read as u64);
+            hasher.update(&part);
+            copied = copied.saturating_add(part.len() as u64);
+            confirmed = confirmed.saturating_add(part.len() as u64);
 
             let checkpoint_due = allow_checkpoint
                 && source_revision.is_some_and(|revision| {
-                    confirmed.saturating_sub(last_checkpoint_at) >= CHECKPOINT_INTERVAL_BYTES
+                    (confirmed.saturating_sub(last_checkpoint_at) >= CHECKPOINT_INTERVAL_BYTES
+                        && last_checkpoint_time.elapsed() >= CHECKPOINT_INTERVAL)
                         || confirmed == revision.size
                 });
             if checkpoint_due && let Some(revision) = source_revision {
@@ -2255,7 +2154,7 @@ impl SftpTransferBackend {
                         interrupted = true;
                         break;
                     }
-                    result = destination_session.sync_file(destination_stage) => result.map_err(|error| {
+                    result = destination_session.sync_writer(&mut writer, destination_stage) => result.map_err(|error| {
                         transfer_error(
                             error,
                             checkpoint.clone(),
@@ -2276,6 +2175,7 @@ impl SftpTransferBackend {
                     self.resume_hashes.insert(source, checkpoint, &hasher);
                 }
                 last_checkpoint_at = confirmed;
+                last_checkpoint_time = Instant::now();
             }
             if report_progress {
                 context.progress.report(TransferProgressUpdate {
@@ -2292,30 +2192,14 @@ impl SftpTransferBackend {
                 });
             }
         }
-        if !interrupted {
-            tokio::select! {
-                biased;
-                _ = context.cancellation.cancelled() => interrupted = true,
-                result = reader.shutdown() => result.map_err(|error| {
-                    transfer_error(
-                        map_endpoint_io_error(source, error),
-                        checkpoint.clone(),
-                        Some(public_destination.clone()),
-                    )
-                })?,
-            }
-        }
         drop(reader);
-        if !interrupted {
+        // The checkpoint at the end of the file has already stored everything.
+        if !interrupted && (confirmed != last_checkpoint_at || checkpoint.is_none()) {
             tokio::select! {
                 biased;
                 _ = context.cancellation.cancelled() => interrupted = true,
-                result = writer.flush() => result.map_err(|error| {
-                    transfer_error(
-                        map_endpoint_io_error(destination_stage, error),
-                        checkpoint.clone(),
-                        Some(public_destination.clone()),
-                    )
+                result = destination_session.sync_writer(&mut writer, destination_stage) => result.map_err(|error| {
+                    transfer_error(error, checkpoint.clone(), Some(public_destination.clone()))
                 })?,
             }
         }
@@ -2332,16 +2216,6 @@ impl SftpTransferBackend {
                 })?,
             }
         }
-        drop(writer);
-        if !interrupted {
-            tokio::select! {
-                biased;
-                _ = context.cancellation.cancelled() => interrupted = true,
-                result = destination_session.sync_file(destination_stage) => result.map_err(|error| {
-                    transfer_error(error, checkpoint.clone(), Some(public_destination.clone()))
-                })?,
-            }
-        }
         if interrupted {
             if allow_checkpoint
                 && confirmed > last_checkpoint_at
@@ -2353,7 +2227,7 @@ impl SftpTransferBackend {
                     .map_or(deadline, |limit| limit.min(deadline));
                 match tokio::time::timeout_at(
                     deadline,
-                    destination_session.sync_file(destination_stage),
+                    destination_session.sync_writer(&mut writer, destination_stage),
                 )
                 .await
                 {
@@ -2420,6 +2294,105 @@ impl SftpTransferBackend {
         }
         Ok((copied, checkpoint))
     }
+}
+
+async fn copy_tree_files(
+    plan: &CopyTreeFilesPlan<'_>,
+    files: Vec<TreeFile>,
+) -> CompactTransferResult<()> {
+    stream::iter(files)
+        .map(|file| copy_tree_file(plan, file))
+        .buffer_unordered(TREE_FILES_AT_ONCE)
+        .try_for_each(|()| std::future::ready(Ok(())))
+        .await
+}
+
+/// The staging folder is not visible yet and is removed as a whole, so its files are written in
+/// place, without a staging file of their own.
+async fn copy_tree_file(
+    plan: &CopyTreeFilesPlan<'_>,
+    file: TreeFile,
+) -> CompactTransferResult<()> {
+    let CopyTreeFilesPlan {
+        context,
+        source_session,
+        destination_session,
+        public_destination,
+        total_bytes,
+        preserve_mtime,
+    } = plan;
+    let failed = |error| {
+        Box::new(transfer_error(
+            error,
+            None,
+            Some((*public_destination).clone()),
+        ))
+    };
+    let copy = async {
+        let mut reader = source_session
+            .open_reader(&file.source, 0, file.metadata.size)
+            .await
+            .map_err(failed)?;
+        let mut writer = destination_session
+            .open_writer(&file.staging, true)
+            .await
+            .map_err(failed)?;
+        let mut copied = 0_u64;
+        loop {
+            let part = reader
+                .next_part()
+                .await
+                .map_err(|error| failed(map_endpoint_io_error(&file.source, error)))?;
+            if part.is_empty() {
+                break;
+            }
+            writer
+                .write_all(&part)
+                .await
+                .map_err(|error| failed(map_endpoint_io_error(&file.staging, error)))?;
+            let read = part.len() as u64;
+            copied += read;
+            context.progress.report(TransferProgressUpdate {
+                confirmed_bytes: total_bytes.fetch_add(read, Ordering::Relaxed) + read,
+                phase: TransferPhase::Transferring,
+                actual_destination: Some((*public_destination).clone()),
+                ..TransferProgressUpdate::default()
+            });
+        }
+        writer
+            .shutdown()
+            .await
+            .map_err(|error| failed(map_endpoint_io_error(&file.staging, error)))?;
+        drop(writer);
+        if copied != file.metadata.size {
+            return Err(failed(AppError::conflict(
+                "The transfer stream length or content does not match the source file version",
+            )));
+        }
+        confirm_source_revision(source_session, &file.source, &file.metadata)
+            .await
+            .map_err(failed)?;
+        apply_source_modified_time(
+            destination_session,
+            &file.staging,
+            &file.metadata,
+            *preserve_mtime,
+        )
+        .await
+        .map_err(failed)?;
+        destination_session
+            .set_permissions(&file.staging, file.metadata.permissions)
+            .await
+            .map_err(failed)
+    };
+    await_unless_cancelled(&context.cancellation, copy)
+        .await
+        .unwrap_or_else(|| {
+            Err(Box::new(cancelled(
+                None,
+                Some((*public_destination).clone()),
+            )))
+        })
 }
 
 #[async_trait::async_trait]
@@ -2903,7 +2876,7 @@ async fn inspect_recovery_destination(
     if before.kind != FileEntryKind::File || before.size != expected_size {
         return Ok(TransferRecoveryInspection::DestinationDiffers);
     }
-    let mut reader = match session.open_reader(destination).await {
+    let mut reader = match session.open_reader(destination, 0, expected_size).await {
         Ok(reader) => reader,
         Err(error) => {
             if cancellation.is_cancelled() {
@@ -2923,27 +2896,20 @@ async fn inspect_recovery_destination(
         return Ok(TransferRecoveryInspection::DestinationDiffers);
     }
     let mut hasher = Sha256::new();
-    let mut buffer = [0_u8; COPY_BUFFER_BYTES];
     loop {
-        let read = tokio::select! {
+        let part = tokio::select! {
             biased;
             _ = cancellation.cancelled() => {
                 return Err(AppError::cancelled("Checking the transfer recovery was cancelled"));
             }
-            read = reader.read(&mut buffer) => read.map_err(|error| map_endpoint_io_error(destination, error))?,
+            part = reader.next_part() => part.map_err(|error| map_endpoint_io_error(destination, error))?,
         };
-        if read == 0 {
+        if part.is_empty() {
             break;
         }
-        hasher.update(&buffer[..read]);
+        hasher.update(&part);
     }
-    tokio::select! {
-        biased;
-        _ = cancellation.cancelled() => {
-            return Err(AppError::cancelled("Checking the transfer recovery was cancelled"));
-        }
-        result = reader.shutdown() => result.map_err(|error| map_endpoint_io_error(destination, error))?,
-    }
+    drop(reader);
     if cancellation.is_cancelled() {
         return Err(AppError::cancelled("Checking the transfer recovery was cancelled"));
     }

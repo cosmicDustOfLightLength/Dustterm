@@ -2043,6 +2043,7 @@ dependencies = [
  "dustterm-domain",
  "dustterm-terminal",
  "fast-socks5",
+ "futures-util",
  "getrandom 0.4.4",
  "image",
  "justelnet-core",

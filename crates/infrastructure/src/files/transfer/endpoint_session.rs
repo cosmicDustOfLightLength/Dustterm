@@ -19,16 +19,18 @@ use russh_sftp::{
 };
 use tokio::{
     fs,
-    io::{AsyncReadExt, AsyncWriteExt},
+    io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt},
     time::{Instant, timeout_at},
 };
 use tokio_util::sync::CancellationToken;
 
-use super::super::sftp::{RemoteCommitError, RemoteCommitMode, SftpFileProvider};
+use super::super::sftp::{
+    RemoteBulkSession, RemoteCommitError, RemoteCommitMode, RemoteReader, SftpFileProvider,
+};
 use super::{
-    BoxReader, BoxWriter, STAGING_MARKER_MAX_BYTES, StagingArtifact, StagingDisposition,
+    BoxWriter, COPY_BUFFER_BYTES, STAGING_MARKER_MAX_BYTES, StagingArtifact, StagingDisposition,
     StagingKind, absolute_path, local_kind, local_permissions, map_atomic_commit,
-    map_directory_rename_error, map_io_error, map_remote_stream_error, remote_kind,
+    map_directory_rename_error, map_endpoint_io_error, map_io_error, map_remote_stream_error, remote_kind,
 };
 use crate::storage::{CommitMode, commit_staged_file};
 #[derive(Clone)]
@@ -37,8 +39,34 @@ pub(super) enum EndpointSession {
     Remote {
         host_id: HostId,
         session: Arc<SftpSession>,
+        bulk: RemoteBulkSession,
         lease: RemoteConnectionLease,
     },
+}
+
+/// Reads a part of a file from either end of a transfer.
+pub(super) enum SourceReader {
+    Local { file: fs::File, left: u64 },
+    Remote(RemoteReader),
+}
+
+impl SourceReader {
+    /// Empty at the end.
+    pub(super) async fn next_part(&mut self) -> io::Result<Vec<u8>> {
+        match self {
+            Self::Local { file, left } => {
+                let mut part = vec![0_u8; (*left).min(COPY_BUFFER_BYTES as u64) as usize];
+                if part.is_empty() {
+                    return Ok(part);
+                }
+                let read = file.read(&mut part).await?;
+                part.truncate(read);
+                *left -= read as u64;
+                Ok(part)
+            }
+            Self::Remote(reader) => reader.next_part().await,
+        }
+    }
 }
 
 impl EndpointSession {
@@ -51,17 +79,13 @@ impl EndpointSession {
         match endpoint {
             FileEndpoint::Local { .. } => Ok(Self::Local),
             FileEndpoint::Remote { host_id, .. } => {
-                let (session, lease) = files
-                    .open_session_with_config(
-                        host_id,
-                        ChannelLane::Bulk,
-                        cancellation.clone(),
-                        config,
-                    )
+                let (session, bulk, lease) = files
+                    .open_transfer_sessions(host_id, cancellation.clone(), config)
                     .await?;
                 Ok(Self::Remote {
                     host_id: host_id.clone(),
                     session: Arc::new(session),
+                    bulk,
                     lease,
                 })
             }
@@ -70,7 +94,14 @@ impl EndpointSession {
     }
 
     pub(super) async fn close_until(&self, deadline: Instant) -> AppResult<()> {
-        if let Self::Remote { session, lease, .. } = self {
+        if let Self::Remote {
+            session,
+            bulk,
+            lease,
+            ..
+        } = self
+        {
+            let _ = bulk.close();
             let channel_result = match timeout_at(deadline, session.close()).await {
                 Ok(Ok(())) => Ok(()),
                 Ok(Err(error)) => Err(AppError::infrastructure_with_source(
@@ -277,8 +308,8 @@ impl EndpointSession {
                 }
             } else {
                 pending.push((current.clone(), true));
-                for (child, _, _, _) in self.list_children_for_cleanup(&current).await? {
-                    pending.push((child, false));
+                for child in self.list_children_for_cleanup(&current).await? {
+                    pending.push((child.endpoint, false));
                 }
             }
         }
@@ -362,7 +393,7 @@ impl EndpointSession {
     pub(super) async fn list_children(
         &self,
         endpoint: &FileEndpoint,
-    ) -> AppResult<Vec<(FileEndpoint, String, FileEntryKind, u64)>> {
+    ) -> AppResult<Vec<ListedChild>> {
         match (self, endpoint) {
             (Self::Local, FileEndpoint::Local { path }) => {
                 let mut reader = fs::read_dir(path).await.map_err(map_io_error)?;
@@ -376,12 +407,11 @@ impl EndpointSession {
                         .file_name()
                         .into_string()
                         .map_err(|_| AppError::unsupported("The local directory contains a file name that cannot be represented"))?;
-                    output.push((
-                        FileEndpoint::Local { path: child_path },
+                    output.push(ListedChild {
+                        endpoint: FileEndpoint::Local { path: child_path },
                         name,
-                        local_kind(&metadata),
-                        metadata.len(),
-                    ));
+                        metadata: local_metadata(&metadata),
+                    });
                 }
                 Ok(output)
             }
@@ -395,7 +425,7 @@ impl EndpointSession {
     pub(super) async fn list_children_for_cleanup(
         &self,
         endpoint: &FileEndpoint,
-    ) -> AppResult<Vec<(FileEndpoint, String, FileEntryKind, u64)>> {
+    ) -> AppResult<Vec<ListedChild>> {
         match (self, endpoint) {
             (Self::Local, FileEndpoint::Local { .. }) => self.list_children(endpoint).await,
             (
@@ -422,17 +452,29 @@ impl EndpointSession {
         }
     }
 
-    pub(super) async fn open_reader(&self, endpoint: &FileEndpoint) -> AppResult<BoxReader> {
+    /// Reads `offset..end`, so a file that grows meanwhile keeps its size from the start.
+    pub(super) async fn open_reader(
+        &self,
+        endpoint: &FileEndpoint,
+        offset: u64,
+        end: u64,
+    ) -> AppResult<SourceReader> {
         match (self, endpoint) {
             (Self::Local, FileEndpoint::Local { path }) => {
-                Ok(Box::new(fs::File::open(path).await.map_err(map_io_error)?))
+                let mut file = fs::File::open(path).await.map_err(map_io_error)?;
+                if offset > 0 {
+                    file.seek(io::SeekFrom::Start(offset))
+                        .await
+                        .map_err(map_io_error)?;
+                }
+                Ok(SourceReader::Local {
+                    file,
+                    left: end.saturating_sub(offset),
+                })
             }
-            (Self::Remote { session, .. }, FileEndpoint::Remote { path, .. }) => Ok(Box::new(
-                session
-                    .open(path.as_str())
-                    .await
-                    .map_err(super::super::sftp::map_sftp_error)?,
-            )),
+            (Self::Remote { bulk, .. }, FileEndpoint::Remote { path, .. }) => Ok(
+                SourceReader::Remote(bulk.open_reader(path, offset, end).await?),
+            ),
             _ => Err(AppError::unsupported("The file endpoint does not match the open read channel")),
         }
     }
@@ -455,9 +497,13 @@ impl EndpointSession {
             (Self::Remote { session, .. }, FileEndpoint::Remote { path, .. }) => {
                 let file = if create_new {
                     session
-                        .open_with_flags(
+                        .open_with_flags_and_attributes(
                             path.as_str(),
                             OpenFlags::CREATE | OpenFlags::EXCLUDE | OpenFlags::WRITE,
+                            FileAttributes {
+                                permissions: Some(0o600),
+                                ..FileAttributes::empty()
+                            },
                         )
                         .await
                 } else {
@@ -546,7 +592,17 @@ impl EndpointSession {
         }
     }
 
-    pub(super) async fn sync_file(&self, endpoint: &FileEndpoint) -> AppResult<()> {
+    /// Waits until everything written so far is stored. Flushing a remote file also syncs it when
+    /// the server can do that.
+    pub(super) async fn sync_writer(
+        &self,
+        writer: &mut BoxWriter,
+        endpoint: &FileEndpoint,
+    ) -> AppResult<()> {
+        writer
+            .flush()
+            .await
+            .map_err(|error| map_endpoint_io_error(endpoint, error))?;
         match (self, endpoint) {
             (Self::Local, FileEndpoint::Local { path }) => fs::OpenOptions::new()
                 .write(true)
@@ -556,16 +612,7 @@ impl EndpointSession {
                 .sync_all()
                 .await
                 .map_err(map_io_error),
-            (Self::Remote { session, .. }, FileEndpoint::Remote { path, .. }) => {
-                let mut file = session
-                    .open_with_flags(path.as_str(), OpenFlags::WRITE)
-                    .await
-                    .map_err(super::super::sftp::map_sftp_error)?;
-                file.sync_all()
-                    .await
-                    .map_err(super::super::sftp::map_sftp_error)?;
-                file.shutdown().await.map_err(map_remote_stream_error)
-            }
+            (Self::Remote { .. }, FileEndpoint::Remote { .. }) => Ok(()),
             _ => Err(AppError::unsupported("The file endpoint does not match the sync channel")),
         }
     }
@@ -689,11 +736,9 @@ impl EndpointSession {
 
     pub(super) async fn commit_file(
         &self,
-        files: &SftpFileProvider,
         staging: &FileEndpoint,
         destination: &FileEndpoint,
         mode: FileCommitMode,
-        cancellation: CancellationToken,
     ) -> Result<(), CommitFailure> {
         match (self, staging, destination) {
             (
@@ -720,7 +765,7 @@ impl EndpointSession {
                 .map_err(map_atomic_commit)
             }
             (
-                Self::Remote { lease, .. },
+                Self::Remote { bulk, .. },
                 FileEndpoint::Remote {
                     host_id,
                     path: source,
@@ -734,8 +779,7 @@ impl EndpointSession {
                     FileCommitMode::CreateNew => RemoteCommitMode::CreateNew,
                     FileCommitMode::ReplaceExisting => RemoteCommitMode::ReplaceExisting,
                 };
-                files
-                    .commit_staged_file(lease, source, target, mode, cancellation)
+                bulk.commit(source, target, mode)
                     .await
                     .map_err(|error| match error {
                         RemoteCommitError::CommitUnknown(error) => CommitFailure::Unknown(
@@ -813,7 +857,7 @@ async fn read_remote_directory(
     session: &SftpSession,
     host_id: &HostId,
     path: &RemotePath,
-) -> AppResult<Vec<(FileEndpoint, String, FileEntryKind, u64)>> {
+) -> AppResult<Vec<ListedChild>> {
     let entries = session
         .read_dir(path.as_str())
         .await
@@ -823,15 +867,14 @@ async fn read_remote_directory(
         let name = entry.file_name();
         let child_path = super::super::sftp::directory_child_path(path, &name)?;
         let metadata = entry.metadata();
-        output.push((
-            FileEndpoint::Remote {
+        output.push(ListedChild {
+            endpoint: FileEndpoint::Remote {
                 host_id: host_id.clone(),
                 path: child_path,
             },
             name,
-            remote_kind(metadata.file_type()),
-            metadata.size.unwrap_or_default(),
-        ));
+            metadata: remote_metadata(&metadata),
+        });
     }
     Ok(output)
 }
@@ -840,7 +883,7 @@ async fn read_remote_directory_for_cleanup(
     session: SftpSession,
     host_id: &HostId,
     path: &RemotePath,
-) -> AppResult<Vec<(FileEndpoint, String, FileEntryKind, u64)>> {
+) -> AppResult<Vec<ListedChild>> {
     let result = read_remote_directory(&session, host_id, path).await;
     if let Err(error) = session.close().await {
         let close_error = AppError::infrastructure_with_source("Closing the SFTP channel of the directory cleanup failed", error);
@@ -920,6 +963,12 @@ async fn write_remote_staging_marker(
 #[cfg(test)]
 #[path = "../../../tests/unit/sftp_staging_marker.rs"]
 mod marker_tests;
+
+pub(super) struct ListedChild {
+    pub(super) endpoint: FileEndpoint,
+    pub(super) name: String,
+    pub(super) metadata: ObjectMetadata,
+}
 
 #[derive(Clone)]
 pub(super) struct ObjectMetadata {

@@ -3,6 +3,7 @@
 use std::{
     collections::HashMap,
     future::Future,
+    pin::Pin,
     sync::{Arc, Weak},
     time::Duration,
 };
@@ -22,6 +23,7 @@ use dustterm_domain::files::{
     FileRevision, LineEnding, RemotePath, TextDocument, WriteTextRequest, WriteTextResult,
     WriteTextStrategy,
 };
+use futures_util::{StreamExt, stream::FuturesOrdered};
 use russh_sftp::{
     client::{Config as SftpClientConfig, RawSftpSession, SftpSession, error::Error as SftpError},
     protocol::{FileAttributes, FileType, OpenFlags, Packet, StatusCode},
@@ -70,6 +72,40 @@ impl SftpFileProvider {
             .await
     }
 
+    /// The sessions of a transfer. The second one reads ahead and commits files; its size limits
+    /// also decide how large the writes may be.
+    pub(super) async fn open_transfer_sessions(
+        &self,
+        host_id: &dustterm_domain::identity::HostId,
+        cancellation: CancellationToken,
+        mut config: SftpClientConfig,
+    ) -> AppResult<(SftpSession, RemoteBulkSession, RemoteConnectionLease)> {
+        let lease = self.connect(host_id, &cancellation).await?;
+        let window = u64::from(config.max_packet_len) * config.max_concurrent_writes as u64;
+        let bulk = match open_bulk_session(
+            &lease,
+            &cancellation,
+            window,
+            config.request_timeout_secs,
+        )
+        .await
+        {
+            Ok(bulk) => bulk,
+            Err(error) => {
+                close_sftp_initialization_lease(&lease, "SFTP transfer session failed").await?;
+                return Err(map_remote_commit_error(error));
+            }
+        };
+        if let Some(packet) = bulk.write_packet_bytes {
+            config.max_packet_len = packet;
+        }
+        config.max_concurrent_writes = packets_in_window(window, config.max_packet_len);
+        let (session, lease) =
+            initialize_sftp_session_on_lease(lease, ChannelLane::Bulk, cancellation, config)
+                .await?;
+        Ok((session, bulk, lease))
+    }
+
     pub(super) async fn open_session_with_config(
         &self,
         host_id: &dustterm_domain::identity::HostId,
@@ -77,6 +113,15 @@ impl SftpFileProvider {
         cancellation: CancellationToken,
         config: SftpClientConfig,
     ) -> AppResult<(SftpSession, RemoteConnectionLease)> {
+        let lease = self.connect(host_id, &cancellation).await?;
+        initialize_sftp_session_on_lease(lease, lane, cancellation, config).await
+    }
+
+    async fn connect(
+        &self,
+        host_id: &dustterm_domain::identity::HostId,
+        cancellation: &CancellationToken,
+    ) -> AppResult<RemoteConnectionLease> {
         if let Some(hosts) = &self.host_management {
             let host = tokio::select! {
                 biased;
@@ -91,15 +136,13 @@ impl SftpFileProvider {
                 ));
             }
         }
-        let lease = self
-            .connections
+        self.connections
             .connect(
                 host_id.clone(),
                 ConnectionIntent::Sftp,
                 cancellation.clone(),
             )
-            .await?;
-        initialize_sftp_session_on_lease(lease, lane, cancellation, config).await
+            .await
     }
 
     async fn write_lock(
@@ -123,32 +166,7 @@ impl SftpFileProvider {
         lock.lock_owned().await
     }
 
-    /// The session stays open, so one transfer can commit many files over it.
-    pub(super) async fn open_commit_session(
-        &self,
-        lease: &RemoteConnectionLease,
-        cancellation: &CancellationToken,
-    ) -> Result<RemoteCommitSession, RemoteCommitError> {
-        let channel = lease
-            .open_sftp(
-                OpenSftpRequest {
-                    lane: ChannelLane::Bulk,
-                },
-                cancellation.clone(),
-            )
-            .await
-            .map_err(RemoteCommitError::Application)?;
-        let session = RawSftpSession::new(channel);
-        let version = initialize_raw_sftp_session(&session, cancellation)
-            .await
-            .map_err(map_raw_sftp_initialization_error)?;
-        Ok(RemoteCommitSession {
-            posix_rename: version.extensions.contains_key(POSIX_RENAME_EXTENSION),
-            session,
-        })
-    }
-
-    pub(super) async fn commit_staged_file(
+    async fn commit_staged_file(
         &self,
         lease: &RemoteConnectionLease,
         temporary: &RemotePath,
@@ -156,7 +174,7 @@ impl SftpFileProvider {
         mode: RemoteCommitMode,
         cancellation: CancellationToken,
     ) -> Result<(), RemoteCommitError> {
-        let session = self.open_commit_session(lease, &cancellation).await?;
+        let session = open_bulk_session(lease, &cancellation, 0, 10).await?;
         let result = if cancellation.is_cancelled() {
             Err(RemoteCommitError::Application(AppError::cancelled(
                 "Committing the SFTP file was cancelled",
@@ -164,7 +182,7 @@ impl SftpFileProvider {
         } else {
             session.commit(temporary, destination, mode).await
         };
-        if let Err(error) = session.session.close_session()
+        if let Err(error) = session.close()
             && result.is_ok()
         {
             tracing::warn!(error_kind = ?sftp_error_kind(&error), "Closing the channel after the SFTP commit failed");
@@ -173,14 +191,102 @@ impl SftpFileProvider {
     }
 }
 
-/// Puts finished files in their place. Uses only renames: hard links are missing on FAT disks and
-/// on many servers.
-pub(super) struct RemoteCommitSession {
-    session: RawSftpSession,
-    posix_rename: bool,
+/// Every server has to accept this much in one request.
+const SAFE_PACKET_BYTES: u32 = 32 * 1024;
+const LIMITS_EXTENSION: &str = "limits@openssh.com";
+/// Handle, offset and the like around the data of one write.
+const WRITE_OVERHEAD_BYTES: u32 = 1024;
+
+fn packets_in_window(window: u64, packet: u32) -> usize {
+    (window / u64::from(packet.max(1))).clamp(1, 256) as usize
 }
 
-impl RemoteCommitSession {
+async fn open_bulk_session(
+    lease: &RemoteConnectionLease,
+    cancellation: &CancellationToken,
+    window: u64,
+    request_timeout_seconds: u64,
+) -> Result<RemoteBulkSession, RemoteCommitError> {
+    let channel = lease
+        .open_sftp(
+            OpenSftpRequest {
+                lane: ChannelLane::Bulk,
+            },
+            cancellation.clone(),
+        )
+        .await
+        .map_err(RemoteCommitError::Application)?;
+    let session = RawSftpSession::new(channel);
+    let version = initialize_raw_sftp_session(&session, cancellation)
+        .await
+        .map_err(map_raw_sftp_initialization_error)?;
+    session.set_timeout(request_timeout_seconds);
+    let limits = if window > 0 && version.extensions.contains_key(LIMITS_EXTENSION) {
+        session.limits().await.ok()
+    } else {
+        None
+    };
+    let largest = |limit: u64| {
+        u32::try_from(limit)
+            .ok()
+            .filter(|limit| *limit > 0)
+            .map_or(SAFE_PACKET_BYTES, |limit| limit.min(256 * 1024))
+    };
+    let read_bytes = limits
+        .as_ref()
+        .map_or(SAFE_PACKET_BYTES, |limits| largest(limits.max_read_len));
+    Ok(RemoteBulkSession {
+        posix_rename: version.extensions.contains_key(POSIX_RENAME_EXTENSION),
+        session: Arc::new(session),
+        read_bytes,
+        reads_ahead: packets_in_window(window, read_bytes),
+        write_packet_bytes: limits
+            .is_none()
+            .then_some(SAFE_PACKET_BYTES + WRITE_OVERHEAD_BYTES),
+    })
+}
+
+/// Reads files ahead and puts finished files in their place. A commit uses only renames: hard
+/// links are missing on FAT disks and on many servers.
+#[derive(Clone)]
+pub(super) struct RemoteBulkSession {
+    session: Arc<RawSftpSession>,
+    posix_rename: bool,
+    read_bytes: u32,
+    reads_ahead: usize,
+    /// Set for a server that does not tell its limits.
+    write_packet_bytes: Option<u32>,
+}
+
+impl RemoteBulkSession {
+    pub(super) fn close(&self) -> Result<(), SftpError> {
+        self.session.close_session()
+    }
+
+    /// Reads `offset..end` of the file.
+    pub(super) async fn open_reader(
+        &self,
+        path: &RemotePath,
+        offset: u64,
+        end: u64,
+    ) -> AppResult<RemoteReader> {
+        let handle = self
+            .session
+            .open(path.as_str(), OpenFlags::READ, FileAttributes::empty())
+            .await
+            .map_err(map_sftp_error)?
+            .handle;
+        Ok(RemoteReader {
+            session: self.session.clone(),
+            handle,
+            next: offset,
+            end,
+            chunk: self.read_bytes,
+            reads_ahead: self.reads_ahead,
+            pending: FuturesOrdered::new(),
+        })
+    }
+
     pub(super) async fn commit(
         &self,
         temporary: &RemotePath,
@@ -256,6 +362,85 @@ impl RemoteCommitSession {
             .map(|_| ())
             .map_err(rename_error)
     }
+}
+
+type PendingRead = Pin<Box<dyn Future<Output = Result<(u32, Vec<u8>), SftpError>> + Send>>;
+
+/// Asks for the next parts of a file before the earlier ones arrive. One request at a time would
+/// wait a whole round trip for each part.
+pub(super) struct RemoteReader {
+    session: Arc<RawSftpSession>,
+    handle: String,
+    next: u64,
+    end: u64,
+    chunk: u32,
+    reads_ahead: usize,
+    pending: FuturesOrdered<PendingRead>,
+}
+
+impl RemoteReader {
+    /// Empty at the end.
+    pub(super) async fn next_part(&mut self) -> std::io::Result<Vec<u8>> {
+        while self.pending.len() < self.reads_ahead && self.next < self.end {
+            let length = u64::from(self.chunk).min(self.end - self.next) as u32;
+            self.pending.push_back(Box::pin(read_part(
+                self.session.clone(),
+                self.handle.clone(),
+                self.next,
+                length,
+            )));
+            self.next += u64::from(length);
+        }
+        match self.pending.next().await {
+            None => Ok(Vec::new()),
+            Some(Ok((expected, bytes))) => {
+                if bytes.len() < expected as usize {
+                    // The file became shorter; the parts behind this one do not follow it.
+                    self.end = 0;
+                    self.pending.clear();
+                }
+                Ok(bytes)
+            }
+            Some(Err(error)) => Err(std::io::Error::other(error.to_string())),
+        }
+    }
+}
+
+impl Drop for RemoteReader {
+    fn drop(&mut self) {
+        let session = self.session.clone();
+        let handle = std::mem::take(&mut self.handle);
+        // Nothing depends on the answer, so the transfer does not wait for it.
+        if let Ok(runtime) = tokio::runtime::Handle::try_current() {
+            runtime.spawn(async move {
+                let _ = session.close(handle).await;
+            });
+        }
+    }
+}
+
+/// A server may answer with less than was asked for.
+async fn read_part(
+    session: Arc<RawSftpSession>,
+    handle: String,
+    offset: u64,
+    length: u32,
+) -> Result<(u32, Vec<u8>), SftpError> {
+    let mut bytes: Vec<u8> = Vec::new();
+    while bytes.len() < length as usize {
+        let wanted = length - bytes.len() as u32;
+        match session
+            .read(handle.as_str(), offset + bytes.len() as u64, wanted)
+            .await
+        {
+            Ok(part) if part.data.is_empty() => break,
+            Ok(part) if bytes.is_empty() => bytes = part.data,
+            Ok(part) => bytes.extend_from_slice(&part.data),
+            Err(SftpError::Status(status)) if status.status_code == StatusCode::Eof => break,
+            Err(error) => return Err(error),
+        }
+    }
+    Ok((length, bytes))
 }
 
 /// A refusal by the server changed nothing; after any other error the result is not known.
