@@ -8,6 +8,10 @@ The newest version is at the top. Dustterm also shows the notes of a new version
 
 - Buttons in the host list, questions, tabs, snippets, workflows, command history, recordings, server tools, SFTP and the file editor have icons, and so do the ones that appear after an error, such as "Retry" or "Read back".
 
+### Fixed
+
+- A group form left open on another page no longer blocks deleting and editing hosts and groups. Without changes it closes by itself; with changes it comes back, so you can save or cancel it.
+
 ## 0.1.17
 
 ### Fixed

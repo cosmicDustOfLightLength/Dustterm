@@ -1978,6 +1978,80 @@ fn sidebar_host_and_group_deletion_keep_active_terminal_workspace(app: &mut Test
             assert_eq!(root.center_panel, CenterPanel::Terminal);
         });
     });
+
+    // A group form that the user left by going to another page.
+    let rename = HostNavigationEvent::RenameGroupRequested {
+        group_id: "group-a".into(),
+    };
+    let delete = HostNavigationEvent::DeleteGroupRequested {
+        group_id: "group-a".into(),
+    };
+    let send = |visual: &mut gpui_kit::VisualTestContext, event: &HostNavigationEvent| {
+        visual.update(|window, app| {
+            root.update(app, |root, cx| {
+                crate::root::connections::handle_host_navigation_event(root, event, window, cx);
+            });
+        });
+        settle(&runtime, visual);
+        visual.update(|window, app| window.draw(app).clear(app));
+    };
+    let leave = |visual: &mut gpui_kit::VisualTestContext| {
+        visual.update(|window, app| {
+            root.update(app, |root, cx| {
+                root.set_center_panel(CenterPanel::Terminal, window, cx);
+            });
+        });
+        settle(&runtime, visual);
+    };
+    let state = |visual: &mut gpui_kit::VisualTestContext| {
+        root.read_with(visual, |root, _| {
+            (root.center_panel, root.connection_prompt_modal_open)
+        })
+    };
+
+    send(visual, &rename);
+    assert_eq!(state(visual), (CenterPanel::Connections, false));
+    leave(visual);
+    send(visual, &rename);
+    assert_eq!(
+        state(visual),
+        (CenterPanel::Connections, false),
+        "a form left without changes must not block opening it again"
+    );
+    send(visual, &delete);
+    assert_eq!(
+        state(visual),
+        (CenterPanel::Terminal, true),
+        "a form without changes closes and the question appears"
+    );
+    visual.simulate_keystrokes("escape");
+    settle(&runtime, visual);
+
+    send(visual, &rename);
+    leave(visual);
+    send(visual, &delete);
+    assert_eq!(state(visual), (CenterPanel::Terminal, true));
+    visual.simulate_keystrokes("escape");
+    settle(&runtime, visual);
+
+    send(visual, &rename);
+    visual.simulate_input("changed");
+    settle(&runtime, visual);
+    leave(visual);
+    send(visual, &delete);
+    assert_eq!(
+        state(visual),
+        (CenterPanel::Connections, false),
+        "a form with changes comes back instead of being lost"
+    );
+    visual.update(|window, app| {
+        let panel = root.read(app).connections_panel.clone().unwrap();
+        panel.update(app, |panel, cx| panel.cancel_group_rename(window, cx));
+    });
+    settle(&runtime, visual);
+    assert_eq!(state(visual), (CenterPanel::Terminal, false));
+    send(visual, &delete);
+    assert_eq!(state(visual), (CenterPanel::Terminal, true));
 }
 
 #[gpui_kit::test]

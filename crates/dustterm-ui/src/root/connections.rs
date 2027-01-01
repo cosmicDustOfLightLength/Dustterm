@@ -22,8 +22,8 @@ use dustterm_domain::{
 
 use super::workspace_files::{FilesWorkspaceSelection, sftp_transfer_tab_for_host};
 use crate::features::connections::{
-    ConnectionsEvent, HostFilePickerTarget, HostNavigationEvent, HostSessionProjection,
-    HostSessionStatus,
+    ConnectionsEvent, GroupEditorSettlement, HostFilePickerTarget, HostNavigationEvent,
+    HostSessionProjection, HostSessionStatus,
 };
 use crate::features::files::{FilePaneSide, FilesPane};
 use crate::features::operations::ContainerPanelContext;
@@ -1467,6 +1467,66 @@ fn open_pinned_container(
     );
 }
 
+/// Events that start a change of hosts or groups, for which no other form may be open.
+fn changes_host_list(event: &HostNavigationEvent) -> bool {
+    matches!(
+        event,
+        HostNavigationEvent::CreateHostRequested { .. }
+            | HostNavigationEvent::EditHostRequested { .. }
+            | HostNavigationEvent::CopyHostRequested { .. }
+            | HostNavigationEvent::CopyHostAsSshRequested { .. }
+            | HostNavigationEvent::DeleteHostRequested { .. }
+            | HostNavigationEvent::CreateLocalProfileRequested { .. }
+            | HostNavigationEvent::EditLocalProfileRequested { .. }
+            | HostNavigationEvent::CopyLocalProfileRequested { .. }
+            | HostNavigationEvent::DeleteLocalProfileRequested { .. }
+            | HostNavigationEvent::DeleteGroupRequested { .. }
+    )
+}
+
+/// Closes an unchanged group form, or brings one with changes back into view.
+///
+/// Returns false when the user has to save or cancel that form first.
+fn settle_group_editor(
+    root: &mut RootView,
+    opens_group_editor: bool,
+    window: &mut Window,
+    cx: &mut Context<RootView>,
+) -> bool {
+    let Some(panel) = root.connections_panel.clone() else {
+        return true;
+    };
+    match panel.update(cx, |panel, cx| panel.settle_group_editor(window, cx)) {
+        GroupEditorSettlement::NotOpen => true,
+        GroupEditorSettlement::Closed => {
+            if opens_group_editor {
+                // The new form takes the same place and later returns to the same page.
+                if let Some(page) = root.group_rename_return_surface.take() {
+                    root.center_panel = page;
+                }
+            } else {
+                finish_group_rename_return(root, window, cx);
+            }
+            true
+        }
+        GroupEditorSettlement::Unsaved => {
+            let return_panel = root
+                .group_rename_return_surface
+                .unwrap_or(root.center_panel);
+            if root.center_panel != CenterPanel::Connections {
+                root.set_center_panel(CenterPanel::Connections, window, cx);
+                root.group_rename_return_surface = Some(return_panel);
+            }
+            panel.update(cx, |panel, cx| panel.focus_group_name_input(window, cx));
+            root.status = Some(crate::locale::text(
+                "A group editor is already open. Save or cancel it first.",
+            ));
+            cx.notify();
+            false
+        }
+    }
+}
+
 pub(super) fn handle_host_navigation_event(
     root: &mut RootView,
     event: &HostNavigationEvent,
@@ -1497,11 +1557,17 @@ pub(super) fn handle_host_navigation_event(
         }
         _ => {}
     }
-    let group_editor_return_panel = if matches!(
+    let opens_group_editor = matches!(
         event,
         HostNavigationEvent::CreateGroupRequested
             | HostNavigationEvent::RenameGroupRequested { .. }
-    ) {
+    );
+    if (opens_group_editor || changes_host_list(event))
+        && !settle_group_editor(root, opens_group_editor, window, cx)
+    {
+        return;
+    }
+    let group_editor_return_panel = if opens_group_editor {
         Some(
             root.group_rename_return_surface
                 .unwrap_or(root.center_panel),

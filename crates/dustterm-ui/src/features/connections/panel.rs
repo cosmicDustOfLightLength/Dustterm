@@ -695,6 +695,15 @@ pub(super) enum ConnectionsPresentation {
     GroupRename,
 }
 
+/// What `settle_group_editor` found.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum GroupEditorSettlement {
+    NotOpen,
+    Closed,
+    /// It has changes or a save that is not settled; the user has to decide.
+    Unsaved,
+}
+
 impl ConnectionsPresentation {
     fn show_host_selection(&mut self) {
         if *self != Self::GroupRename {
@@ -1346,18 +1355,7 @@ impl ConnectionsPanel {
             .as_ref()
             .is_some_and(|editor| editor.is_dirty(cx));
         let local_dirty = self.local_host_is_dirty(cx);
-        let group_dirty = if self.presentation.shows_group_editor() {
-            let name = self.group_name_input.read(cx).value().to_string();
-            self.editing_group_id
-                .as_deref()
-                .and_then(|id| self.groups.iter().find(|group| group.id == id))
-                .map_or_else(
-                    || !name.trim().is_empty(),
-                    |group| group.name != name || group.icon != self.group_icon(cx),
-                )
-        } else {
-            false
-        };
+        let group_dirty = self.group_editor_is_dirty(cx);
         (remote_dirty || local_dirty || group_dirty || self.pending_editor_discard).then(|| {
             crate::locale::text(
                 "Connection edits contain unsaved changes. Save or explicitly discard them before quitting.",
@@ -2842,6 +2840,47 @@ impl ConnectionsPanel {
             self.group_name_input
                 .update(cx, |input, cx| input.focus(window, cx));
         }
+    }
+
+    fn group_editor_is_dirty(&self, cx: &gpui_kit::App) -> bool {
+        if !self.presentation.shows_group_editor() {
+            return false;
+        }
+        let name = self.group_name_input.read(cx).value().to_string();
+        self.editing_group_id
+            .as_deref()
+            .and_then(|id| self.groups.iter().find(|group| group.id == id))
+            .map_or_else(
+                || !name.trim().is_empty(),
+                |group| group.name != name || group.icon != self.group_icon(cx),
+            )
+    }
+
+    /// Before another change from the host list: closes a group form without changes.
+    ///
+    /// The form stays open when the user goes to another page, and would block that change from
+    /// there, out of sight.
+    pub(crate) fn settle_group_editor(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> GroupEditorSettlement {
+        // Inside a host form it belongs to that form.
+        if !self.presentation.shows_group_editor() || self.editor_open() {
+            return GroupEditorSettlement::NotOpen;
+        }
+        if self.configuration_mutation_busy
+            || self.group_save_reconciliation.is_some()
+            || self.group_editor_is_dirty(cx)
+        {
+            return GroupEditorSettlement::Unsaved;
+        }
+        self.editing_group_id = None;
+        self.group_name_input
+            .update(cx, |input, cx| input.set_value(String::new(), window, cx));
+        self.presentation.finish_group_editor();
+        cx.notify();
+        GroupEditorSettlement::Closed
     }
 
     pub fn cancel_group_rename(&mut self, window: &mut Window, cx: &mut Context<Self>) {

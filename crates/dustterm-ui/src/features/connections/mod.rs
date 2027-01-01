@@ -22,5 +22,5 @@ pub(crate) use form_layout::host_editor_size;
 pub use host_navigation::{
     HostNavigation, HostNavigationEvent, HostSessionProjection, HostSessionStatus,
 };
-pub(crate) use panel::HostFilePickerTarget;
+pub(crate) use panel::{GroupEditorSettlement, HostFilePickerTarget};
 pub use panel::{ConnectionsEvent, ConnectionsPanel};
