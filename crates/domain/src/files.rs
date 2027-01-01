@@ -1,3 +1,5 @@
+//! Paths, places of files and the rules of a transfer.
+
 use crate::identity::{HostId, TransferId};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;

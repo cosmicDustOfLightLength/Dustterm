@@ -1,3 +1,6 @@
+//! Runs search, selection and copying in a terminal one after another and drops answers that came
+//! too late, for example after the tab was closed.
+
 use std::collections::{HashMap, HashSet};
 use std::sync::{
     Arc,

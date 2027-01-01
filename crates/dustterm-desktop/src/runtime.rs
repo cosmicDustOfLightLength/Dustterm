@@ -1,3 +1,5 @@
+//! The threads on which everything except the window runs.
+
 use std::time::Duration;
 
 use tokio::runtime::{Builder, Handle, Runtime};

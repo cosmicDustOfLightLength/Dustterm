@@ -1,3 +1,5 @@
+//! Puts the icon and the version into the Windows program and sets the size of its stack.
+
 use std::env;
 
 fn main() {

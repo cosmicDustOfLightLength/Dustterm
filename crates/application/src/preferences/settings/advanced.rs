@@ -1,3 +1,5 @@
+//! Settings of notifications, SFTP, serial ports, own colors, logs and updates.
+
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};

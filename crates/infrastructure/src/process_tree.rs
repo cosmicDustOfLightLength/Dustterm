@@ -38,6 +38,7 @@ impl PreparedWindowsJob {
         let raw_job = unsafe { CreateJobObjectW(std::ptr::null(), std::ptr::null()) };
         if raw_job.is_null() {
             return Err(io::Error::from_raw_os_error(
+                // SAFETY: reads a number of this thread; there are no pointers.
                 unsafe { GetLastError() } as i32
             ));
         }
@@ -54,6 +55,7 @@ impl PreparedWindowsJob {
             )
         };
         if configured == 0 {
+            // SAFETY: reads a number of this thread; there are no pointers.
             let error = unsafe { GetLastError() } as i32;
             // SAFETY: raw_job was returned by CreateJobObjectW and is not yet owned elsewhere.
             unsafe { CloseHandle(raw_job) };
@@ -167,6 +169,7 @@ impl ProcessTreeGuard {
                 };
                 if result == 0 {
                     Err(io::Error::from_raw_os_error(
+                        // SAFETY: reads a number of this thread; there are no pointers.
                         unsafe { GetLastError() } as i32
                     ))
                 } else {

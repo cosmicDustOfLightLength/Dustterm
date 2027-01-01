@@ -263,6 +263,7 @@ impl OpenClipboardGuard {
 
         const STATIC_CLASS: [u16; 7] = [83, 84, 65, 84, 73, 67, 0];
         const EMPTY_TITLE: [u16; 1] = [0];
+        // SAFETY: the class and the title end with zero; the other pointers may be null.
         let owner: HWND = unsafe {
             CreateWindowExW(
                 0,
@@ -287,11 +288,13 @@ impl OpenClipboardGuard {
         }
 
         for _ in 0..40 {
+            // SAFETY: `owner` is the window created above.
             if unsafe { OpenClipboard(owner) } != 0 {
                 return Ok(Self { owner });
             }
             std::thread::sleep(Duration::from_millis(25));
         }
+        // SAFETY: `owner` was created above on this thread and nobody has it yet.
         unsafe {
             windows_sys::Win32::UI::WindowsAndMessaging::DestroyWindow(owner);
         }
@@ -305,6 +308,7 @@ impl OpenClipboardGuard {
 #[cfg(windows)]
 impl Drop for OpenClipboardGuard {
     fn drop(&mut self) {
+        // SAFETY: this guard opened the clipboard and owns the window, on this thread.
         unsafe {
             windows_sys::Win32::System::DataExchange::CloseClipboard();
             windows_sys::Win32::UI::WindowsAndMessaging::DestroyWindow(self.owner);
@@ -324,6 +328,7 @@ fn dropfiles_payload(paths: &[PathBuf]) -> AppResult<Vec<u8>> {
         f_wide: 1,
     };
     let mut payload = Vec::new();
+    // SAFETY: `DropFiles` holds only numbers without gaps, and the slice is as long as `header`.
     let header_bytes = unsafe {
         std::slice::from_raw_parts(
             (&header as *const DropFiles).cast::<u8>(),
@@ -355,6 +360,7 @@ pub(super) fn write_windows_file_clipboard(paths: &[PathBuf]) -> AppResult<()> {
     };
 
     let payload = dropfiles_payload(paths)?;
+    // SAFETY: only a size is passed; null is checked below.
     let memory = unsafe { GlobalAlloc(GMEM_MOVEABLE, payload.len()) };
     if memory.is_null() {
         return Err(AppError::infrastructure_with_source(
@@ -362,15 +368,18 @@ pub(super) fn write_windows_file_clipboard(paths: &[PathBuf]) -> AppResult<()> {
             io::Error::last_os_error(),
         ));
     }
+    // SAFETY: `memory` was allocated above and is not freed yet.
     let locked = unsafe { GlobalLock(memory) };
     if locked.is_null() {
         let source = io::Error::last_os_error();
+        // SAFETY: the clipboard has not taken `memory`, so it is still ours, and it is not used after this.
         unsafe { GlobalFree(memory) };
         return Err(AppError::infrastructure_with_source(
             "Locking the system clipboard memory failed",
             source,
         ));
     }
+    // SAFETY: the locked block was allocated with the length of `payload`.
     unsafe {
         std::ptr::copy_nonoverlapping(payload.as_ptr(), locked.cast::<u8>(), payload.len());
         GlobalUnlock(memory);
@@ -379,20 +388,25 @@ pub(super) fn write_windows_file_clipboard(paths: &[PathBuf]) -> AppResult<()> {
     let _clipboard = match OpenClipboardGuard::open() {
         Ok(clipboard) => clipboard,
         Err(error) => {
+            // SAFETY: the clipboard has not taken `memory`, so it is still ours, and it is not used after this.
             unsafe { GlobalFree(memory) };
             return Err(error);
         }
     };
+    // SAFETY: the guard above has the clipboard open.
     if unsafe { EmptyClipboard() } == 0 {
         let source = io::Error::last_os_error();
+        // SAFETY: the clipboard has not taken `memory`, so it is still ours, and it is not used after this.
         unsafe { GlobalFree(memory) };
         return Err(AppError::infrastructure_with_source(
             "Clearing the old system clipboard failed",
             source,
         ));
     }
+    // SAFETY: the clipboard is open; if it takes `memory`, this function does not touch it again.
     if unsafe { SetClipboardData(CF_HDROP, memory) }.is_null() {
         let source = io::Error::last_os_error();
+        // SAFETY: the clipboard has not taken `memory`, so it is still ours, and it is not used after this.
         unsafe { GlobalFree(memory) };
         return Err(AppError::infrastructure_with_source(
             "Writing the system file clipboard failed",

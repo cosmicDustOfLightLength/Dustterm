@@ -1,3 +1,5 @@
+//! Checks of the computer that Dustterm runs on.
+
 pub(crate) mod gpu;
 
 #[cfg(test)]

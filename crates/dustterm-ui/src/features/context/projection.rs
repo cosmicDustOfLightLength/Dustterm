@@ -1,3 +1,5 @@
+//! What the panel with information about the current terminal shows.
+
 use std::fmt;
 
 use dustterm_application::sessions::{CommandBlockSnapshot, CommandBlockState, CommandBlockText};

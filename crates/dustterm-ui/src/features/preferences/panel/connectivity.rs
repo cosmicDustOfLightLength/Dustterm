@@ -1,3 +1,5 @@
+//! The parts of the settings that talk to services: the vault key and the notifications.
+
 use std::sync::Arc;
 
 use gpui_kit::{

@@ -1,3 +1,5 @@
+//! Ends the program when the one that started it is gone.
+
 use tokio_util::sync::CancellationToken;
 
 pub struct ParentExitWatcher {

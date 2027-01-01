@@ -157,6 +157,7 @@ fn sample_screen_color_blocking(
     let _hook = LowLevelMouseHook::install(class.module)?;
     let left_button = i32::from(VK_LBUTTON);
     let escape_key = i32::from(VK_ESCAPE);
+    // SAFETY: only the number of a key is passed.
     if !key_is_down(unsafe { GetAsyncKeyState(left_button) }) {
         let _ = MOUSE_CAPTURE_PHASE.compare_exchange(
             MouseCapturePhase::AwaitingTriggerRelease as u8,
@@ -185,6 +186,7 @@ fn sample_screen_color_blocking(
                 ColorSampleCancellation::RequestCancelled,
             ));
         }
+        // SAFETY: only the number of a key is passed.
         if key_is_down(unsafe { GetAsyncKeyState(escape_key) }) {
             return Ok(ColorSampleOutcome::Cancelled(
                 ColorSampleCancellation::Escape,
@@ -314,6 +316,7 @@ impl LowLevelMouseHook {
     fn install(module: windows_sys::Win32::Foundation::HINSTANCE) -> io::Result<Self> {
         use windows_sys::Win32::UI::WindowsAndMessaging::{SetWindowsHookExW, WH_MOUSE_LL};
 
+        // SAFETY: the callback is a function of this program and stays loaded as long as the hook.
         let hook = unsafe { SetWindowsHookExW(WH_MOUSE_LL, Some(low_level_mouse_proc), module, 0) };
         if hook.is_null() {
             return Err(last_windows_error("SetWindowsHookExW failed"));
@@ -337,6 +340,7 @@ impl Drop for LowLevelMouseHook {
             let _ = pump_thread_messages();
             thread::sleep(POLL_INTERVAL);
         }
+        // SAFETY: the hook was installed by this value and is removed only here.
         unsafe {
             UnhookWindowsHookEx(self.0);
         }
@@ -355,11 +359,13 @@ unsafe extern "system" fn low_level_mouse_proc(
     };
 
     if code >= 0 && (message as u32 == WM_LBUTTONDOWN || message as u32 == WM_LBUTTONUP) {
+        // SAFETY: for these messages Windows passes a pointer that is valid during the callback.
         let event = unsafe { &*(data as *const MSLLHOOKSTRUCT) };
         if handle_hook_mouse_message(message as u32, event.pt) {
             return 1;
         }
     }
+    // SAFETY: the arguments are passed on unchanged; the first one is ignored by Windows.
     unsafe { CallNextHookEx(std::ptr::null_mut(), code, message, data) }
 }
 
@@ -371,12 +377,14 @@ fn pump_thread_messages() -> io::Result<()> {
     };
 
     let mut message = MSG::default();
+    // SAFETY: `message` is a valid place for the result.
     while unsafe { PeekMessageW(&mut message, std::ptr::null_mut(), 0, 0, PM_REMOVE) } != 0 {
         if message.message == WM_QUIT {
             return Err(io::Error::other(
                 "color sampler message loop received WM_QUIT",
             ));
         }
+        // SAFETY: Windows filled `message` just above.
         unsafe {
             TranslateMessage(&message);
             DispatchMessageW(&message);
@@ -403,6 +411,7 @@ impl MagnifierClass {
             CS_HREDRAW, CS_VREDRAW, RegisterClassExW, WNDCLASSEXW,
         };
 
+        // SAFETY: null asks for the program itself.
         let module = unsafe { GetModuleHandleW(std::ptr::null()) };
         if module.is_null() {
             return Err(last_windows_error("GetModuleHandleW failed"));
@@ -422,6 +431,7 @@ impl MagnifierClass {
             lpszClassName: name.as_ptr(),
             hIconSm: std::ptr::null_mut(),
         };
+        // SAFETY: `class` and the name it points to live longer than the call; the name ends with zero.
         if unsafe { RegisterClassExW(&class) } == 0 {
             return Err(last_windows_error("RegisterClassExW failed"));
         }
@@ -433,6 +443,7 @@ impl MagnifierClass {
 impl Drop for MagnifierClass {
     /// Unregisters the temporary class after the associated window is destroyed.
     fn drop(&mut self) {
+        // SAFETY: the window of this class is gone already: it is created later and dropped earlier.
         unsafe {
             windows_sys::Win32::UI::WindowsAndMessaging::UnregisterClassW(
                 self.name.as_ptr(),
@@ -458,6 +469,7 @@ impl MagnifierWindow {
             WS_EX_TRANSPARENT, WS_POPUP,
         };
 
+        // SAFETY: the class is registered and its name ends with zero; the other pointers may be null.
         let hwnd = unsafe {
             CreateWindowExW(
                 WS_EX_LAYERED
@@ -493,6 +505,7 @@ impl MagnifierWindow {
     fn set_layered_opaque(&self) -> io::Result<()> {
         use windows_sys::Win32::UI::WindowsAndMessaging::{LWA_ALPHA, SetLayeredWindowAttributes};
 
+        // SAFETY: the window belongs to this value.
         if unsafe { SetLayeredWindowAttributes(self.hwnd, 0, u8::MAX, LWA_ALPHA) } == 0 {
             return Err(last_windows_error("SetLayeredWindowAttributes failed"));
         }
@@ -517,6 +530,7 @@ impl MagnifierWindow {
         };
         MAGNIFIER_CURRENT_SIZE.store(size, Ordering::SeqCst);
         if self.position != Some((x, y, size)) {
+            // SAFETY: the window belongs to this value and to this thread.
             if unsafe {
                 SetWindowPos(
                     self.hwnd,
@@ -533,6 +547,7 @@ impl MagnifierWindow {
             }
             self.position = Some((x, y, size));
         }
+        // SAFETY: the window belongs to this value; `WindowDc` releases the result.
         let dc = unsafe { windows_sys::Win32::Graphics::Gdi::GetDC(self.hwnd) };
         if dc.is_null() {
             return Err(last_windows_error("GetDC for magnifier failed"));
@@ -551,6 +566,7 @@ impl MagnifierWindow {
             SWP_NOZORDER, SetWindowPos,
         };
 
+        // SAFETY: the window belongs to this value and to this thread.
         if unsafe {
             SetWindowPos(
                 self.hwnd,
@@ -578,6 +594,7 @@ impl MagnifierWindow {
 impl Drop for MagnifierWindow {
     /// Destroys the per-request overlay on its creating worker thread.
     fn drop(&mut self) {
+        // SAFETY: the window was created by this value, on this thread, and is destroyed only here.
         unsafe {
             windows_sys::Win32::UI::WindowsAndMessaging::DestroyWindow(self.hwnd);
         }
@@ -592,9 +609,13 @@ fn magnifier_placement(cursor: windows_sys::Win32::Foundation::POINT) -> Option<
         SM_YVIRTUALSCREEN,
     };
 
+    // SAFETY: only a number is passed.
     let left = unsafe { GetSystemMetrics(SM_XVIRTUALSCREEN) };
+    // SAFETY: only a number is passed.
     let top = unsafe { GetSystemMetrics(SM_YVIRTUALSCREEN) };
+    // SAFETY: only a number is passed.
     let right = left.saturating_add(unsafe { GetSystemMetrics(SM_CXVIRTUALSCREEN) });
+    // SAFETY: only a number is passed.
     let bottom = top.saturating_add(unsafe { GetSystemMetrics(SM_CYVIRTUALSCREEN) });
     let safe_gap = MAGNIFIER_GAP + MAGNIFIER_SAMPLE_RADIUS + 1;
     let right_space = right
@@ -654,7 +675,9 @@ fn draw_magnifier_contents(
 
     let source = ScreenDc::acquire()?;
     let image_size = window_size - MAGNIFIER_IMAGE_ORIGIN * 2;
+    // SAFETY: the caller keeps `target` valid during this function.
     if unsafe { SetStretchBltMode(target, COLORONCOLOR) } == 0
+        // SAFETY: `target` is kept valid by the caller and `source` by the guard above.
         || unsafe {
             StretchBlt(
                 target,
@@ -674,6 +697,7 @@ fn draw_magnifier_contents(
         return Err(last_windows_error("StretchBlt magnifier capture failed"));
     }
 
+    // SAFETY: only numbers are passed; null is checked below.
     let grid_pen = unsafe { CreatePen(PS_SOLID, 1, 0x00606060) };
     if grid_pen.is_null() {
         return Err(last_windows_error("CreatePen for magnifier grid failed"));
@@ -682,6 +706,7 @@ fn draw_magnifier_contents(
     for index in 1..(MAGNIFIER_SAMPLE_RADIUS * 2 + 1) {
         let offset =
             MAGNIFIER_IMAGE_ORIGIN + index * image_size / (MAGNIFIER_SAMPLE_RADIUS * 2 + 1);
+        // SAFETY: `target` is valid, and null means that the old position is not wanted.
         unsafe {
             MoveToEx(target, offset, MAGNIFIER_IMAGE_ORIGIN, std::ptr::null_mut());
             LineTo(target, offset, MAGNIFIER_IMAGE_ORIGIN + image_size);
@@ -695,11 +720,13 @@ fn draw_magnifier_contents(
         + MAGNIFIER_SAMPLE_RADIUS * image_size / (MAGNIFIER_SAMPLE_RADIUS * 2 + 1);
     let center_end = MAGNIFIER_IMAGE_ORIGIN
         + (MAGNIFIER_SAMPLE_RADIUS + 1) * image_size / (MAGNIFIER_SAMPLE_RADIUS * 2 + 1);
+    // SAFETY: only numbers are passed; null is checked below.
     let marker_pen = unsafe { CreatePen(PS_SOLID, 2, 0x00FFFFFF) };
     if marker_pen.is_null() {
         return Err(last_windows_error("CreatePen for magnifier marker failed"));
     }
     let marker = SelectedPen::select(target, marker_pen)?;
+    // SAFETY: `target` is valid, and null means that the old position is not wanted.
     unsafe {
         MoveToEx(target, center_start, center_start, std::ptr::null_mut());
         LineTo(target, center_end, center_start);
@@ -728,8 +755,10 @@ impl SelectedPen {
     ) -> io::Result<Self> {
         use windows_sys::Win32::Graphics::Gdi::SelectObject;
 
+        // SAFETY: both were made on this thread and are not released yet.
         let previous = unsafe { SelectObject(dc, pen) };
         if previous.is_null() || previous == -1isize as _ {
+            // SAFETY: selecting failed, so nothing uses the pen.
             unsafe {
                 windows_sys::Win32::Graphics::Gdi::DeleteObject(pen);
             }
@@ -743,6 +772,7 @@ impl SelectedPen {
 impl Drop for SelectedPen {
     /// Restores GDI state before releasing the temporary pen.
     fn drop(&mut self) {
+        // SAFETY: the pen is no longer selected when it is deleted, and both happen only here.
         unsafe {
             windows_sys::Win32::Graphics::Gdi::SelectObject(self.dc, self.previous);
             windows_sys::Win32::Graphics::Gdi::DeleteObject(self.pen);
@@ -761,6 +791,7 @@ struct WindowDc {
 impl Drop for WindowDc {
     /// Releases the window DC on the same worker thread that acquired it.
     fn drop(&mut self) {
+        // SAFETY: it was taken from this window on this thread and is released only here.
         unsafe {
             windows_sys::Win32::Graphics::Gdi::ReleaseDC(self.hwnd, self.dc);
         }
@@ -787,6 +818,7 @@ unsafe extern "system" fn magnifier_window_proc(
         WM_NCHITTEST => HTTRANSPARENT as isize,
         WM_PAINT => {
             let mut paint = PAINTSTRUCT::default();
+            // SAFETY: `hwnd` comes from Windows and `paint` is a valid place for the result.
             let dc = unsafe { BeginPaint(hwnd, &mut paint) };
             if !dc.is_null() {
                 let point = windows_sys::Win32::Foundation::POINT {
@@ -798,11 +830,13 @@ unsafe extern "system" fn magnifier_window_proc(
                     let _ = draw_magnifier_contents(dc, point, size);
                 }
             }
+            // SAFETY: it closes the `BeginPaint` above with the same values.
             unsafe {
                 EndPaint(hwnd, &paint);
             }
             0
         }
+        // SAFETY: the arguments of the callback are passed on unchanged.
         _ => unsafe { DefWindowProcW(hwnd, message, wparam, lparam) },
     }
 }
@@ -824,11 +858,13 @@ fn key_is_down(state: i16) -> bool {
 fn ensure_input_desktop_matches_thread() -> io::Result<()> {
     use windows_sys::Win32::System::{StationsAndDesktops::*, Threading::GetCurrentThreadId};
 
+    // SAFETY: only numbers are passed; this handle must not be closed.
     let thread_desktop = unsafe { GetThreadDesktop(GetCurrentThreadId()) };
     if thread_desktop.is_null() {
         return Err(last_windows_error("GetThreadDesktop failed"));
     }
 
+    // SAFETY: only numbers are passed; the guard below closes the handle.
     let input_desktop = unsafe { OpenInputDesktop(0, 0, DESKTOP_READOBJECTS) };
     if input_desktop.is_null() {
         return Err(last_windows_error("OpenInputDesktop failed"));
@@ -854,6 +890,7 @@ fn user_object_name(handle: windows_sys::Win32::Foundation::HANDLE) -> io::Resul
 
     const MAX_NAME_BYTES: u32 = 4096;
     let mut required_bytes = 0u32;
+    // SAFETY: with a length of zero Windows only writes the size it needs.
     unsafe {
         GetUserObjectInformationW(handle, UOI_NAME, ptr::null_mut(), 0, &mut required_bytes);
     }
@@ -872,6 +909,7 @@ fn user_object_name(handle: windows_sys::Win32::Foundation::HANDLE) -> io::Resul
     }
 
     let mut buffer = vec![0u16; unit_count];
+    // SAFETY: the buffer is exactly `required_bytes` long.
     if unsafe {
         GetUserObjectInformationW(
             handle,
@@ -902,6 +940,7 @@ fn cursor_position() -> io::Result<windows_sys::Win32::Foundation::POINT> {
     use windows_sys::Win32::{Foundation::POINT, UI::WindowsAndMessaging::GetCursorPos};
 
     let mut point = POINT { x: 0, y: 0 };
+    // SAFETY: `point` is a valid place for the result.
     if unsafe { GetCursorPos(&mut point) } == 0 {
         return Err(last_windows_error("GetCursorPos failed"));
     }
@@ -916,6 +955,7 @@ struct InputDesktopGuard(windows_sys::Win32::System::StationsAndDesktops::HDESK)
 impl Drop for InputDesktopGuard {
     /// Releases the handle returned by OpenInputDesktop on every exit path.
     fn drop(&mut self) {
+        // SAFETY: the handle was opened for this value and is closed only here.
         unsafe {
             windows_sys::Win32::System::StationsAndDesktops::CloseDesktop(self.0);
         }
@@ -932,6 +972,7 @@ impl ScreenDc {
     fn acquire() -> io::Result<Self> {
         use windows_sys::Win32::Graphics::Gdi::GetDC;
 
+        // SAFETY: null asks for the whole screen; `ScreenDc` releases the result.
         let dc = unsafe { GetDC(std::ptr::null_mut()) };
         if dc.is_null() {
             return Err(last_windows_error("GetDC failed"));
@@ -943,6 +984,7 @@ impl ScreenDc {
     fn pixel(&self, point: windows_sys::Win32::Foundation::POINT) -> io::Result<SampledColor> {
         use windows_sys::Win32::Graphics::Gdi::{CLR_INVALID, GetPixel};
 
+        // SAFETY: this value holds the screen open; a point outside gives an error value.
         let color = unsafe { GetPixel(self.0, point.x, point.y) };
         if color == CLR_INVALID {
             return Err(last_windows_error("GetPixel returned CLR_INVALID"));
@@ -959,6 +1001,7 @@ impl ScreenDc {
 impl Drop for ScreenDc {
     /// Releases the GDI screen DC on the same worker thread that acquired it.
     fn drop(&mut self) {
+        // SAFETY: it was taken by `acquire` on this thread and is released only here.
         unsafe {
             windows_sys::Win32::Graphics::Gdi::ReleaseDC(std::ptr::null_mut(), self.0);
         }

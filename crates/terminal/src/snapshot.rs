@@ -1,3 +1,5 @@
+//! What the terminal shows at one moment: text, colors, cursor and links, without the engine.
+
 use std::ops::Range;
 use std::sync::Arc;
 

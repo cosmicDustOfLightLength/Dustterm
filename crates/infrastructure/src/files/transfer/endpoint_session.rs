@@ -668,6 +668,7 @@ impl EndpointSession {
                 dwHighDateTime: (ticks >> 32) as u32,
             };
             let path_wide = crate::storage::windows_api_path(path)?;
+            // SAFETY: the path ends with zero and lives longer than the call; the other pointers may be null.
             let handle = unsafe {
                 CreateFileW(
                     path_wide.as_ptr(),
@@ -682,8 +683,10 @@ impl EndpointSession {
             if handle == INVALID_HANDLE_VALUE {
                 return Err(io::Error::last_os_error());
             }
+            // SAFETY: the handle was opened above, and `timestamp` lives longer than the call.
             let updated = unsafe { SetFileTime(handle, null(), null(), &timestamp) } != 0;
             let update_error = (!updated).then(io::Error::last_os_error);
+            // SAFETY: the handle was opened above and is not used after this.
             let closed = unsafe { CloseHandle(handle) } != 0;
             match (update_error, closed) {
                 (Some(error), _) => Err(error),

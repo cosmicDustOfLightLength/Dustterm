@@ -533,6 +533,7 @@ fn set_windows_private_acl(path: &Path, is_directory: bool) -> Result<(), VaultE
     struct TokenHandle(HANDLE);
     impl Drop for TokenHandle {
         fn drop(&mut self) {
+            // SAFETY: the handle was opened for this value and is closed only here.
             unsafe { CloseHandle(self.0) };
         }
     }
@@ -540,16 +541,19 @@ fn set_windows_private_acl(path: &Path, is_directory: bool) -> Result<(), VaultE
     struct AclHandle(*mut windows_sys::Win32::Security::ACL);
     impl Drop for AclHandle {
         fn drop(&mut self) {
+            // SAFETY: Windows allocated the list for this value and it is freed only here.
             unsafe { LocalFree(self.0.cast()) };
         }
     }
 
     let mut token = ptr::null_mut();
+    // SAFETY: `token` is a valid place for the result; the process handle needs no closing.
     if unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) } == 0 {
         return Err(VaultError::from(std::io::Error::last_os_error()));
     }
     let _token = TokenHandle(token);
     let mut required = 0_u32;
+    // SAFETY: with a length of zero Windows only writes the size it needs.
     unsafe {
         GetTokenInformation(token, TokenUser, ptr::null_mut(), 0, &mut required);
     }
@@ -557,6 +561,7 @@ fn set_windows_private_acl(path: &Path, is_directory: bool) -> Result<(), VaultE
         return Err(VaultError::from(std::io::Error::last_os_error()));
     }
     let mut token_user_storage = vec![0_u64; (required as usize).div_ceil(size_of::<u64>())];
+    // SAFETY: the buffer is at least `required` bytes long.
     if unsafe {
         GetTokenInformation(
             token,
@@ -569,6 +574,7 @@ fn set_windows_private_acl(path: &Path, is_directory: bool) -> Result<(), VaultE
     {
         return Err(VaultError::from(std::io::Error::last_os_error()));
     }
+    // SAFETY: Windows filled the buffer with a `TOKEN_USER`; it is aligned to 8 bytes and lives to the end.
     let token_user = unsafe { &*token_user_storage.as_ptr().cast::<TOKEN_USER>() };
     let entry = EXPLICIT_ACCESS_W {
         grfAccessPermissions: 0x001F_01FF,
@@ -587,6 +593,7 @@ fn set_windows_private_acl(path: &Path, is_directory: bool) -> Result<(), VaultE
         },
     };
     let mut acl = ptr::null_mut();
+    // SAFETY: there is one entry, and the user identifier in it points into the buffer above.
     let status = unsafe { SetEntriesInAclW(1, &entry, ptr::null(), &mut acl) };
     if status != ERROR_SUCCESS {
         return Err(VaultError::from(std::io::Error::from_raw_os_error(
@@ -600,6 +607,7 @@ fn set_windows_private_acl(path: &Path, is_directory: bool) -> Result<(), VaultE
         .encode_wide()
         .chain(Some(0))
         .collect::<Vec<_>>();
+    // SAFETY: the path ends with zero and `acl` is the list made above.
     let status = unsafe {
         SetNamedSecurityInfoW(
             path.as_ptr(),

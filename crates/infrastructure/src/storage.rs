@@ -1331,6 +1331,7 @@ fn rename_no_replace(source: &Path, destination: &Path) -> io::Result<()> {
 
         let source = windows_api_path(source)?;
         let destination = windows_api_path(destination)?;
+        // SAFETY: both paths end with zero and live longer than the call.
         let result = unsafe {
             MoveFileExW(
                 source.as_ptr(),
@@ -1352,6 +1353,7 @@ fn rename_no_replace(source: &Path, destination: &Path) -> io::Result<()> {
             .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "path contains NUL"))?;
         let destination = CString::new(destination.as_os_str().as_bytes())
             .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "path contains NUL"))?;
+        // SAFETY: both paths are C strings that live longer than the call.
         let result = unsafe {
             libc::renameat2(
                 libc::AT_FDCWD,
@@ -1376,6 +1378,7 @@ fn rename_no_replace(source: &Path, destination: &Path) -> io::Result<()> {
         let destination = CString::new(destination.as_os_str().as_bytes())
             .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "path contains NUL"))?;
         let result =
+            // SAFETY: both paths are C strings that live longer than the call.
             unsafe { libc::renamex_np(source.as_ptr(), destination.as_ptr(), libc::RENAME_EXCL) };
         if result == 0 {
             Ok(())
@@ -1402,6 +1405,7 @@ fn replace_existing_file(source: &Path, destination: &Path) -> io::Result<()> {
         let source = windows_api_path(source)?;
         let result = replace_when_free(
             || {
+                // SAFETY: both paths end with zero and live longer than the call; the other pointers may be null.
                 let replaced = unsafe {
                     ReplaceFileW(
                         destination.as_ptr(),

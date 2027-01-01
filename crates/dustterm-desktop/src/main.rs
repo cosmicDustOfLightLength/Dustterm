@@ -374,6 +374,7 @@ fn report_fatal_startup_error(message: &str) {
             .encode_wide()
             .chain(once(0))
             .collect::<Vec<_>>();
+        // SAFETY: both texts end with zero and live longer than the call.
         unsafe {
             MessageBoxW(
                 std::ptr::null_mut(),
