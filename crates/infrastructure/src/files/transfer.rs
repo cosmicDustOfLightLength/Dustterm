@@ -750,13 +750,12 @@ impl SftpTransferBackend {
             .await
             .map_err(|error| transfer_error(error, None, None))?,
         };
-        let destination_metadata =
-            destination_session
-                .metadata(&destination)
-                .await
-                .map_err(|error| {
-                    verification_error(error, context.resume_from.clone(), &destination)
-                })?;
+        let (destination, destination_metadata) = destination_session
+            .target_metadata(destination.clone())
+            .await
+            .map_err(|error| {
+                verification_error(error, context.resume_from.clone(), &destination)
+            })?;
         validate_destination(
             request.kind,
             destination_metadata.as_ref(),
@@ -1686,8 +1685,12 @@ impl SftpTransferBackend {
                                 "A directory staging item changed its type during the merge",
                             )));
                         }
-                        match destination_session.metadata(&destination_child).await {
-                            Ok(Some(metadata)) if metadata.kind == FileEntryKind::Directory => {
+                        let (destination_child, existing) = destination_session
+                            .target_metadata(destination_child)
+                            .await
+                            .map_err(CommitFailure::Known)?;
+                        match existing {
+                            Some(metadata) if metadata.kind == FileEntryKind::Directory => {
                                 pending.push(DirectoryMergeFrame {
                                     source: source_child,
                                     destination: destination_child,
@@ -1697,15 +1700,14 @@ impl SftpTransferBackend {
                                 });
                                 continue;
                             }
-                            Ok(Some(_)) => {
+                            Some(_) => {
                                 context.progress.skip(
                                     relative_path(staging, &source_child),
                                     TransferSkipReason::OtherType,
                                 );
                                 continue;
                             }
-                            Ok(None) => {}
-                            Err(error) => return Err(CommitFailure::Known(error)),
+                            None => {}
                         }
                         let created_permissions = source_directory_modes
                             .get(&source_child)
@@ -1773,8 +1775,8 @@ impl SftpTransferBackend {
                         });
                     }
                     FileEntryKind::File => {
-                        let exists = destination_session
-                            .metadata(&destination_child)
+                        let (destination_child, exists) = destination_session
+                            .target_metadata(destination_child)
                             .await
                             .map_err(CommitFailure::Known)?;
                         if exists

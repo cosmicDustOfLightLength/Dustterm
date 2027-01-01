@@ -1,6 +1,10 @@
 //! File access of both ends of a transfer.
 
-use std::{io, sync::Arc, time::UNIX_EPOCH};
+use std::{
+    io,
+    sync::Arc,
+    time::{SystemTime, UNIX_EPOCH},
+};
 
 #[cfg(not(windows))]
 use std::time::Duration;
@@ -358,6 +362,27 @@ impl EndpointSession {
         }
     }
 
+    /// The metadata of a target. When it is a link, the place it leads to becomes the target, so
+    /// the link itself stays. A link that leads nowhere is returned as it is.
+    pub(super) async fn target_metadata(
+        &self,
+        target: FileEndpoint,
+    ) -> AppResult<(FileEndpoint, Option<ObjectMetadata>)> {
+        let metadata = self.metadata(&target).await?;
+        if metadata
+            .as_ref()
+            .is_none_or(|metadata| metadata.kind != FileEntryKind::Symlink)
+        {
+            return Ok((target, metadata));
+        }
+        if let Ok(resolved) = self.canonicalize_source(&target).await
+            && let Some(behind_link) = self.metadata(&resolved).await?
+        {
+            return Ok((resolved, Some(behind_link)));
+        }
+        Ok((target, metadata))
+    }
+
     pub(super) async fn canonicalize_source(
         &self,
         endpoint: &FileEndpoint,
@@ -581,6 +606,9 @@ impl EndpointSession {
                     .set_metadata(
                         path.as_str(),
                         FileAttributes {
+                            // The protocol sends both times together; without this one the file
+                            // would count as last read in 1970.
+                            atime: Some(seconds_now()),
                             mtime: Some(mtime),
                             ..FileAttributes::empty()
                         },
@@ -835,6 +863,12 @@ impl EndpointSession {
             ))),
         }
     }
+}
+
+fn seconds_now() -> u32 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |elapsed| elapsed.as_secs() as u32)
 }
 
 /// FAT disks and some servers have no permissions or times to change; the content still counts.

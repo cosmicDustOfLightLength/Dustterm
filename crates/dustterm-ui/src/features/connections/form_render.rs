@@ -2790,7 +2790,7 @@ fn host_option_toggle(
         }));
     let checkbox = if matches!(option, HostOptionToggle::FollowSourceSymlinks) {
         checkbox.tooltip(crate::locale::text(
-            "Follows source links only; destination writes and deletes never follow links.",
+            "When this is off, links inside a folder are left out. At the target a file is always written to the place its link leads to, and deleting removes only the link.",
         ))
     } else {
         checkbox

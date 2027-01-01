@@ -1297,7 +1297,6 @@ Follow source symbolic links	Podążaj za dowiązaniami w źródle
 Follow terminal directory	Podążaj za katalogiem terminala
 Follow the current SSH terminal directory	Podążaj za katalogiem terminala SSH
 Following current SSH terminal directory (click to pause)	Podąża za katalogiem terminala SSH (kliknij, aby wstrzymać)
-Follows source links only; destination writes and deletes never follow links.	Podąża tylko za dowiązaniami źródła; zapis i usuwanie w miejscu docelowym nigdy nie idą za dowiązaniami.
 Font	Czcionka
 Font ligatures	Ligatury
 Font size	Rozmiar czcionki
@@ -4772,6 +4771,7 @@ Web ports	Porty WWW
 Web server processes	Procesy serwerów WWW
 When a device restarts or is plugged in again, its open tab connects by itself. Works for saved serial hosts too.	Gdy urządzenie się zrestartuje albo podłączysz je ponownie, otwarta karta połączy się sama. Działa też dla zapisanych hostów szeregowych.
 When off, Dustterm starts without tabs and does not save which ones were open.	Po wyłączeniu Dustterm startuje bez kart i nie zapisuje, które były otwarte.
+When this is off, links inside a folder are left out. At the target a file is always written to the place its link leads to, and deleting removes only the link.	Gdy wyłączone, dowiązania w folderze są pomijane. W miejscu docelowym plik zawsze trafia tam, dokąd prowadzi dowiązanie, a usuwanie kasuje tylko samo dowiązanie.
 White	Biały
 Whole word	Cały wyraz
 Wildcard or negated patterns are not imported as separate hosts	Wzorców z gwiazdką lub negacją nie importuje się jako osobnych hostów

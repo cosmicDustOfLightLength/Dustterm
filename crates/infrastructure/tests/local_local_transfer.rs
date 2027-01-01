@@ -884,3 +884,36 @@ async fn difficult_entries_do_not_stop_a_folder() {
         ]
     );
 }
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_link_at_the_target_stays_and_its_file_changes() {
+    let root = tempfile::tempdir().expect("temporary folder");
+    let source = root.path().join("source");
+    std::fs::create_dir(&source).expect("source folder");
+    std::fs::write(source.join("config"), b"new").expect("source file");
+    let destination = root.path().join("destination");
+    std::fs::create_dir(&destination).expect("destination folder");
+    let (service, _, _) = local_transfer_service();
+
+    for (kind, from, to) in [
+        (TransferKind::File, source.join("config"), destination.join("config")),
+        (TransferKind::Directory, source.clone(), destination.clone()),
+    ] {
+        let _ = std::fs::remove_file(destination.join("config"));
+        std::fs::write(destination.join("real"), b"old").expect("old file");
+        std::os::unix::fs::symlink("real", destination.join("config")).expect("link");
+        let summary = run_transfer(
+            &service,
+            request(from, to, kind, ConflictPolicy::Overwrite),
+        )
+        .await;
+        assert_eq!(summary.status, TransferStatus::Succeeded);
+        assert_eq!(summary.skipped.count(), 0);
+        assert!(destination.join("config").is_symlink());
+        assert_eq!(
+            std::fs::read(destination.join("real")).expect("file behind the link"),
+            b"new"
+        );
+    }
+}
