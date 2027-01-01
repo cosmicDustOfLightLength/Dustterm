@@ -1,4 +1,4 @@
-//! Reads and writes the format marker `.kerminal-format.toml`.
+//! Reads and writes the format marker `.dustterm-format.toml`.
 
 use std::{
     fs,
@@ -9,7 +9,7 @@ use std::{
 use dustterm_application::{AppError, AppResult, data_migration::DataMigrationBlocker};
 use serde::{Deserialize, Serialize};
 
-pub(super) const MARKER_FILE_NAME: &str = ".kerminal-format.toml";
+pub(super) const MARKER_FILE_NAME: &str = ".dustterm-format.toml";
 pub(super) const CURRENT_DATA_FORMAT: u32 = 4;
 pub(super) const CURRENT_MIGRATION_CONTRACT: u32 = 5;
 pub(super) const LEGACY_GIT_SYNC_MIGRATION_CONTRACT: u32 = 4;
@@ -53,8 +53,11 @@ pub(super) fn read_marker(root: &Path) -> AppResult<MarkerRead> {
 }
 
 pub(super) fn read_marker_detailed(root: &Path) -> AppResult<MarkerReadDetails> {
-    let path = root.join(MARKER_FILE_NAME);
-    let metadata = match fs::symlink_metadata(&path) {
+    read_marker_file(&root.join(MARKER_FILE_NAME))
+}
+
+pub(super) fn read_marker_file(path: &Path) -> AppResult<MarkerReadDetails> {
+    let metadata = match fs::symlink_metadata(path) {
         Ok(metadata) => metadata,
         Err(error) if error.kind() == io::ErrorKind::NotFound => {
             return Ok(MarkerReadDetails {
@@ -78,7 +81,7 @@ pub(super) fn read_marker_detailed(root: &Path) -> AppResult<MarkerReadDetails> 
         });
     }
     if metadata.len() > MAX_MARKER_BYTES {
-        let file = fs::File::open(&path).map_err(|source| {
+        let file = fs::File::open(path).map_err(|source| {
             AppError::infrastructure_with_source("Reading the user data format marker failed", source)
         })?;
         let mut probe = Vec::new();

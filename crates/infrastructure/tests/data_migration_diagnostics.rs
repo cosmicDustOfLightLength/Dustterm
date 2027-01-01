@@ -50,7 +50,7 @@ fn data_migration_planner_failures_are_sanitized_and_self_heal() {
             .tempdir()
             .unwrap();
         fs::write(
-            root.path().join(".kerminal-format.toml"),
+            root.path().join(".dustterm-format.toml"),
             b"data_format = 4\nmigration_contract = 3\n",
         )
         .unwrap();

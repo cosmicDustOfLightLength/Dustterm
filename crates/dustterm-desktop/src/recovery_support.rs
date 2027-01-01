@@ -105,8 +105,8 @@ pub(crate) fn presentation_for_parts_with_state(
     }
 }
 
-pub(crate) const RECOVERY_DIRECTORY_NAME: &str = ".kerminal-recovery";
-pub(crate) const MIGRATION_DIRECTORY_NAME: &str = ".kerminal-migration";
+pub(crate) const RECOVERY_DIRECTORY_NAME: &str = ".dustterm-recovery";
+pub(crate) const MIGRATION_DIRECTORY_NAME: &str = ".dustterm-migration";
 pub(crate) const PENDING_BACKUP_RECEIPT_NAME: &str = "previous-root-backup.json";
 pub(crate) const MAX_RECOVERY_READ_BYTES: u64 = 64 * 1024;
 

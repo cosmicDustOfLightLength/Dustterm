@@ -26,7 +26,7 @@ fn write_bytes(root: &Path, relative: &str, bytes: &[u8]) {
 fn write_previous_marker(root: &Path, contract: u32) {
     write_bytes(
         root,
-        ".kerminal-format.toml",
+        ".dustterm-format.toml",
         format!("data_format = 4\nmigration_contract = {contract}\n").as_bytes(),
     );
 }
@@ -729,7 +729,7 @@ fn create_current_root() -> tempfile::TempDir {
         .expect("initialize current root");
     assert_eq!(report.outcome, DataMigrationOutcome::Initialized);
     assert_eq!(
-        fs::read(root.path().join(".kerminal-format.toml")).expect("read current marker"),
+        fs::read(root.path().join(".dustterm-format.toml")).expect("read current marker"),
         b"data_format = 4\nmigration_contract = 5\n"
     );
     root
@@ -1001,7 +1001,7 @@ fn current_root_configuration_and_window_self_heal_and_leave_agent_files_alone()
     let root = tempfile::tempdir().unwrap();
     write_bytes(
         root.path(),
-        ".kerminal-format.toml",
+        ".dustterm-format.toml",
         b"data_format = 4\nmigration_contract = 5\n",
     );
     let good_profile = legacy_profile("good", None);
@@ -1077,7 +1077,7 @@ fn current_root_configuration_directories_are_archived_and_configuration_becomes
     let root = tempfile::tempdir().unwrap();
     write_bytes(
         root.path(),
-        ".kerminal-format.toml",
+        ".dustterm-format.toml",
         b"data_format = 4\nmigration_contract = 5\n",
     );
     for (relative, nested) in [
@@ -1131,7 +1131,7 @@ fn current_root_agent_transaction_evidence_is_not_quarantined() {
     let root = tempfile::tempdir().unwrap();
     write_bytes(
         root.path(),
-        ".kerminal-format.toml",
+        ".dustterm-format.toml",
         b"data_format = 4\nmigration_contract = 5\n",
     );
     let evidence = b"{\"schemaVersion\":1,\"phase\":\"prepared\"}";
@@ -1160,10 +1160,10 @@ fn historical_recovery_symlink_is_skipped_when_no_transaction_is_active() {
     let root = tempfile::tempdir().unwrap();
     write_bytes(
         root.path(),
-        ".kerminal-format.toml",
+        ".dustterm-format.toml",
         b"data_format = 4\nmigration_contract = 5\n",
     );
-    let archive = root.path().join(".kerminal-recovery/archive");
+    let archive = root.path().join(".dustterm-recovery/archive");
     let outside = root.path().join("outside");
     fs::create_dir_all(&archive).unwrap();
     fs::create_dir_all(&outside).unwrap();
@@ -1187,18 +1187,18 @@ fn current_root_nonregular_sqlite_and_recovery_file_do_not_block_startup() {
     let root = tempfile::tempdir().unwrap();
     write_bytes(
         root.path(),
-        ".kerminal-format.toml",
+        ".dustterm-format.toml",
         b"data_format = 4\nmigration_contract = 5\n",
     );
     fs::create_dir_all(root.path().join("data/command.sqlite")).unwrap();
-    fs::write(root.path().join(".kerminal-recovery"), b"historical file").unwrap();
+    fs::write(root.path().join(".dustterm-recovery"), b"historical file").unwrap();
     let report = FileDataMigrationRepository::new(root.path())
         .migrate()
         .expect("optional local state must not block current root");
     assert_eq!(report.outcome, DataMigrationOutcome::AlreadyCurrent);
     assert!(root.path().join("data/command.sqlite").is_dir());
     assert_eq!(
-        fs::read(root.path().join(".kerminal-recovery")).unwrap(),
+        fs::read(root.path().join(".dustterm-recovery")).unwrap(),
         b"historical file"
     );
 }

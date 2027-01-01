@@ -21,7 +21,7 @@ use crate::storage::{AtomicCommitError, CommitMode, commit_staged_file};
 
 use super::{FileEdit, marker, recovery::QuarantineItemPlan, sqlite};
 
-pub(super) const MIGRATION_DIRECTORY: &str = ".kerminal-migration";
+pub(super) const MIGRATION_DIRECTORY: &str = ".dustterm-migration";
 const ACTIVE_JOURNAL: &str = "active.json";
 const COMMITTED_RECEIPT: &str = "committed.json";
 const JOURNAL_SCHEMA: u32 = 1;

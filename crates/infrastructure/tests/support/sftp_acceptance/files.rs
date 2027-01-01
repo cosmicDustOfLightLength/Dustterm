@@ -23,7 +23,7 @@ use dustterm_domain::files::{ConflictPolicy, TransferKind, TransferStatus};
 pub(super) async fn exercise_empty_binary_and_atomic_overwrite(
     fixture: &SftpAcceptanceFixture,
 ) -> AcceptanceResult {
-    write_remote_text(fixture, &fixture.workspace, ".kerminal-hidden", "hidden").await?;
+    write_remote_text(fixture, &fixture.workspace, ".dustterm-hidden", "hidden").await?;
     run_stage(
         "files.posix_backslash_names",
         exercise_posix_backslash_names(fixture),
@@ -102,7 +102,7 @@ pub(super) async fn exercise_empty_binary_and_atomic_overwrite(
     let hidden_entry = listing
         .entries
         .iter()
-        .find(|entry| entry.name == ".kerminal-hidden");
+        .find(|entry| entry.name == ".dustterm-hidden");
     require(
         hidden_entry.is_some_and(|entry| entry.is_hidden),
         "SFTP dotfile is not marked hidden",
@@ -1025,7 +1025,7 @@ pub(super) async fn exercise_directory_merge(fixture: &SftpAcceptanceFixture) ->
     )?;
     require(
         !top.entries.iter().any(|entry| {
-            entry.name.contains(".kerminal-owner-") || entry.name.ends_with(".partial")
+            entry.name.contains(".dustterm-owner-") || entry.name.ends_with(".partial")
         }),
         "directory merge exposed an internal staging artifact",
     )?;
@@ -1068,7 +1068,7 @@ pub(super) async fn exercise_directory_merge(fixture: &SftpAcceptanceFixture) ->
     )?;
     require(
         !nested_entries.entries.iter().any(|entry| {
-            entry.name.contains(".kerminal-owner-") || entry.name.ends_with(".partial")
+            entry.name.contains(".dustterm-owner-") || entry.name.ends_with(".partial")
         }),
         "nested merge exposed an internal staging artifact",
     )?;

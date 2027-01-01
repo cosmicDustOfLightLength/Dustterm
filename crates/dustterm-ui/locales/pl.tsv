@@ -2459,6 +2459,7 @@ Rename group	Zmień nazwę grupy
 Rename session	Zmień nazwę sesji
 Rename tmux session	Zmień nazwę sesji tmux
 Rename…	Zmień nazwę…
+Renaming files in the data folder failed; start Dustterm again	Zmiana nazw plików w folderze danych nie powiodła się; uruchom Dustterm ponownie
 Render programming ligatures such as ->, =>, and != when supported by the font.	Pokazuj ligatury takie jak ->, => i !=, jeśli czcionka je obsługuje.
 Rendering	Generowanie
 Repeat the image as a tile.	Powtarza obraz jak kafelki.
@@ -3526,9 +3527,11 @@ The current window's workspace layout will replace the saved layout, discarding 
 The current workflow is running or awaiting confirmation; finish it first	Bieżący scenariusz działa lub czeka na potwierdzenie; najpierw go zakończ
 The current workspace could not be restored	Nie udało się przywrócić bieżącego obszaru roboczego
 The dark and the light theme have their own colors; change the appearance mode to set the other one. Text that could not be read becomes lighter or darker by itself.	Motyw ciemny i jasny mają osobne kolory; żeby ustawić drugi, zmień tryb wyglądu. Tekst, którego nie dałoby się odczytać, sam się rozjaśni lub ściemni.
+The data folder could not be updated: {error}. Close programs that use it and start Dustterm again: {}	Nie udało się zaktualizować folderu danych: {}. Zamknij programy, które go używają, i uruchom Dustterm ponownie: {}
 The data folder does not exist or is not a regular directory	Folder danych nie istnieje lub nie jest zwykłym katalogiem
 The data folder does not exist or is not a regular directory.	Folder danych nie istnieje lub nie jest zwykłym katalogiem.
 The data folder has a migration blocker that needs recovery.	Folder danych ma przeszkodę w migracji, która wymaga odzyskiwania.
+The data folder is in use	Folder danych jest używany
 The data folder is locked or needs recovery. Retry after closing other Dustterm instances, or choose a new folder.	Folder danych jest zablokowany lub wymaga odzyskiwania. Zamknij inne kopie Dustterm i ponów albo wybierz nowy folder.
 The data folder is protected; original files are untouched.	Folder danych jest chroniony; oryginalne pliki są nienaruszone.
 The data folder needs confirmation.	Folder danych wymaga potwierdzenia.

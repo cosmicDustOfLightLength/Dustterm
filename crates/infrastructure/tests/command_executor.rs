@@ -61,7 +61,7 @@ fn stage_creation_releases_phase_lock_before_connecting() {
                         runtime: dustterm_domain::files::ContainerRuntime::Docker,
                         container_id: "isolated-fixture".to_owned(),
                         path: dustterm_domain::files::RemotePath::parse_container(
-                            "/tmp/.kerminal-stage",
+                            "/tmp/.dustterm-stage",
                         )
                         .expect("valid stage path"),
                     },

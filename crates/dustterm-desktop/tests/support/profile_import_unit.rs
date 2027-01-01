@@ -54,7 +54,7 @@ fn dry_run_is_read_only_and_apply_is_idempotent() {
     fs::create_dir_all(source.join("profiles")).unwrap();
     fs::create_dir(&target).unwrap();
     fs::write(
-        target.join(".kerminal-format.toml"),
+        target.join(".dustterm-format.toml"),
         b"data_format = 4\nmigration_contract = 5\n",
     )
     .unwrap();

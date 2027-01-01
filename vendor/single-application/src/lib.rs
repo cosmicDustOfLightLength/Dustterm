@@ -192,7 +192,7 @@ where
     }
 }
 
-// Kerminal listener-lifecycle patch.
+// Listener-lifecycle patch for Dustterm.
 
 impl<T> Deref for PrimaryInstance<T>
 where

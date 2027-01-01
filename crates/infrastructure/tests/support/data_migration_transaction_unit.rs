@@ -101,12 +101,12 @@ impl Drop for RelativeRoot {
 #[test]
 fn migration_staging_protects_long_relative_paths() {
     let relative = RelativeRoot(PathBuf::from(format!(
-        "./.kerminal-migration-acl-test-{}",
+        "./.dustterm-migration-acl-test-{}",
         Uuid::new_v4().simple()
     )));
     let path = relative
         .0
-        .join(".kerminal-migration")
+        .join(".dustterm-migration")
         .join(Uuid::new_v4().to_string())
         .join("staged/managed/profiles")
         .join(format!("standard-{}.toml", "a".repeat(64)));
@@ -434,7 +434,7 @@ fn uncertain_journal_publish_preserves_recovery_material() {
 #[test]
 fn fresh_root_migrates_and_then_is_idempotent() {
     let relative = RelativeRoot(PathBuf::from(format!(
-        "./.kerminal-migration-test-{}",
+        "./.dustterm-migration-test-{}",
         Uuid::new_v4().simple()
     )));
     fs::create_dir_all(&relative.0).unwrap();
@@ -871,7 +871,7 @@ fn previous_pending_journal_resumes_then_upgrades_before_returning() {
     assert!(first_backup.join("committed.json").is_file());
     let second_backup = root.path().join(&report.backup_relative_paths[1]);
     assert_eq!(
-        fs::read(second_backup.join("before/managed/.kerminal-format.toml"))
+        fs::read(second_backup.join("before/managed/.dustterm-format.toml"))
             .unwrap(),
         marker::previous_marker_bytes(),
     );
@@ -902,7 +902,7 @@ fn previous_marker_upgrade_backs_up_exact_source_and_is_idempotent() {
         fs::read(
             root.path()
                 .join(&report.backup_relative_paths[0])
-                .join("before/managed/.kerminal-format.toml")
+                .join("before/managed/.dustterm-format.toml")
         )
         .unwrap(),
         original,
@@ -977,13 +977,13 @@ fn migration_report_backup_collection_is_backward_compatible() {
         DataMigrationOutcome::Migrated,
         1,
         false,
-        Some(".kerminal-migration/example".to_owned()),
+        Some(".dustterm-migration/example".to_owned()),
     );
     let encoded = serde_json::to_value(report).unwrap();
-    assert_eq!(encoded["backupRelativePath"], ".kerminal-migration/example");
+    assert_eq!(encoded["backupRelativePath"], ".dustterm-migration/example");
     assert_eq!(
         encoded["backupRelativePaths"][0],
-        ".kerminal-migration/example"
+        ".dustterm-migration/example"
     );
 }
 

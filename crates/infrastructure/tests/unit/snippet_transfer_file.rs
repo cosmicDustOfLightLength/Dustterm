@@ -50,7 +50,7 @@ fn readback_requires_exact_regular_file_contents() {
 fn unknown_unconfirmed_export_retains_recovery_copy() {
     let directory = tempdir().expect("temporary directory");
     let target = directory.path().join("snippets.json");
-    let staging = directory.path().join(".kerminal-snippets-test.tmp");
+    let staging = directory.path().join(".dustterm-snippets-test.tmp");
     let source = br#"{"schemaVersion":1,"snippets":[{"title":"new"}]}"#;
     fs::write(&target, b"old export").expect("write old target");
     fs::write(&staging, source).expect("write staged export");
@@ -70,7 +70,7 @@ fn unknown_unconfirmed_export_retains_recovery_copy() {
 fn unknown_export_with_exact_readback_confirms_and_cleans_stage() {
     let directory = tempdir().expect("temporary directory");
     let target = directory.path().join("snippets.json");
-    let staging = directory.path().join(".kerminal-snippets-test.tmp");
+    let staging = directory.path().join(".dustterm-snippets-test.tmp");
     let source = br#"{"schemaVersion":1,"snippets":[{"title":"new"}]}"#;
     fs::write(&target, source).expect("write committed target");
     fs::write(&staging, source).expect("write leftover stage");

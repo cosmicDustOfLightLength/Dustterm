@@ -97,8 +97,8 @@ async fn missing_aad_migrates_without_key_and_preserves_ciphertext_bytes() {
         fs::read(&vault_path).unwrap(),
         original_bytes
     );
-    assert!(!root.path().join(".kerminal-format.toml").exists());
-    assert!(!root.path().join(".kerminal-migration").exists());
+    assert!(!root.path().join(".dustterm-format.toml").exists());
+    assert!(!root.path().join(".dustterm-migration").exists());
 
     let report = repository.migrate().unwrap();
     assert_eq!(report.outcome, DataMigrationOutcome::Migrated);
@@ -178,7 +178,7 @@ fn aggregate_vault_above_sixteen_mib_migrates_without_changing_ciphertext() {
         fs::read(&vault_path).unwrap(),
         original_bytes
     );
-    assert!(!root.path().join(".kerminal-migration").exists());
+    assert!(!root.path().join(".dustterm-migration").exists());
 
     let report = repository.migrate().unwrap();
     assert_eq!(report.outcome, DataMigrationOutcome::Migrated);
@@ -263,7 +263,7 @@ fn invalid_nonempty_aad_is_quarantined_without_overwrite() {
             original_bytes
         );
         assert!(!vault_path.exists());
-        assert!(root.path().join(".kerminal-format.toml").exists());
+        assert!(root.path().join(".dustterm-format.toml").exists());
     }
 }
 
@@ -271,7 +271,7 @@ fn invalid_nonempty_aad_is_quarantined_without_overwrite() {
 fn corrupt_key_is_structurally_quarantined_before_profile_environment_sealing() {
     let root = tempfile::tempdir().unwrap();
     fs::write(
-        root.path().join(".kerminal-format.toml"),
+        root.path().join(".dustterm-format.toml"),
         b"data_format = 4\nmigration_contract = 2\n",
     )
     .unwrap();
@@ -355,5 +355,5 @@ fn future_vault_schema_is_quarantined_without_overwrite() {
         original_bytes
     );
     assert!(!vault_path.exists());
-    assert!(root.path().join(".kerminal-format.toml").exists());
+    assert!(root.path().join(".dustterm-format.toml").exists());
 }

@@ -69,17 +69,17 @@ struct PodmanFixture {
 
 impl PodmanFixture {
     fn from_environment() -> Result<Self, Box<dyn Error>> {
-        let engine = required_environment("KERM_ACCEPT_CONTAINER_ENGINE")?;
-        let name = required_environment("KERM_ACCEPT_CONTAINER_NAME")?;
-        let container_id = required_environment("KERM_ACCEPT_CONTAINER_ID")?;
-        let image = required_environment("KERM_ACCEPT_CONTAINER_IMAGE")?;
-        let image_id = required_environment("KERM_ACCEPT_CONTAINER_IMAGE_ID")?;
+        let engine = required_environment("DUSTTERM_ACCEPT_CONTAINER_ENGINE")?;
+        let name = required_environment("DUSTTERM_ACCEPT_CONTAINER_NAME")?;
+        let container_id = required_environment("DUSTTERM_ACCEPT_CONTAINER_ID")?;
+        let image = required_environment("DUSTTERM_ACCEPT_CONTAINER_IMAGE")?;
+        let image_id = required_environment("DUSTTERM_ACCEPT_CONTAINER_IMAGE_ID")?;
         let image_id = normalize_oci_image_id(&image_id)
             .ok_or_else(|| io_error("fixture image ID is not a valid SHA-256 digest"))?;
-        let network = required_environment("KERM_ACCEPT_CONTAINER_NETWORK")?;
+        let network = required_environment("DUSTTERM_ACCEPT_CONTAINER_NETWORK")?;
         let fixture_root =
-            PathBuf::from(required_environment("KERM_ACCEPT_CONTAINER_FIXTURE_ROOT")?);
-        let socket = required_environment("KERM_ACCEPT_CONTAINER_SOCKET")?;
+            PathBuf::from(required_environment("DUSTTERM_ACCEPT_CONTAINER_FIXTURE_ROOT")?);
+        let socket = required_environment("DUSTTERM_ACCEPT_CONTAINER_SOCKET")?;
 
         if engine != "podman"
             || name != FIXTURE_NAME

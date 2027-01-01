@@ -1156,7 +1156,7 @@ async fn read_file_bounded(
 }
 
 fn temporary_remote_sibling(path: &RemotePath) -> AppResult<RemotePath> {
-    let suffix = format!(".kerminal-edit-{}.partial", Uuid::new_v4());
+    let suffix = format!(".dustterm-edit-{}.partial", Uuid::new_v4());
     path.parent()
         .and_then(|parent| parent.join_name(&suffix).ok())
         .ok_or_else(|| AppError::invalid("A staging file cannot be created next to the remote file path"))

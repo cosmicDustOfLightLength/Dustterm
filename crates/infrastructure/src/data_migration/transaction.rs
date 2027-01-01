@@ -1181,7 +1181,7 @@ fn pending_path(target: &Path, operation_id: &str, index: usize) -> AppResult<Pa
         .file_name()
         .ok_or_else(|| AppError::invalid("The migration target has no file name"))?;
     Ok(target.with_file_name(format!(
-        ".{}.kerminal-{operation_id}-{index}.pending",
+        ".{}.dustterm-{operation_id}-{index}.pending",
         name.to_string_lossy()
     )))
 }

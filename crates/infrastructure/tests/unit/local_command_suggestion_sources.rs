@@ -56,7 +56,7 @@ fn initialize_repository(cwd: &Path) {
             "-c",
             "commit.gpgsign=false",
             "-c",
-            "core.hooksPath=.kerminal-no-hooks",
+            "core.hooksPath=.dustterm-no-hooks",
             "commit",
             "--quiet",
             "--allow-empty",

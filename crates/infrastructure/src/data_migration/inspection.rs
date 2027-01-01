@@ -589,7 +589,7 @@ fn has_dustterm_signature(
         "settings.toml",
         "storage-manifest.toml",
         ".storage-transactions",
-        ".kerminal-migration",
+        ".dustterm-migration",
         "logs",
         "agents",
         "sync",
@@ -631,13 +631,14 @@ fn has_dustterm_signature(
 
 fn has_dustterm_recovery_history(root: &Path) -> AppResult<bool> {
     Ok(matches!(
-        std::fs::symlink_metadata(root.join(".kerminal-recovery")),
+        std::fs::symlink_metadata(root.join(".dustterm-recovery")),
         Ok(metadata) if metadata.is_dir() && !metadata.file_type().is_symlink()
     ))
 }
 
 fn is_orphan_staging_residue(name: &str) -> bool {
-    name.strip_prefix(".kerminal-quarantine-")
+    name.strip_prefix(".dustterm-quarantine-")
+        .or_else(|| name.strip_prefix(super::old_names::OLD_STAGING_PREFIX))
         .and_then(|rest| rest.strip_suffix(".staging"))
         .is_some_and(|id| !id.is_empty())
 }
@@ -947,14 +948,14 @@ fn read_root_entries(root: &Path) -> AppResult<Vec<String>> {
         let name = item.file_name().to_string_lossy().into_owned();
         if matches!(
             name.as_str(),
-            ".kerminal-recovery" | ".DS_Store" | "Thumbs.db" | "desktop.ini"
+            ".dustterm-recovery" | ".DS_Store" | "Thumbs.db" | "desktop.ini"
         ) {
             continue;
         }
         if name == ".storage.lock" && is_valid_storage_lock(root)? {
             continue;
         }
-        if name == ".kerminal-migration" && is_empty_migration_directory(root)? {
+        if name == ".dustterm-migration" && is_empty_migration_directory(root)? {
             continue;
         }
         if is_orphan_staging_residue(&name) {
@@ -984,7 +985,7 @@ fn is_valid_storage_lock(root: &Path) -> AppResult<bool> {
 }
 
 fn is_empty_migration_directory(root: &Path) -> AppResult<bool> {
-    let path = root.join(".kerminal-migration");
+    let path = root.join(".dustterm-migration");
     let metadata = match fs::symlink_metadata(&path) {
         Ok(metadata) => metadata,
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(false),
@@ -1403,7 +1404,7 @@ fn issue_for_blocker(blocker: &DataMigrationBlocker) -> DataMigrationIssue {
             "corrupt_migration_journal",
             DataMigrationSubsystem::MigrationJournal,
             RecoveryImpact::Notice,
-            safe_relative_path(".kerminal-migration/active.json"),
+            safe_relative_path(".dustterm-migration/active.json"),
             true,
             None,
         ),
@@ -1472,7 +1473,7 @@ fn issue_for_blocker(blocker: &DataMigrationBlocker) -> DataMigrationIssue {
             "orphaned_migration_data",
             DataMigrationSubsystem::MigrationJournal,
             RecoveryImpact::Notice,
-            safe_relative_path(".kerminal-migration"),
+            safe_relative_path(".dustterm-migration"),
             true,
             None,
         ),
@@ -1584,14 +1585,14 @@ fn plans_for_blocker(
         ),
         DataMigrationBlocker::CorruptMigrationJournal => (
             DataMigrationSubsystem::MigrationJournal,
-            vec![".kerminal-migration/active.json"],
+            vec![".dustterm-migration/active.json"],
             "corrupt_migration_journal",
             RecoveryImpact::Notice,
             None,
         ),
         DataMigrationBlocker::OrphanedMigrationData => (
             DataMigrationSubsystem::MigrationJournal,
-            vec![".kerminal-migration"],
+            vec![".dustterm-migration"],
             "orphaned_migration_data",
             RecoveryImpact::Notice,
             None,
@@ -1684,7 +1685,7 @@ fn subsystem_for_path(path: &str) -> DataMigrationSubsystem {
     if normalized == marker::MARKER_FILE_NAME {
         return DataMigrationSubsystem::FormatMarker;
     }
-    if normalized == ".kerminal-migration" || normalized.starts_with(".kerminal-migration/") {
+    if normalized == ".dustterm-migration" || normalized.starts_with(".dustterm-migration/") {
         return DataMigrationSubsystem::MigrationJournal;
     }
     if normalized == "storage-manifest.toml"

@@ -16,7 +16,7 @@ static NEXT_INSTANCE: AtomicU64 = AtomicU64::new(1);
 
 fn unique_instance_id() -> String {
     let sequence = NEXT_INSTANCE.fetch_add(1, Ordering::Relaxed);
-    format!("kerminal-listener-test-{}-{sequence}", std::process::id())
+    format!("dustterm-listener-test-{}-{sequence}", std::process::id())
 }
 
 #[test]

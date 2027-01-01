@@ -752,7 +752,7 @@ fn staging_root_for(destination: &Path, owner: &str) -> AppResult<PathBuf> {
     let parent = destination
         .parent()
         .ok_or_else(|| AppError::invalid("The local target has no parent directory"))?;
-    Ok(parent.join(format!(".kerminal-transfer-{owner}.stage")))
+    Ok(parent.join(format!(".dustterm-transfer-{owner}.stage")))
 }
 
 fn safe_owner(value: &str) -> String {

@@ -233,7 +233,7 @@ fn mismatched_source_blocks_legacy_and_current_migration_without_changing_data()
 
             let root = tempfile::tempdir().unwrap();
             let session_path = root.path().join("workspace/session.json");
-            let marker_path = root.path().join(".kerminal-format.toml");
+            let marker_path = root.path().join(".dustterm-format.toml");
             fs::create_dir_all(session_path.parent().unwrap()).unwrap();
             fs::write(&session_path, &bytes).unwrap();
             let marker = format!("data_format = 4\nmigration_contract = {contract}\n");

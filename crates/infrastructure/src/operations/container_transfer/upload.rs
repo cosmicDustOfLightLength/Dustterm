@@ -40,7 +40,7 @@ use super::{
 
 const ARCHIVE_BUFFER_CHUNKS: usize = 8;
 const ARCHIVE_CHUNK_BYTES: usize = 32 * 1024;
-const STAGE_SCRIPT: &str = "set -eu; stage=$1; owner=$2; marker=\"$stage/.kerminal-owner\"; [ -d \"$stage\" ] && [ ! -L \"$stage\" ] || exit 40; [ -f \"$marker\" ] && [ ! -L \"$marker\" ] && [ \"$(cat -- \"$marker\")\" = \"$owner\" ] || exit 41; [ ! -e \"$stage/payload\" ] && [ ! -L \"$stage/payload\" ] || exit 42; mkdir -- \"$stage/payload\"; tar -x -f - -C \"$stage/payload\" --no-same-owner --no-same-permissions";
+const STAGE_SCRIPT: &str = "set -eu; stage=$1; owner=$2; marker=\"$stage/.dustterm-owner\"; [ -d \"$stage\" ] && [ ! -L \"$stage\" ] || exit 40; [ -f \"$marker\" ] && [ ! -L \"$marker\" ] && [ \"$(cat -- \"$marker\")\" = \"$owner\" ] || exit 41; [ ! -e \"$stage/payload\" ] && [ ! -L \"$stage/payload\" ] || exit 42; mkdir -- \"$stage/payload\"; tar -x -f - -C \"$stage/payload\" --no-same-owner --no-same-permissions";
 const MKDIR_SCRIPT: &str = "set -eu; d=$1; if [ -L \"$d\" ]; then exit 42; elif [ -d \"$d\" ]; then exit 43; elif [ -e \"$d\" ]; then exit 41; else mkdir -- \"$d\"; fi";
 const COMMIT_FILE_SCRIPT: &str = "set -eu; s=$1; d=$2; overwrite=$3; [ -f \"$s\" ] && [ ! -L \"$s\" ] || exit 40; if [ -L \"$d\" ]; then exit 42; fi; if [ -e \"$d\" ]; then [ \"$overwrite\" = yes ] && [ -f \"$d\" ] || exit 41; fi; if [ \"$overwrite\" = yes ]; then mv -fT -- \"$s\" \"$d\"; else mv -nT -- \"$s\" \"$d\"; [ ! -e \"$s\" ] || exit 41; fi";
 
@@ -127,7 +127,7 @@ pub(super) async fn upload(
         .into());
     }
     let owner = stage_owner_marker(&context.transfer_id);
-    let stage_name = format!(".kerminal-{owner}.stage");
+    let stage_name = format!(".dustterm-{owner}.stage");
     let stage_path = remote_child(&parent, &stage_name)
         .map_err(|error| app_failure(error, Some(destination.clone()), false))?;
     let stage_endpoint = endpoint_at(&destination, stage_path.clone())

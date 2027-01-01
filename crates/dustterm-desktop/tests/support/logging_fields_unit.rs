@@ -172,22 +172,22 @@ fn migration_summary_preserves_counts_without_recovery_paths_or_payloads() {
         outcome: DataMigrationOutcome::Migrated,
         changed_file_count: 3,
         resumed: true,
-        backup_relative_path: Some(".kerminal-recovery/private-backup".to_owned()),
-        backup_relative_paths: vec![".kerminal-recovery/private-backup".to_owned()],
+        backup_relative_path: Some(".dustterm-recovery/private-backup".to_owned()),
+        backup_relative_paths: vec![".dustterm-recovery/private-backup".to_owned()],
         recovery_summary: Some(StartupRecoverySummary {
-            recovery_dir_relative_path: Some(".kerminal-recovery/private-backup".to_owned()),
+            recovery_dir_relative_path: Some(".dustterm-recovery/private-backup".to_owned()),
             items: vec![
                 RecoveredItem {
                     subsystem: DataMigrationSubsystem::Configuration,
                     original_relative_path: "snippets/private-manifest.json".to_owned(),
-                    backup_relative_path: ".kerminal-recovery/private-manifest.json".to_owned(),
+                    backup_relative_path: ".dustterm-recovery/private-manifest.json".to_owned(),
                     reason_code: "legacy_residue".to_owned(),
                     impact: RecoveryImpact::Notice,
                 },
                 RecoveredItem {
                     subsystem: DataMigrationSubsystem::Configuration,
                     original_relative_path: "settings.toml".to_owned(),
-                    backup_relative_path: ".kerminal-recovery/settings.toml".to_owned(),
+                    backup_relative_path: ".dustterm-recovery/settings.toml".to_owned(),
                     reason_code: "../private-reason".to_owned(),
                     impact: RecoveryImpact::ConfigurationReadOnly,
                 },

@@ -209,8 +209,8 @@ impl Drop for DragInputAttachment {
 }
 
 pub(crate) fn drag_diagnostic(stage: impl std::fmt::Display) {
-    if std::env::var_os("KERMINAL_EXTERNAL_DRAG_DIAGNOSTICS").is_some_and(|value| value == "1") {
-        eprintln!("KERMINAL_EXTERNAL_DRAG {stage}");
+    if std::env::var_os("DUSTTERM_EXTERNAL_DRAG_DIAGNOSTICS").is_some_and(|value| value == "1") {
+        eprintln!("DUSTTERM_EXTERNAL_DRAG {stage}");
     }
 }
 

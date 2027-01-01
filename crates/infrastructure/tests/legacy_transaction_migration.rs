@@ -49,7 +49,7 @@ fn completed_legacy_archives_migrate_without_replaying_or_deleting_them() {
         assert_eq!(inspection.readiness, DataMigrationReadiness::Legacy);
         assert!(inspection.blockers.is_empty());
         assert!(!root.path().join(".storage.lock").exists());
-        assert!(!root.path().join(".kerminal-migration").exists());
+        assert!(!root.path().join(".dustterm-migration").exists());
         repository.migrate().unwrap();
         assert_eq!(
             fs::read_to_string(root.path().join("storage-manifest.toml")).unwrap(),

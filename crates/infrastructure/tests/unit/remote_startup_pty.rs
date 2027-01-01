@@ -23,8 +23,8 @@ const OSC_A: &[u8] = b"\x1b]133;A\x07";
 const OSC_B: &[u8] = b"\x1b]133;B\x07";
 const OSC_C: &[u8] = b"\x1b]133;C\x07";
 const OSC_D_ZERO: &[u8] = b"\x1b]133;D;0\x07";
-const CWD_OK_TOKEN: &str = "KERM_CWD_OK_91F2";
-const CWD_WRONG_TOKEN: &str = "KERM_CWD_WRONG_61D0";
+const CWD_OK_TOKEN: &str = "DUSTTERM_CWD_OK_91F2";
+const CWD_WRONG_TOKEN: &str = "DUSTTERM_CWD_WRONG_61D0";
 
 fn find_shell(program: &str) -> Option<PathBuf> {
     std::env::split_paths(&std::env::var_os("PATH")?)

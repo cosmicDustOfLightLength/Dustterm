@@ -21,7 +21,7 @@ impl MigrationFixture {
     fn new() -> Self {
         let temporary_root = tempfile::tempdir().expect("create isolated migration root");
         let root = temporary_root.path().to_path_buf();
-        let migration_root = root.join(".kerminal-migration");
+        let migration_root = root.join(".dustterm-migration");
         fs::create_dir_all(&migration_root).expect("create migration root");
         let operation_dir = migration_root.join(Uuid::new_v4().hyphenated().to_string());
         fs::create_dir(&operation_dir).expect("create operation directory");
@@ -248,7 +248,7 @@ fn checkpointed_wal_without_sidecars_is_read_without_creating_source_files() {
         fixture.root = fixture.root.join("\u{4e2d}\u{6587} # WAL%");
         fixture.operation_dir = fixture
             .root
-            .join(".kerminal-migration")
+            .join(".dustterm-migration")
             .join(Uuid::new_v4().hyphenated().to_string());
         fs::create_dir_all(&fixture.operation_dir).expect("isolated encoded-path operation");
         if version == 2 {

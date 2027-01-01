@@ -1,4 +1,4 @@
-// Modified for Kerminal and Dustterm
+// Modified for Dustterm
 use crate::{Child, ChildKiller, ExitStatus};
 use anyhow::Context as _;
 use std::io::{Error as IoError, Result as IoResult};

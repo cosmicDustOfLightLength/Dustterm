@@ -53,10 +53,10 @@ struct OpenSshFixtureConfig {
 
 impl OpenSshFixtureConfig {
     fn from_environment() -> Result<Self, Box<dyn Error>> {
-        let target = std::env::var("KERM_ACCEPT_SSH_TARGET")?.parse()?;
-        let username = std::env::var("KERM_ACCEPT_SSH_USERNAME")?;
-        let private_key_file = required_path("KERM_ACCEPT_SSH_PRIVATE_KEY_FILE")?;
-        let known_hosts_file = required_path("KERM_ACCEPT_SSH_KNOWN_HOSTS_FILE")?;
+        let target = std::env::var("DUSTTERM_ACCEPT_SSH_TARGET")?.parse()?;
+        let username = std::env::var("DUSTTERM_ACCEPT_SSH_USERNAME")?;
+        let private_key_file = required_path("DUSTTERM_ACCEPT_SSH_PRIVATE_KEY_FILE")?;
+        let known_hosts_file = required_path("DUSTTERM_ACCEPT_SSH_KNOWN_HOSTS_FILE")?;
         if username.trim().is_empty() {
             return Err("the isolated SSH fixture username must not be empty".into());
         }
@@ -325,7 +325,7 @@ async fn openssh_routes_exec_pty_isolation_and_cancellation() -> Result<(), Box<
     let mut lease = LeaseGuard::new(lease);
     let (stdout, stderr, exit_code) = collect_script(
         lease.lease(),
-        "printf 'KERM_OPENSSH_STDOUT'; printf 'KERM_OPENSSH_STDERR' >&2; exit 23",
+        "printf 'DUSTTERM_OPENSSH_STDOUT'; printf 'DUSTTERM_OPENSSH_STDERR' >&2; exit 23",
     )
     .await?;
     lease
@@ -341,13 +341,13 @@ async fn openssh_routes_exec_pty_isolation_and_cancellation() -> Result<(), Box<
         })?;
     assert!(
         stdout
-            .windows(b"KERM_OPENSSH_STDOUT".len())
-            .any(|window| { window == b"KERM_OPENSSH_STDOUT" })
+            .windows(b"DUSTTERM_OPENSSH_STDOUT".len())
+            .any(|window| { window == b"DUSTTERM_OPENSSH_STDOUT" })
     );
     assert!(
         stderr
-            .windows(b"KERM_OPENSSH_STDERR".len())
-            .any(|window| { window == b"KERM_OPENSSH_STDERR" })
+            .windows(b"DUSTTERM_OPENSSH_STDERR".len())
+            .any(|window| { window == b"DUSTTERM_OPENSSH_STDERR" })
     );
     assert_eq!(exit_code, Some(23));
 
@@ -391,7 +391,7 @@ async fn openssh_routes_exec_pty_isolation_and_cancellation() -> Result<(), Box<
                 size: terminal_size,
                 environment: BTreeMap::new(),
                 command: Some(
-                    "printf 'KERM_PTY_B_START'; sleep 1; printf 'KERM_PTY_B_ALIVE'".to_owned(),
+                    "printf 'DUSTTERM_PTY_B_START'; sleep 1; printf 'DUSTTERM_PTY_B_ALIVE'".to_owned(),
                 ),
                 program: None,
                 args: Vec::new(),
@@ -404,11 +404,11 @@ async fn openssh_routes_exec_pty_isolation_and_cancellation() -> Result<(), Box<
     terminal_a
         .close(Instant::now() + Duration::from_secs(10))
         .await?;
-    let terminal_output = read_until_marker(terminal_b.transport(), b"KERM_PTY_B_ALIVE").await?;
+    let terminal_output = read_until_marker(terminal_b.transport(), b"DUSTTERM_PTY_B_ALIVE").await?;
     assert!(
         terminal_output
-            .windows(b"KERM_PTY_B_ALIVE".len())
-            .any(|window| window == b"KERM_PTY_B_ALIVE")
+            .windows(b"DUSTTERM_PTY_B_ALIVE".len())
+            .any(|window| window == b"DUSTTERM_PTY_B_ALIVE")
     );
     terminal_b
         .close(Instant::now() + Duration::from_secs(10))
@@ -453,10 +453,10 @@ async fn openssh_routes_exec_pty_isolation_and_cancellation() -> Result<(), Box<
 #[ignore = "requires a task-private direct OpenSSH fixture"]
 async fn openssh_active_pty_close_and_lease_retire() -> Result<(), Box<dyn Error>> {
     let fixture = OpenSshFixtureConfig {
-        target: std::env::var("KERM_ACCEPT_SSH_TARGET")?.parse()?,
-        username: std::env::var("KERM_ACCEPT_SSH_USERNAME")?,
-        private_key_file: required_path("KERM_ACCEPT_SSH_PRIVATE_KEY_FILE")?,
-        known_hosts_file: required_path("KERM_ACCEPT_SSH_KNOWN_HOSTS_FILE")?,
+        target: std::env::var("DUSTTERM_ACCEPT_SSH_TARGET")?.parse()?,
+        username: std::env::var("DUSTTERM_ACCEPT_SSH_USERNAME")?,
+        private_key_file: required_path("DUSTTERM_ACCEPT_SSH_PRIVATE_KEY_FILE")?,
+        known_hosts_file: required_path("DUSTTERM_ACCEPT_SSH_KNOWN_HOSTS_FILE")?,
     };
     let credentials: Arc<dyn CredentialResolver> = Arc::new(FixtureKeyResolver {
         reference: CredentialRef::new(KEY_REFERENCE)?,

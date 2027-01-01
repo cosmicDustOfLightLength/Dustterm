@@ -753,7 +753,7 @@ fn staging_name_matches(endpoint: &FileEndpoint, owner: &TransferId, allow_child
             .remote_path()
             .and_then(|path| path.as_str().rsplit('/').next()),
     };
-    let Some(name) = name else {
+    let Some(name) = name.and_then(super::strip_temporary_prefix) else {
         return false;
     };
     let owner: String = owner
@@ -767,11 +767,11 @@ fn staging_name_matches(endpoint: &FileEndpoint, owner: &TransferId, allow_child
             }
         })
         .collect();
-    let prefix = format!(".kerminal-transfer-{owner}-");
+    let prefix = format!("transfer-{owner}-");
     name.strip_prefix(&prefix)
         .or_else(|| {
             allow_child
-                .then(|| name.strip_prefix(".kerminal-file-"))
+                .then(|| name.strip_prefix("file-"))
                 .flatten()
         })
         .and_then(|nonce| nonce.strip_suffix(".partial"))

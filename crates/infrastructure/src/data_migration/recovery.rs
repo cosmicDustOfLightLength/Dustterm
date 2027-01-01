@@ -1,4 +1,4 @@
-//! Moves data that cannot be migrated to `.kerminal-recovery/`. If a backup fails, the original is
+//! Moves data that cannot be migrated to `.dustterm-recovery/`. If a backup fails, the original is
 //! never deleted or overwritten.
 
 use std::{
@@ -28,14 +28,14 @@ use crate::storage::{
 
 use super::{FileDataMigrationRepository, journal};
 
-pub(super) const RECOVERY_DIRECTORY: &str = ".kerminal-recovery";
+pub(super) const RECOVERY_DIRECTORY: &str = ".dustterm-recovery";
 const RECOVERY_SCHEMA: u32 = 1;
 const MAX_QUARANTINE_ENTRIES: usize = 100_000;
 const MAX_QUARANTINE_DEPTH: usize = 64;
 const COPY_BUFFER_BYTES: usize = 64 * 1024;
 const STAGING_INTENT_PREFIX: &str = "staging-intent-";
 const STAGING_INTENT_SUFFIX: &str = ".json";
-const STAGING_PATH_PREFIX: &str = ".kerminal-quarantine-";
+const STAGING_PATH_PREFIX: &str = ".dustterm-quarantine-";
 const STAGING_PATH_SUFFIX: &str = ".staging";
 const PENDING_BACKUP_RECEIPT_FILE: &str = "previous-root-backup.json";
 const MAX_RECOVERY_METADATA_BYTES: u64 = 64 * 1024;
@@ -480,6 +480,7 @@ fn read_staging_intent(root: &Path, path: &Path) -> AppResult<ResolvedStagingInt
 
 fn valid_staging_file_name(name: &str) -> bool {
     name.strip_prefix(STAGING_PATH_PREFIX)
+        .or_else(|| name.strip_prefix(super::old_names::OLD_STAGING_PREFIX))
         .and_then(|rest| rest.strip_suffix(STAGING_PATH_SUFFIX))
         .is_some_and(|id| Uuid::parse_str(id).is_ok_and(|uuid| uuid.simple().to_string() == id))
 }

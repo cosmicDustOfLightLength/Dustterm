@@ -292,11 +292,11 @@ async fn probe_remote_shell(
     let deadline = tokio::time::Instant::now() + timeout;
     let cleanup_deadline = deadline + SHELL_PROBE_CLOSE_TIMEOUT;
     let nonce = Uuid::new_v4().simple().to_string();
-    let bash_marker = format!("KERM_BASH_{nonce}");
-    let zsh_marker = format!("KERM_ZSH_{nonce}");
-    let posix_marker = format!("KERM_POSIX_{nonce}");
-    let fish_marker = format!("KERM_FISH_{nonce}");
-    let powershell_marker = format!("KERM_POWERSHELL_{nonce}");
+    let bash_marker = format!("DUSTTERM_BASH_{nonce}");
+    let zsh_marker = format!("DUSTTERM_ZSH_{nonce}");
+    let posix_marker = format!("DUSTTERM_POSIX_{nonce}");
+    let fish_marker = format!("DUSTTERM_FISH_{nonce}");
+    let powershell_marker = format!("DUSTTERM_POWERSHELL_{nonce}");
     let posix_command = format!(
         "if [ -n \"${{BASH_VERSION-}}\" ]; then printf '%s\\n' '{bash_marker}'; elif [ -n \"${{ZSH_VERSION-}}\" ]; then printf '%s\\n' '{zsh_marker}'; else printf '%s\\n' '{posix_marker}'; fi"
     );

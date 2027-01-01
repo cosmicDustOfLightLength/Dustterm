@@ -224,7 +224,7 @@ fn reconcile_unknown_export_commit(
 fn create_staging_file(parent: &Path) -> AppResult<(PathBuf, File)> {
     for _ in 0..8 {
         let staging = parent.join(format!(
-            ".kerminal-snippets-{}.tmp",
+            ".dustterm-snippets-{}.tmp",
             Uuid::new_v4().simple()
         ));
         match OpenOptions::new()

@@ -64,16 +64,16 @@ struct SshFixtureConfig {
 
 impl SshFixtureConfig {
     fn from_environment() -> Result<Self, &'static str> {
-        let target = env::var("KERM_ACCEPT_SSH_TARGET")
+        let target = env::var("DUSTTERM_ACCEPT_SSH_TARGET")
             .map_err(|_| "SSH fixture target environment is missing")?
             .parse::<SocketAddr>()
             .map_err(|_| "SSH fixture target is invalid")?;
-        let username = env::var("KERM_ACCEPT_SSH_USERNAME")
+        let username = env::var("DUSTTERM_ACCEPT_SSH_USERNAME")
             .map_err(|_| "SSH fixture username environment is missing")?;
-        let private_key_file = env::var_os("KERM_ACCEPT_SSH_PRIVATE_KEY_FILE")
+        let private_key_file = env::var_os("DUSTTERM_ACCEPT_SSH_PRIVATE_KEY_FILE")
             .map(PathBuf::from)
             .ok_or("SSH fixture private-key environment is missing")?;
-        let known_hosts_file = env::var_os("KERM_ACCEPT_SSH_KNOWN_HOSTS_FILE")
+        let known_hosts_file = env::var_os("DUSTTERM_ACCEPT_SSH_KNOWN_HOSTS_FILE")
             .map(PathBuf::from)
             .ok_or("SSH fixture known-hosts environment is missing")?;
         let expected = SSH_FIXTURE_TARGET
@@ -480,8 +480,8 @@ const RESIZE_FIXTURE_ROWS: u16 = 33;
 const INITIAL_FIXTURE_COLUMNS: u16 = 120;
 const SPLIT_FIXTURE_COLUMNS: u16 = 59;
 const SYNTHETIC_PROMPT_R_PREFIX_COLUMNS: u16 = 180;
-const RESIZE_TRACE_EXPORT_ENV: &str = "KERM_ACCEPT_EXPORT_SSH_RESIZE_TRACE";
-const RESIZE_ACK_DIAGNOSTICS_ENV: &str = "KERM_ACCEPT_SSH_RESIZE_ACK_DIAGNOSTICS";
+const RESIZE_TRACE_EXPORT_ENV: &str = "DUSTTERM_ACCEPT_EXPORT_SSH_RESIZE_TRACE";
+const RESIZE_ACK_DIAGNOSTICS_ENV: &str = "DUSTTERM_ACCEPT_SSH_RESIZE_ACK_DIAGNOSTICS";
 const R49_TRACE_MAGIC: &[u8; 8] = b"R49BASH1";
 const RESIZE_MARKER_BUDGET: Duration = Duration::from_secs(18);
 
@@ -1542,7 +1542,7 @@ async fn ssh_bash_resize_ack_order_diagnostic() {
     assert_eq!(
         env::var_os(RESIZE_ACK_DIAGNOSTICS_ENV).as_deref(),
         Some(std::ffi::OsStr::new("1")),
-        "set KERM_ACCEPT_SSH_RESIZE_ACK_DIAGNOSTICS=1 to run this fixture-only diagnostic"
+        "set DUSTTERM_ACCEPT_SSH_RESIZE_ACK_DIAGNOSTICS=1 to run this fixture-only diagnostic"
     );
     let config = SshFixtureConfig::from_environment().unwrap_or_else(|reason| panic!("{reason}"));
     let recorder = Arc::new(BoundedResizeTraceRecorder::default());

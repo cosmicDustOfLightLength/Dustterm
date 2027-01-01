@@ -1169,13 +1169,13 @@ fn validate_operation_directory(root: &Path, operation_dir: &Path) -> AppResult<
         .map_err(|_| AppError::invalid("The SQLite migration operation directory is invalid"))?;
     if parsed.hyphenated().to_string() != operation_name
         || operation_dir.parent().and_then(Path::file_name)
-            != Some(std::ffi::OsStr::new(".kerminal-migration"))
+            != Some(std::ffi::OsStr::new(".dustterm-migration"))
         || operation_dir.parent().and_then(Path::parent) != Some(root)
     {
         return Err(AppError::invalid("The SQLite migration operation directory is invalid"));
     }
     ensure_existing_directory(root)?;
-    ensure_existing_directory(&root.join(".kerminal-migration"))?;
+    ensure_existing_directory(&root.join(".dustterm-migration"))?;
     ensure_existing_directory(operation_dir)
 }
 

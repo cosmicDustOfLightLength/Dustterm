@@ -616,11 +616,11 @@ fn is_interactive_shell_startup(command: &[u8]) -> bool {
 
 fn shell_probe_marker(command: &[u8], kind: RemoteShellKind) -> Option<Vec<u8>> {
     let prefix: &[u8] = match kind {
-        RemoteShellKind::Bash => b"KERM_BASH_",
-        RemoteShellKind::Zsh => b"KERM_ZSH_",
-        RemoteShellKind::Fish => b"KERM_FISH_",
-        RemoteShellKind::PowerShell => b"KERM_POWERSHELL_",
-        RemoteShellKind::Other => b"KERM_POSIX_",
+        RemoteShellKind::Bash => b"DUSTTERM_BASH_",
+        RemoteShellKind::Zsh => b"DUSTTERM_ZSH_",
+        RemoteShellKind::Fish => b"DUSTTERM_FISH_",
+        RemoteShellKind::PowerShell => b"DUSTTERM_POWERSHELL_",
+        RemoteShellKind::Other => b"DUSTTERM_POSIX_",
         RemoteShellKind::Unknown => return None,
     };
     let start = command

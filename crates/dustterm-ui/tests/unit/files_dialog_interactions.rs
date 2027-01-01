@@ -741,7 +741,7 @@ fn transfer_card_fixture() -> (
             path: std::path::PathBuf::from("report.zip"),
         },
         destination: FileEndpoint::Local {
-            path: std::path::PathBuf::from(".kerminal-transfer/report.zip"),
+            path: std::path::PathBuf::from(".dustterm-transfer/report.zip"),
         },
         kind: TransferKind::File,
         conflict_policy: ConflictPolicy::Rename,

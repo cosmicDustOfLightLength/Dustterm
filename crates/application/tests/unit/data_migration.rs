@@ -296,21 +296,21 @@ fn recovery_summary_contract_round_trips() {
 
     let summary = StartupRecoverySummary {
         recovery_dir_relative_path: Some(
-            ".kerminal-recovery/20261218T143000Z-00000000-0000-0000-0000-000000000000"
+            ".dustterm-recovery/20261218T143000Z-00000000-0000-0000-0000-000000000000"
                 .to_owned(),
         ),
         items: vec![RecoveredItem {
             subsystem: DataMigrationSubsystem::Configuration,
             original_relative_path: "snippets/bad.toml".to_owned(),
             backup_relative_path:
-                ".kerminal-recovery/20261218T143000Z-00000000-0000-0000-0000-000000000000/snippets/bad.toml"
+                ".dustterm-recovery/20261218T143000Z-00000000-0000-0000-0000-000000000000/snippets/bad.toml"
                     .to_owned(),
             reason_code: "corrupt_snippet".to_owned(),
             impact: RecoveryImpact::FeatureUnavailable,
         }],
         isolated_workspace: true,
         previous_root_backup_name: Some(
-            ".kerminal-backup-20261218T143000Z-00000000-0000-0000-0000-000000000000".to_owned(),
+            ".dustterm-backup-20261218T143000Z-00000000-0000-0000-0000-000000000000".to_owned(),
         ),
     };
     assert!(!summary.is_empty());
@@ -325,7 +325,7 @@ fn recovery_summary_contract_round_trips() {
     assert_eq!(value["items"][0]["impact"], "featureUnavailable");
     assert_eq!(
         value["previousRootBackupName"],
-        ".kerminal-backup-20261218T143000Z-00000000-0000-0000-0000-000000000000"
+        ".dustterm-backup-20261218T143000Z-00000000-0000-0000-0000-000000000000"
     );
     let decoded: StartupRecoverySummary =
         serde_json::from_value(value).expect("summary round trip");
@@ -340,12 +340,12 @@ fn recovery_summary_contract_round_trips() {
     assert!(value["recoverySummary"].get("degradedSubsystems").is_none());
 
     let legacy: StartupRecoverySummary = serde_json::from_str(
-        r#"{"recoveryDirRelativePath":".kerminal-recovery/a","items":[],"degradedSubsystems":["plugins"],"isolatedWorkspace":false}"#,
+        r#"{"recoveryDirRelativePath":".dustterm-recovery/a","items":[],"degradedSubsystems":["plugins"],"isolatedWorkspace":false}"#,
     )
     .unwrap();
     assert_eq!(
         legacy.recovery_dir_relative_path.as_deref(),
-        Some(".kerminal-recovery/a")
+        Some(".dustterm-recovery/a")
     );
     assert!(legacy.items.is_empty());
     assert!(!legacy.is_empty());
@@ -376,7 +376,7 @@ impl DataMigrationRepository for ExplicitRecoveryRepository {
 
     fn backup_and_initialize(&self) -> AppResult<BackupAndInitializeReport> {
         Ok(BackupAndInitializeReport {
-            backup_directory_name: ".kerminal-backup-20261218T143000Z-test".to_owned(),
+            backup_directory_name: ".dustterm-backup-20261218T143000Z-test".to_owned(),
             migration_report: already_current_report(),
         })
     }
@@ -416,7 +416,7 @@ fn service_forwards_explicit_recovery_operations() {
         .unwrap();
     assert_eq!(
         backup.backup_directory_name,
-        ".kerminal-backup-20261218T143000Z-test"
+        ".dustterm-backup-20261218T143000Z-test"
     );
     assert_eq!(
         backup.migration_report.outcome,
@@ -425,7 +425,7 @@ fn service_forwards_explicit_recovery_operations() {
     let value = serde_json::to_value(&backup).expect("backup report must serialize");
     assert_eq!(
         value["backupDirectoryName"],
-        ".kerminal-backup-20261218T143000Z-test"
+        ".dustterm-backup-20261218T143000Z-test"
     );
     assert_eq!(value["migrationReport"]["outcome"], "alreadyCurrent");
 

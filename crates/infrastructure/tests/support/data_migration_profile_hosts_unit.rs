@@ -35,7 +35,7 @@ fn write_legacy_profile(root: &Path, id: &str, group: bool) -> String {
 fn previous_profile_becomes_independent_host_with_encrypted_environment() {
     let root = tempfile::tempdir().unwrap();
     fs::write(
-        root.path().join(".kerminal-format.toml"),
+        root.path().join(".dustterm-format.toml"),
         b"data_format = 4\nmigration_contract = 2\n",
     )
     .unwrap();
@@ -123,7 +123,7 @@ fn previous_profile_becomes_independent_host_with_encrypted_environment() {
 fn contract_one_creates_the_initial_local_host() {
     let root = tempfile::tempdir().unwrap();
     fs::write(
-        root.path().join(".kerminal-format.toml"),
+        root.path().join(".dustterm-format.toml"),
         b"data_format = 4\nmigration_contract = 1\n",
     )
     .unwrap();
@@ -144,7 +144,7 @@ fn contract_one_creates_the_initial_local_host() {
             .is_file()
     );
     assert_eq!(
-        fs::read(root.path().join(".kerminal-format.toml")).unwrap(),
+        fs::read(root.path().join(".dustterm-format.toml")).unwrap(),
         super::super::marker::current_marker_bytes()
     );
 }
@@ -153,7 +153,7 @@ fn contract_one_creates_the_initial_local_host() {
 fn missing_key_for_existing_vault_blocks_profile_migration() {
     let root = tempfile::tempdir().unwrap();
     fs::write(
-        root.path().join(".kerminal-format.toml"),
+        root.path().join(".dustterm-format.toml"),
         b"data_format = 4\nmigration_contract = 2\n",
     )
     .unwrap();
@@ -186,7 +186,7 @@ fn contract_three_profile_and_host(root: &Path, suffix: &str) -> PathBuf {
     fs::create_dir_all(root.join("profiles")).unwrap();
     fs::create_dir_all(root.join("hosts")).unwrap();
     fs::write(
-        root.join(".kerminal-format.toml"),
+        root.join(".dustterm-format.toml"),
         b"data_format = 4\nmigration_contract = 3\n",
     )
     .unwrap();
@@ -235,14 +235,14 @@ fn assert_contract_three_host_preserved(root: &Path, host: &Path) {
     assert!(inspection.blockers.is_empty());
     assert_eq!(fs::read(host).unwrap(), before);
     assert!(!root.join(".storage.lock").exists());
-    assert!(!root.join(".kerminal-migration").exists());
+    assert!(!root.join(".dustterm-migration").exists());
     assert_eq!(
         repository.migrate().unwrap().outcome,
         DataMigrationOutcome::Migrated
     );
     assert_eq!(fs::read(host).unwrap(), before);
     assert_eq!(
-        fs::read(root.join(".kerminal-format.toml")).unwrap(),
+        fs::read(root.join(".dustterm-format.toml")).unwrap(),
         b"data_format = 4\nmigration_contract = 5\n"
     );
     let current = repository.inspect().unwrap();
@@ -324,7 +324,7 @@ fn contract_two_adopts_an_existing_edited_local_host() {
     let root = tempfile::tempdir().unwrap();
     let host = contract_three_profile_and_host(root.path(), "");
     fs::write(
-        root.path().join(".kerminal-format.toml"),
+        root.path().join(".dustterm-format.toml"),
         b"data_format = 4\nmigration_contract = 2\n",
     )
     .unwrap();

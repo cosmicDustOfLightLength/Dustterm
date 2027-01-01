@@ -29,7 +29,7 @@ fn write_file(root: &Path, relative: &str, bytes: &[u8]) {
 
 const TEST_OPERATION_ID: &str = "123e4567-e89b-12d3-a456-426614174000";
 const TEST_OPERATION_DIR: &str =
-    ".kerminal-recovery/20260101T000000Z-123e4567-e89b-12d3-a456-426614174000";
+    ".dustterm-recovery/20260101T000000Z-123e4567-e89b-12d3-a456-426614174000";
 const TEST_STAGING_ID: &str = "123e4567e89b12d3a456426614174000";
 
 fn write_staging_intent(
@@ -376,7 +376,7 @@ fn isolated_workspace_does_not_touch_source_root() {
         names
     };
     assert_eq!(after_entries, before_entries);
-    assert!(!source.join(".kerminal-migration").exists());
+    assert!(!source.join(".dustterm-migration").exists());
 }
 
 #[test]
@@ -403,7 +403,7 @@ fn corrupt_marker_is_quarantined_and_fresh_root_initialized_alongside_unknown_fi
     let summary = report.recovery_summary.unwrap();
     assert_eq!(
         summary.items[0].original_relative_path,
-        ".kerminal-format.toml"
+        ".dustterm-format.toml"
     );
     let backup = root.path().join(&summary.items[0].backup_relative_path);
     assert_eq!(fs::read(backup).unwrap(), broken_marker);
@@ -461,7 +461,7 @@ fn corrupt_active_and_orphan_journal_are_root_protected_without_evidence_loss() 
         marker::current_marker_bytes(),
     )
     .unwrap();
-    let migration = root.path().join(".kerminal-migration");
+    let migration = root.path().join(".dustterm-migration");
     fs::create_dir_all(migration.join("not-a-uuid")).unwrap();
     fs::write(migration.join("active.json"), b"{invalid").unwrap();
     fs::write(migration.join("not-a-uuid/keep.txt"), b"orphan").unwrap();
@@ -496,7 +496,7 @@ fn current_fast_path_skips_corrupt_historical_committed_receipt() {
     .unwrap();
     let history = root
         .path()
-        .join(".kerminal-migration")
+        .join(".dustterm-migration")
         .join(uuid::Uuid::new_v4().to_string());
     fs::create_dir_all(&history).unwrap();
     fs::write(history.join("committed.json"), b"{corrupt").unwrap();
@@ -520,11 +520,11 @@ fn corrupt_pending_backup_receipt_is_ignored_without_blocking_startup() {
         marker::current_marker_bytes(),
     )
     .unwrap();
-    fs::create_dir_all(root.path().join(".kerminal-recovery")).unwrap();
+    fs::create_dir_all(root.path().join(".dustterm-recovery")).unwrap();
     let corrupt = b"{broken historical receipt";
     fs::write(
         root.path()
-            .join(".kerminal-recovery/previous-root-backup.json"),
+            .join(".dustterm-recovery/previous-root-backup.json"),
         corrupt,
     )
     .unwrap();
@@ -539,7 +539,7 @@ fn corrupt_pending_backup_receipt_is_ignored_without_blocking_startup() {
     assert_eq!(
         fs::read(
             root.path()
-                .join(".kerminal-recovery/previous-root-backup.json")
+                .join(".dustterm-recovery/previous-root-backup.json")
         )
         .unwrap(),
         corrupt
@@ -548,7 +548,7 @@ fn corrupt_pending_backup_receipt_is_ignored_without_blocking_startup() {
 
 #[test]
 fn orphan_staging_residue_is_ignored_without_root_protection() {
-    let orphan_name = format!(".kerminal-quarantine-{TEST_STAGING_ID}.staging");
+    let orphan_name = format!(".dustterm-quarantine-{TEST_STAGING_ID}.staging");
     let current = tempfile::tempdir().unwrap();
     fs::write(
         current.path().join(marker::MARKER_FILE_NAME),
@@ -1150,7 +1150,7 @@ fn oversized_storage_manifest_is_quarantined_and_migration_completes() {
 fn interrupted_staging_intent_is_reconciled_before_migration() {
     let root = tempfile::tempdir().unwrap();
     let operation = TEST_OPERATION_DIR;
-    let staging_relative = format!(".kerminal-quarantine-{TEST_STAGING_ID}.staging");
+    let staging_relative = format!(".dustterm-quarantine-{TEST_STAGING_ID}.staging");
     write_file(root.path(), &staging_relative, b"original-exdev-bytes");
     let backup_relative = write_staging_intent(
         root.path(),
@@ -1198,7 +1198,7 @@ fn future_root_with_staging_intent_is_rejected_before_any_lock_or_write() {
     let future_marker = b"data_format = 9\nmigration_contract = 5\nfuture_field = true\n";
     write_file(root.path(), marker::MARKER_FILE_NAME, future_marker);
     write_file(root.path(), "sentinel.txt", b"keep");
-    let staging_relative = format!(".kerminal-quarantine-{TEST_STAGING_ID}.staging");
+    let staging_relative = format!(".dustterm-quarantine-{TEST_STAGING_ID}.staging");
     write_file(root.path(), &staging_relative, b"must-survive");
     let backup_relative = write_staging_intent(
         root.path(),
@@ -1282,7 +1282,7 @@ fn malformed_staging_intent_never_touches_live_settings() {
 fn unstarted_staging_intent_is_removed_without_touching_original() {
     let root = tempfile::tempdir().unwrap();
     write_file(root.path(), "legacy.txt", b"original-still-live");
-    let staging_relative = format!(".kerminal-quarantine-{TEST_STAGING_ID}.staging");
+    let staging_relative = format!(".dustterm-quarantine-{TEST_STAGING_ID}.staging");
     let backup_relative = write_staging_intent(
         root.path(),
         TEST_OPERATION_DIR,
@@ -1319,7 +1319,7 @@ fn unstarted_staging_intent_is_removed_without_touching_original() {
 #[test]
 fn partial_backup_is_replaced_from_verified_staging() {
     let root = tempfile::tempdir().unwrap();
-    let staging_relative = format!(".kerminal-quarantine-{TEST_STAGING_ID}.staging");
+    let staging_relative = format!(".dustterm-quarantine-{TEST_STAGING_ID}.staging");
     write_file(root.path(), &staging_relative, b"complete-staging-bytes");
     let backup_relative = write_staging_intent(
         root.path(),
@@ -1368,8 +1368,8 @@ fn partial_backup_is_replaced_from_verified_staging() {
 #[test]
 fn multiple_intents_in_one_operation_publish_one_complete_manifest() {
     let root = tempfile::tempdir().unwrap();
-    let first_staging = ".kerminal-quarantine-11111111111111111111111111111111.staging";
-    let second_staging = ".kerminal-quarantine-22222222222222222222222222222222.staging";
+    let first_staging = ".dustterm-quarantine-11111111111111111111111111111111.staging";
+    let second_staging = ".dustterm-quarantine-22222222222222222222222222222222.staging";
     write_file(root.path(), first_staging, b"first");
     write_file(root.path(), second_staging, b"second");
     let first_backup = write_staging_intent(
@@ -1423,7 +1423,7 @@ fn multiple_intents_in_one_operation_publish_one_complete_manifest() {
 #[test]
 fn published_manifest_resumes_partially_deleted_staging_directory() {
     let root = tempfile::tempdir().unwrap();
-    let staging_relative = format!(".kerminal-quarantine-{TEST_STAGING_ID}.staging");
+    let staging_relative = format!(".dustterm-quarantine-{TEST_STAGING_ID}.staging");
     let intent_relative = format!("{TEST_OPERATION_DIR}/staging-intent-directory.json");
     let backup_relative = write_published_directory_fixture(
         root.path(),
@@ -1455,7 +1455,7 @@ fn published_manifest_resumes_partially_deleted_staging_directory() {
 #[test]
 fn published_manifest_rejects_extra_staging_file_without_cleanup() {
     let root = tempfile::tempdir().unwrap();
-    let staging_relative = format!(".kerminal-quarantine-{TEST_STAGING_ID}.staging");
+    let staging_relative = format!(".dustterm-quarantine-{TEST_STAGING_ID}.staging");
     let intent_relative = format!("{TEST_OPERATION_DIR}/staging-intent-directory-extra.json");
     let backup_relative = write_published_directory_fixture(
         root.path(),
@@ -1496,7 +1496,7 @@ fn pending_backup_receipt_is_delivered_and_cleared_on_retry() {
     );
     write_file(
         root.path(),
-        ".kerminal-recovery/previous-root-backup.json",
+        ".dustterm-recovery/previous-root-backup.json",
         br#"{"backupDirectoryName":"root-backup-123"}"#,
     );
 
@@ -1511,7 +1511,7 @@ fn pending_backup_receipt_is_delivered_and_cleared_on_retry() {
     assert!(
         !root
             .path()
-            .join(".kerminal-recovery/previous-root-backup.json")
+            .join(".dustterm-recovery/previous-root-backup.json")
             .exists()
     );
 }
@@ -1522,14 +1522,14 @@ fn multi_round_recovery_summary_uses_common_parent() {
     super::super::merge_recovery_summary(
         &mut target,
         StartupRecoverySummary {
-            recovery_dir_relative_path: Some(".kerminal-recovery/batch-a".to_owned()),
+            recovery_dir_relative_path: Some(".dustterm-recovery/batch-a".to_owned()),
             ..StartupRecoverySummary::default()
         },
     );
     super::super::merge_recovery_summary(
         &mut target,
         StartupRecoverySummary {
-            recovery_dir_relative_path: Some(".kerminal-recovery/batch-b".to_owned()),
+            recovery_dir_relative_path: Some(".dustterm-recovery/batch-b".to_owned()),
             ..StartupRecoverySummary::default()
         },
     );

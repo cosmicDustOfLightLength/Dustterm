@@ -69,7 +69,7 @@ async fn first_run_preserves_raw_configuration_without_seeding() {
     assert!(!temp.0.join("settings.toml").exists());
     let guide = fs::read_to_string(temp.0.join("dustterm-config.md")).unwrap();
     assert!(guide.starts_with(&format!(
-        "<!-- kerminal-generated-config-guide revision={CONFIG_GUIDE_REVISION} sha256="
+        "<!-- dustterm-generated-config-guide revision={CONFIG_GUIDE_REVISION} sha256="
     )));
     assert!(guide.ends_with(CONFIG_GUIDE));
     assert_eq!(
@@ -129,7 +129,7 @@ fn configuration_guide_runtime_preserves_old_custom_and_future_content() {
         .map(|byte| format!("{byte:02x}"))
         .collect::<String>();
     let future_contents = format!(
-        "<!-- kerminal-generated-config-guide revision={} sha256={digest} -->\n{future_body}",
+        "<!-- dustterm-generated-config-guide revision={} sha256={digest} -->\n{future_body}",
         CONFIG_GUIDE_REVISION + 1
     );
     fs::write(future.0.join("dustterm-config.md"), &future_contents).unwrap();

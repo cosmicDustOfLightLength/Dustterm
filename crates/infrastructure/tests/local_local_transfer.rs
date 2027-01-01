@@ -352,8 +352,8 @@ async fn local_local_file_directory_conflict_and_cancel_use_one_queue() {
         "the atomic root publication contains only source entries, with no temporary or owner sidecars"
     );
     assert!(actual_tree.iter().all(|entry| {
-        !entry.contains(".kerminal-owner-")
-            && !entry.contains(".kerminal-file-")
+        !entry.contains(".dustterm-owner-")
+            && !entry.contains(".dustterm-file-")
             && !entry.ends_with(".partial")
     }));
     assert_eq!(
@@ -744,9 +744,9 @@ async fn local_directory_transfer_commits_nested_files_over_legacy_max_path() {
     let component = "-0123456789abcdef";
     let projected_staged_file = |parent: &Path| {
         parent
-            .join(".kerminal-transfer-00000000-0000-0000-0000-000000000000-00000000000000000000000000000000.partial")
+            .join(".dustterm-transfer-00000000-0000-0000-0000-000000000000-00000000000000000000000000000000.partial")
             .join("subfolder")
-            .join(".kerminal-file-00000000000000000000000000000000.partial")
+            .join(".dustterm-file-00000000000000000000000000000000.partial")
     };
     while projected_staged_file(&fixture_root)
         .as_os_str()

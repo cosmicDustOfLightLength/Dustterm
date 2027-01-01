@@ -250,7 +250,7 @@ fn replacement_sibling(destination: &Path, owner: &str) -> Result<PathBuf, Local
         .parent()
         .ok_or_else(|| LocalCommitError::Known(invalid_data("The local target has no parent directory")))?;
     Ok(parent.join(format!(
-        ".{}.kerminal-{owner}.stage",
+        ".{}.dustterm-{owner}.stage",
         name.to_string_lossy()
     )))
 }

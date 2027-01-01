@@ -49,8 +49,8 @@ def probe(shell, command):
                      and b"\x1b]133;B\x07" in data)
             if b"command not found" in output or b"syntax error" in output:
                 raise RuntimeError("shell emitted a startup error")
-            os.write(fd, b"printf 'KERM_%s_%s\\n' STARTUP OK\r")
-            wait_for(fd, output, lambda data: b"KERM_STARTUP_OK\r\n" in data
+            os.write(fd, b"printf 'DUSTTERM_%s_%s\\n' STARTUP OK\r")
+            wait_for(fd, output, lambda data: b"DUSTTERM_STARTUP_OK\r\n" in data
                      and b"\x1b]133;D;0\x07" in data
                      and data.count(b"\x1b]133;B\x07") >= 2)
             os.write(fd, b"exit 23\r")

@@ -1,4 +1,4 @@
-// Modified for Kerminal and Dustterm
+// Modified for Dustterm
 #[cfg(unix)]
 use anyhow::Context;
 #[cfg(feature = "serde_support")]

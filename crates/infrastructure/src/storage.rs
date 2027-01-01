@@ -145,14 +145,14 @@ fn root_lease_directory() -> Result<PathBuf, StorageLockError> {
     #[cfg(windows)]
     let directory = dirs::data_local_dir()
         .map(|dir| dir.join("Dustterm").join(ROOT_LEASE_DIRECTORY))
-        .or_else(|| dirs::home_dir().map(|dir| dir.join(".kerminal-leases")));
+        .or_else(|| dirs::home_dir().map(|dir| dir.join(".dustterm-leases")));
 
     #[cfg(unix)]
     let directory =
         Some(PathBuf::from("/tmp").join(format!("{ROOT_LEASE_FALLBACK_PREFIX}-{}", current_uid())));
 
     #[cfg(not(any(windows, unix)))]
-    let directory = dirs::home_dir().map(|dir| dir.join(".kerminal-leases"));
+    let directory = dirs::home_dir().map(|dir| dir.join(".dustterm-leases"));
 
     directory.ok_or_else(|| {
         StorageLockError::Io(io::Error::new(

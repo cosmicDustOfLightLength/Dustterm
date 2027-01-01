@@ -459,7 +459,7 @@ mod tests {
             r#"use std::{env, fs::File, io::Write};
 use std::os::windows::ffi::OsStrExt;
 fn main() {
-    let path = env::var_os("KERMINAL_ARGV_RECORD").expect("record path");
+    let path = env::var_os("DUSTTERM_ARGV_RECORD").expect("record path");
     let mut file = File::create(path).expect("record file");
     for argument in env::args_os().skip(1) {
         let wide: Vec<u16> = argument.encode_wide().collect();
@@ -521,7 +521,7 @@ fn main() {
         let output = Command::new(command_prompt)
             .raw_arg(arguments_tail)
             .current_dir(root.path())
-            .env("KERMINAL_ARGV_RECORD", &record)
+            .env("DUSTTERM_ARGV_RECORD", &record)
             .output()
             .expect("start only the isolated cmd fixture");
         assert!(

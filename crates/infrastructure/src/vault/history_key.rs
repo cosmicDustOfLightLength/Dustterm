@@ -21,7 +21,7 @@ const ENTRY_ID: &str = "service:kerminal:command-history:v1";
 /// The name in version 0.1.16, which that check did not know.
 pub(crate) const FIRST_ENTRY_ID: &str = "command-history-key";
 /// Where the check puts what it takes for damaged.
-const SET_ASIDE: &str = ".kerminal-recovery";
+const SET_ASIDE: &str = ".dustterm-recovery";
 const RETURNED_MARK: &str = "vault-returned";
 const ENTRY_KIND: &str = "command-history";
 const KEY_BYTES: usize = 32;

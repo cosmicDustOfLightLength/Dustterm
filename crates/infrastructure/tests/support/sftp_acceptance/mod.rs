@@ -132,7 +132,7 @@ pub(super) struct OpenSshFixtureConfig {
 
 impl OpenSshFixtureConfig {
     pub(super) fn from_environment() -> AcceptanceResult<Self> {
-        let target: SocketAddr = std::env::var("KERM_ACCEPT_SSH_TARGET")?.parse()?;
+        let target: SocketAddr = std::env::var("DUSTTERM_ACCEPT_SSH_TARGET")?.parse()?;
         let expected: SocketAddr = EXPECTED_FIXTURE_TARGET.parse()?;
         if target != expected || !target.ip().is_loopback() {
             return Err(io::Error::new(
@@ -142,8 +142,8 @@ impl OpenSshFixtureConfig {
             .into());
         }
         let extra_endpoints =
-            parse_extra_endpoints(&std::env::var("KERM_ACCEPT_SSH_EXTRA_ENDPOINTS")?, target)?;
-        let username = std::env::var("KERM_ACCEPT_SSH_USERNAME")?;
+            parse_extra_endpoints(&std::env::var("DUSTTERM_ACCEPT_SSH_EXTRA_ENDPOINTS")?, target)?;
+        let username = std::env::var("DUSTTERM_ACCEPT_SSH_USERNAME")?;
         if username != EXPECTED_FIXTURE_USERNAME {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
@@ -151,7 +151,7 @@ impl OpenSshFixtureConfig {
             )
             .into());
         }
-        let remote_root = std::env::var("KERM_ACCEPT_SSH_REMOTE_ROOT")?;
+        let remote_root = std::env::var("DUSTTERM_ACCEPT_SSH_REMOTE_ROOT")?;
         let remote_prefix = format!("/home/{username}/.cache/dustterm-gpui-acceptance-ssh.");
         if !remote_root.starts_with(&remote_prefix)
             || !remote_root.ends_with("/remote-root")
@@ -164,9 +164,9 @@ impl OpenSshFixtureConfig {
             )
             .into());
         }
-        let fixture_root = required_path("KERM_ACCEPT_SSH_FIXTURE_ROOT")?;
-        let private_key_file = required_path("KERM_ACCEPT_SSH_PRIVATE_KEY_FILE")?;
-        let known_hosts_file = required_path("KERM_ACCEPT_SSH_KNOWN_HOSTS_FILE")?;
+        let fixture_root = required_path("DUSTTERM_ACCEPT_SSH_FIXTURE_ROOT")?;
+        let private_key_file = required_path("DUSTTERM_ACCEPT_SSH_PRIVATE_KEY_FILE")?;
+        let known_hosts_file = required_path("DUSTTERM_ACCEPT_SSH_KNOWN_HOSTS_FILE")?;
         if !private_key_file.starts_with(&fixture_root)
             || !known_hosts_file.starts_with(&fixture_root)
         {

@@ -177,7 +177,7 @@ fn data_state_copy_never_claims_untouched_after_mutation() {
     let untouched = presentation::headline(&presentation);
     assert_reassurance(&untouched.reassurance);
 
-    let backup_location = r"C:\Users\kong\.kerminal-recovery\20261219T000000Z";
+    let backup_location = r"C:\Users\kong\.dustterm-recovery\20261219T000000Z";
     presentation.data_state = StartupRecoveryDataState::PartialMutation {
         backup_location: Some(backup_location.into()),
     };
@@ -200,7 +200,7 @@ fn data_state_copy_never_claims_untouched_after_mutation() {
     assert!(!is_untouched_reassurance(&unknown_location.reassurance));
     assert!(!unknown_location.reassurance.contains(backup_location));
 
-    let backup_name = ".kerminal-backup-20261219T000000Z";
+    let backup_name = ".dustterm-backup-20261219T000000Z";
     presentation.data_state = StartupRecoveryDataState::PreviousRootBackedUp {
         backup_directory_name: backup_name.into(),
     };

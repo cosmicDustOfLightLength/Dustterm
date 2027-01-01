@@ -34,7 +34,7 @@ fn import_is_read_only_when_previewed_and_idempotent_after_commit() {
     fs::create_dir_all(&target).unwrap();
     let original = legacy_source(&source);
     fs::write(
-        target.join(".kerminal-format.toml"),
+        target.join(".dustterm-format.toml"),
         b"data_format = 4\nmigration_contract = 5\n",
     )
     .unwrap();
@@ -96,7 +96,7 @@ fn edited_imported_host_blocks_repeat_without_overwriting() {
     fs::create_dir_all(&target).unwrap();
     legacy_source(&source);
     fs::write(
-        target.join(".kerminal-format.toml"),
+        target.join(".dustterm-format.toml"),
         b"data_format = 4\nmigration_contract = 5\n",
     )
     .unwrap();
@@ -127,7 +127,7 @@ fn edited_imported_host_after_id_gap_still_blocks_repeat() {
     fs::create_dir_all(target.join("hosts")).unwrap();
     legacy_source(&source);
     fs::write(
-        target.join(".kerminal-format.toml"),
+        target.join(".dustterm-format.toml"),
         b"data_format = 4\nmigration_contract = 5\n",
     )
     .unwrap();
@@ -182,7 +182,7 @@ fn import_rejects_same_or_nested_roots() {
     let nested = root.path().join("child");
     fs::create_dir(&nested).unwrap();
     fs::write(
-        root.path().join(".kerminal-format.toml"),
+        root.path().join(".dustterm-format.toml"),
         b"data_format = 4\nmigration_contract = 5\n",
     )
     .unwrap();

@@ -22,7 +22,7 @@ fn current_marker_with_legacy_file_tabs_is_quarantined_without_blocking() {
     let bytes = CURRENT_WORKSPACE_FIXTURE.as_bytes();
     fs::write(root.path().join("workspace/session.json"), bytes).unwrap();
     fs::write(
-        root.path().join(".kerminal-format.toml"),
+        root.path().join(".dustterm-format.toml"),
         b"data_format = 4\nmigration_contract = 5\n",
     )
     .unwrap();
@@ -39,7 +39,7 @@ fn current_marker_with_legacy_file_tabs_is_quarantined_without_blocking() {
         .join("originals/workspace/session.json");
     assert_eq!(fs::read(backup).unwrap(), bytes);
     assert!(!root.path().join("workspace/session.json").exists());
-    assert!(!root.path().join(".kerminal-migration").exists());
+    assert!(!root.path().join(".dustterm-migration").exists());
     assert!(!root.path().join(".storage.lock").exists());
 }
 
@@ -50,7 +50,7 @@ fn previous_file_contract_is_read_only_until_explicit_migration() {
     let bytes = CURRENT_WORKSPACE_FIXTURE.as_bytes();
     fs::write(root.path().join("workspace/session.json"), bytes).unwrap();
     fs::write(
-        root.path().join(".kerminal-format.toml"),
+        root.path().join(".dustterm-format.toml"),
         b"data_format = 4\nmigration_contract = 3\n",
     )
     .unwrap();
@@ -63,7 +63,7 @@ fn previous_file_contract_is_read_only_until_explicit_migration() {
         fs::read(root.path().join("workspace/session.json")).unwrap(),
         bytes
     );
-    assert!(!root.path().join(".kerminal-migration").exists());
+    assert!(!root.path().join(".dustterm-migration").exists());
     assert!(!root.path().join(".storage.lock").exists());
     let report = repository.migrate().unwrap();
     let after: Value =
@@ -135,7 +135,7 @@ async fn workspace_migration_commits_journal_and_reads_back_current_document() {
         original
     );
     assert_eq!(
-        fs::read(root.path().join(".kerminal-format.toml")).unwrap(),
+        fs::read(root.path().join(".dustterm-format.toml")).unwrap(),
         b"data_format = 4\nmigration_contract = 5\n"
     );
     assert_eq!(

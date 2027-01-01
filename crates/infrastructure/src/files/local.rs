@@ -714,7 +714,7 @@ fn temporary_sibling(path: &Path, purpose: &str) -> PathBuf {
         .and_then(|value| value.to_str())
         .unwrap_or("file");
     path.with_file_name(format!(
-        ".{file_name}.kerminal-{purpose}-{}.partial",
+        ".{file_name}.dustterm-{purpose}-{}.partial",
         Uuid::new_v4()
     ))
 }

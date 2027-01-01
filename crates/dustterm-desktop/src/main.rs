@@ -428,6 +428,13 @@ fn run_application(
                     config_root.as_path().display()
                 )
             })?;
+            dustterm_infrastructure::data_migration::adopt_present_names(config_root.as_path())
+                .map_err(|error| {
+                    format!(
+                        "The data folder could not be updated: {error}. Close programs that use it and start Dustterm again: {}",
+                        config_root.as_path().display()
+                    )
+                })?;
             let legacy_window_state = bootstrap::legacy_window_state_path(false);
             let prepared_migration = bootstrap::prepare_migration_service(
                 config_root.as_path(),

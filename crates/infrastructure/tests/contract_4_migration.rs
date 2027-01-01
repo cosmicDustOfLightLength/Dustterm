@@ -25,9 +25,9 @@ fn contract_4_with_legacy_git_migrates_to_contract_5_and_preserves_git_dir() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     let marker_v4 = "data_format = 4\nmigration_contract = 4\n";
-    fs::write(root.join(".kerminal-format.toml"), marker_v4).unwrap();
+    fs::write(root.join(".dustterm-format.toml"), marker_v4).unwrap();
     let op_id = "057bba40-17a5-4fb3-a16e-1f0aef6897a1";
-    fs::create_dir_all(root.join(".kerminal-migration").join(op_id)).unwrap();
+    fs::create_dir_all(root.join(".dustterm-migration").join(op_id)).unwrap();
     let marker_v4_sha: String = {
         use sha2::{Digest, Sha256};
         Sha256::digest(marker_v4.as_bytes())
@@ -41,7 +41,7 @@ fn contract_4_with_legacy_git_migrates_to_contract_5_and_preserves_git_dir() {
         "state": "committed",
         "files": [
             {
-                "relative_path": ".kerminal-format.toml",
+                "relative_path": ".dustterm-format.toml",
                 "before_sha256": null,
                 "after_sha256": marker_v4_sha
             }
@@ -49,7 +49,7 @@ fn contract_4_with_legacy_git_migrates_to_contract_5_and_preserves_git_dir() {
         "sqlite": null
     });
     fs::write(
-        root.join(".kerminal-migration/active.json"),
+        root.join(".dustterm-migration/active.json"),
         serde_json::to_vec(&active_journal).unwrap(),
     )
     .unwrap();
@@ -76,6 +76,6 @@ fn contract_4_with_legacy_git_migrates_to_contract_5_and_preserves_git_dir() {
     );
     assert!(root.join("hosts/legacy-1.toml").exists());
     assert!(!root.join("sync").exists());
-    let marker = fs::read_to_string(root.join(".kerminal-format.toml")).unwrap();
+    let marker = fs::read_to_string(root.join(".dustterm-format.toml")).unwrap();
     assert!(marker.contains("migration_contract = 5"));
 }

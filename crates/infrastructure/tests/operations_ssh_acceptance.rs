@@ -69,10 +69,10 @@ struct OpenSshFixtureConfig {
 
 impl OpenSshFixtureConfig {
     fn from_environment() -> Result<Self, Box<dyn Error>> {
-        let target: SocketAddr = std::env::var("KERM_ACCEPT_SSH_TARGET")?.parse()?;
-        let username = std::env::var("KERM_ACCEPT_SSH_USERNAME")?;
-        let private_key_file = required_path("KERM_ACCEPT_SSH_PRIVATE_KEY_FILE")?;
-        let known_hosts_file = required_path("KERM_ACCEPT_SSH_KNOWN_HOSTS_FILE")?;
+        let target: SocketAddr = std::env::var("DUSTTERM_ACCEPT_SSH_TARGET")?.parse()?;
+        let username = std::env::var("DUSTTERM_ACCEPT_SSH_USERNAME")?;
+        let private_key_file = required_path("DUSTTERM_ACCEPT_SSH_PRIVATE_KEY_FILE")?;
+        let known_hosts_file = required_path("DUSTTERM_ACCEPT_SSH_KNOWN_HOSTS_FILE")?;
         let expected: SocketAddr = SSH_FIXTURE_TARGET.parse()?;
         if target != expected || !target.ip().is_loopback() {
             return Err(io_error(
@@ -952,7 +952,7 @@ async fn verify_remote_dynamic_forward(fixture: &OperationsFixture) -> Result<()
                         tokio::time::timeout(Duration::from_secs(6), local_listener.accept())
                             .await
                             .map_err(|_| io_error("client SOCKS fixture was not reached"))??;
-                    stream.write_all(b"KERM_CLIENT_SOCKS_EGRESS\n").await?;
+                    stream.write_all(b"DUSTTERM_CLIENT_SOCKS_EGRESS\n").await?;
                     Ok::<(), std::io::Error>(())
                 },
             );
@@ -963,7 +963,7 @@ async fn verify_remote_dynamic_forward(fixture: &OperationsFixture) -> Result<()
         })
         .await?;
         run_acceptance_stage("forward_remote_dynamic_client_egress", async {
-            if result.stdout != b"KERM_CLIENT_SOCKS_EGRESS\n" {
+            if result.stdout != b"DUSTTERM_CLIENT_SOCKS_EGRESS\n" {
                 return Err(
                     io_error("remote SOCKS did not return the client fixture response").into(),
                 );
