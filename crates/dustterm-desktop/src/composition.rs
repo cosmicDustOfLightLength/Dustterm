@@ -190,6 +190,11 @@ impl DesktopComposition {
             system_security_key(),
             Some(master_password.clone()),
         ));
+        match vault.return_set_aside_entries() {
+            Ok(0) => {}
+            Ok(count) => tracing::info!(event = "VAULT_ENTRIES_RETURNED", count),
+            Err(error) => tracing::warn!(event = "VAULT_ENTRIES_NOT_RETURNED", %error),
+        }
         let vault_of_screen = vault.clone();
         dustterm_infrastructure::platform::screen_lock::watch(move || {
             vault_of_screen.screen_locked();

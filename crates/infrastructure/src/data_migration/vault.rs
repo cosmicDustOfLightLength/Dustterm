@@ -297,7 +297,8 @@ fn validate_entry(entry: &VaultEntryDocument) -> AppResult<Option<String>> {
     let reference = CredentialRef::new(entry.id.clone()).map_err(|_| invalid_vault())?;
     CredentialKind::parse(&entry.kind).map_err(|_| invalid_vault())?;
     let host_reference = CredentialReference::parse(reference).ok();
-    let service_reference = is_service_reference(entry.id.as_str());
+    let service_reference = is_service_reference(entry.id.as_str())
+        || entry.id == crate::vault::history_key::FIRST_ENTRY_ID;
     if host_reference.is_none() && !service_reference
         || entry.algorithm != CURRENT_ALGORITHM
         || entry.key_id.trim().is_empty()

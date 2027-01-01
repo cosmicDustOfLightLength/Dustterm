@@ -2,7 +2,7 @@
 
 mod error;
 mod format;
-mod history_key;
+pub(crate) mod history_key;
 mod key_management;
 pub(crate) mod profile_migration;
 mod security_key;

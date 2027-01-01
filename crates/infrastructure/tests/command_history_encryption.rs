@@ -4,15 +4,26 @@ use std::{fs, path::Path};
 
 use dustterm_application::{
     commands::{CommandHistoryDraft, CommandHistoryRepository},
-    connections::credentials::{NewProtection, SecretValue, VaultKeyRepository},
+    connections::{
+        CredentialResolver,
+        credentials::{
+            CredentialVaultRepository, NewProtection, SecretValue, VaultKeyRepository,
+        },
+    },
 };
-use dustterm_domain::commands::{
-    CommandHistoryListRequest, CommandHistorySource, CommandHistoryTarget,
+use dustterm_domain::{
+    commands::{CommandHistoryListRequest, CommandHistorySource, CommandHistoryTarget},
+    connections::credentials::{
+        CredentialKind, CredentialMaterial, CredentialReference, CredentialScope,
+    },
+    identity::HostId,
 };
 use dustterm_infrastructure::{
     command_history::SqliteCommandHistoryRepository, storage::StorageCoordinator, vault::VaultStore,
 };
 use rusqlite::Connection;
+use tokio_util::sync::CancellationToken;
+use zeroize::Zeroizing;
 
 fn draft(command: &str) -> CommandHistoryDraft {
     CommandHistoryDraft {
@@ -46,6 +57,56 @@ async fn commands(history: &SqliteCommandHistoryRepository) -> Vec<String> {
         .into_iter()
         .map(|entry| entry.command)
         .collect()
+}
+
+/// The history key shares the file with the passwords, and must never cost one of them.
+#[tokio::test]
+async fn saved_passwords_survive_the_history_key() {
+    let root = tempfile::tempdir().expect("data folder");
+    let storage = StorageCoordinator::new(root.path().to_path_buf());
+    let vault = VaultStore::open(storage);
+    let references: Vec<_> = (0..5)
+        .map(|number| {
+            CredentialReference::new(
+                CredentialKind::parse("ssh-host").expect("kind"),
+                HostId::parse(&format!("host-{number}")).expect("host id"),
+                CredentialScope::target(),
+                CredentialMaterial::Password,
+            )
+            .expect("reference")
+        })
+        .collect();
+    for reference in &references {
+        vault
+            .save(reference.clone(), Zeroizing::new("old password".to_owned()))
+            .await
+            .expect("save a password");
+    }
+    let code = vault
+        .protect(NewProtection::MasterPassword(SecretValue::new(
+            "correct horse".to_owned(),
+        )))
+        .await
+        .expect("protect the vault");
+    drop(vault);
+
+    // As after the update: the vault is locked and has no history key yet.
+    let (vault, history) = start(root.path());
+    assert!(commands(&history).await.is_empty());
+    vault.unlock_with_code(code).await.expect("unlock");
+    let cancel = CancellationToken::new();
+    let (_, _, first) = tokio::join!(
+        history.append(draft("at the same time")),
+        commands(&history),
+        vault.resolve(references[0].reference(), &cancel),
+    );
+    first.expect("a password during the first use of the key");
+    for reference in &references {
+        vault
+            .resolve(reference.reference(), &cancel)
+            .await
+            .expect("every password is still there");
+    }
 }
 
 /// Looks for the text in every file of the data folder.
