@@ -123,6 +123,10 @@ Reading changes nothing on the server. The actions do, exactly as if you typed t
 
 If the list does not appear, the panel tells why. Most often the user is not in the group `docker`: run `sudo usermod -aG docker USER` on the server and start Dustterm again. Whoever is in that group can do as much as root there. Rootless Podman shows only the containers of your own user.
 
+## Privacy
+
+Dustterm has no account and no telemetry, and the author receives no data from it. The [privacy policy](PRIVACY.md) lists what is stored on your computer and what is sent where.
+
 ## Updates
 
 What changed in each version is in the [release notes](RELEASE_NOTES.md).
