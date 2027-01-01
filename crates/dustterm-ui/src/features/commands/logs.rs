@@ -976,7 +976,7 @@ impl LogsView {
         let target_label = target.label();
         let target_detail = target.detail().to_owned();
         let expected_target = target;
-        let buttons = crate::dialog_focus::DangerButtons::new(cx);
+        let buttons = crate::dialog_focus::DialogButtons::new(cx);
         window.open_alert_dialog(cx, move |alert, _, _| {
             let confirm_entity = entity.clone();
             let cancel_entity = entity.clone();
@@ -1022,7 +1022,7 @@ impl LogsView {
                         ),
                 )
                 .confirm()
-                .footer(buttons.footer(crate::locale::text("Clear history"), IconName::Trash))
+                .footer(buttons.danger(crate::locale::text("Clear history"), IconName::Trash))
                 .on_ok(move |_, _, app| {
                     confirm_entity.update(app, |view, cx| {
                         view.confirm_clear_history(&confirm_target, cx);

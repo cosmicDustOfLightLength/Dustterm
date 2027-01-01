@@ -676,6 +676,7 @@ impl<T: Clone + 'static> RenderOnce for HostPickerList<T> {
                 let mut button = Button::new(format!("{}-open-selected", self.id))
                     .compact()
                     .flex_none()
+                    .icon(IconName::Columns2)
                     .label(label)
                     .tab_stop(true)
                     .tooltip(tooltip)

@@ -3,6 +3,7 @@
 use gpui_kit::{
     App, AppContext as _, Context, Entity, Hsla, IntoElement, Render, SharedString, Subscription,
     Window,
+    assets::IconName,
     base::StyledExt as _,
     component::{
         WindowExt as _,
@@ -180,6 +181,7 @@ pub(super) fn open_custom_group_color_dialog(
             .child(
                 Button::new("workspace-group-custom-color-cancel")
                     .compact()
+                    .icon(IconName::X)
                     .label(crate::locale::text("Cancel"))
                     .on_click(|_, window, app| {
                         window.close_dialog(app);
@@ -189,6 +191,7 @@ pub(super) fn open_custom_group_color_dialog(
                 Button::new("workspace-group-custom-color-apply")
                     .compact()
                     .primary()
+                    .icon(IconName::Check)
                     .label(crate::locale::text("Apply"))
                     .on_click(move |_, window, app| {
                         button_commit(app);

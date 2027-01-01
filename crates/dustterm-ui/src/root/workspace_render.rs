@@ -998,6 +998,7 @@ fn render_placeholder_with_probe(
                         cancel.pane_id.as_str()
                     ))
                     .compact()
+                    .icon(gpui_kit::assets::IconName::X)
                     .label(crate::locale::text("Cancel split"))
                     .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
                         let event = if cancel.discard_candidate {

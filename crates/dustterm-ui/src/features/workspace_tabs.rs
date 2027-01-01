@@ -11,7 +11,6 @@ use gpui_kit::{
     ScrollHandle, SharedString, Styled as _, Subscription, Task, Window,
     component::{
         Disableable as _, FocusableExt as _, Sizable as _, WindowExt as _,
-        button::ButtonVariant,
         checkbox::Checkbox,
         input::{InputEvent, InputState},
     },
@@ -1385,10 +1384,10 @@ impl WorkspaceTabs {
         } else {
             crate::locale::text("Close tabs")
         };
-        let cancel_text = crate::locale::text("Cancel");
         let en_description = self.close_confirmation_description(&tab_ids, terminal_count);
         let description = crate::locale::text(en_description);
         let focus = crate::dialog_focus::DialogFocus::new(cx);
+        let buttons = crate::dialog_focus::DialogButtons::new(cx);
         window.open_alert_dialog(cx, move |alert, window, app| {
             let theme = ThemeTokens::current(window, app);
             let read_tabs = entity.read(app);
@@ -1410,9 +1409,10 @@ impl WorkspaceTabs {
                 .title(title.clone())
                 .description(focus.hold(description.clone(), window, app))
                 .confirm()
-                .ok_text(ok_text.clone())
-                .ok_variant(ButtonVariant::Danger)
-                .cancel_text(cancel_text.clone())
+                .footer(buttons.danger(
+                    ok_text.clone(),
+                    gpui_kit::assets::IconName::SquareX,
+                ))
                 .when(show_dont_ask_again, |alert| {
                     alert.child(
                         Checkbox::new("workspace-tab-close-dont-ask-again")

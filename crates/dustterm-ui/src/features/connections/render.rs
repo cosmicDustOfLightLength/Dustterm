@@ -695,6 +695,7 @@ fn render_group_rename_editor(
                             Button::new("connections-cancel-group-rename")
                                 .compact()
                                 .ghost()
+                                .icon(IconName::X)
                                 .label(crate::locale::text("Cancel"))
                                 .disabled(panel.configuration_mutation_busy)
                                 .on_click(cx.listener(|panel, _: &ClickEvent, window, cx| {
@@ -704,6 +705,7 @@ fn render_group_rename_editor(
                         .child(
                             Button::new("connections-save-group-editor")
                                 .compact()
+                                .icon(IconName::Check)
                                 .label(save_label)
                                 .disabled(disabled)
                                 .when(!disabled, Button::primary)
@@ -865,6 +867,7 @@ fn render_group_deletion_confirmation(
                     Button::new("connections-delete-group-cancel")
                         .compact()
                         .ghost()
+                        .icon(IconName::X)
                         .label(crate::locale::text("Cancel"))
                         .disabled(panel.configuration_mutation_busy)
                         .on_click(cx.listener(|panel, _: &ClickEvent, _, cx| {
@@ -875,6 +878,7 @@ fn render_group_deletion_confirmation(
                     Button::new("connections-delete-group-confirm")
                         .compact()
                         .danger()
+                        .icon(IconName::Trash)
                         .label(confirm_label)
                         .disabled(panel.configuration_mutation_busy)
                         .on_click(cx.listener(|panel, _: &ClickEvent, _, cx| {
@@ -941,6 +945,7 @@ fn render_host_deletion_confirmation(
                 Button::new("connections-delete-host-cancel")
                     .compact()
                     .ghost()
+                    .icon(IconName::X)
                     .label(crate::locale::text("Cancel"))
                     .disabled(panel.configuration_mutation_busy)
                     .on_click(
@@ -951,6 +956,7 @@ fn render_host_deletion_confirmation(
                 Button::new("connections-delete-host-confirm")
                     .compact()
                     .danger()
+                    .icon(IconName::Trash)
                     .label(if panel.configuration_mutation_busy {
                         crate::locale::text("Deleting…")
                     } else {
@@ -1032,6 +1038,7 @@ fn render_local_host_deletion_confirmation(
         Button::new("connections-delete-local-host-cancel")
             .compact()
             .ghost()
+            .icon(IconName::X)
             .label(crate::locale::text("Cancel"))
             .disabled(saving || outcome_unknown)
             .on_click(
@@ -1059,6 +1066,7 @@ fn render_local_host_deletion_confirmation(
             Button::new("connections-delete-local-host-confirm")
                 .compact()
                 .danger()
+                .icon(IconName::Trash)
                 .label(if saving {
                     crate::locale::text("Deleting…")
                 } else {

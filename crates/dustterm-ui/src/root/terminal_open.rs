@@ -1733,7 +1733,7 @@ impl RootView {
         let expected_latest = latest.clone();
         let expected_snapshot = controller.snapshot().clone();
         let entity = cx.entity().downgrade();
-        let buttons = crate::dialog_focus::DangerButtons::new(cx);
+        let buttons = crate::dialog_focus::DialogButtons::new(cx);
         window.open_alert_dialog(cx, move |alert, _, _| {
             let entity = entity.clone();
             let expected_latest = expected_latest.clone();
@@ -1744,7 +1744,7 @@ impl RootView {
                 .description(crate::locale::text(
                     "The current window's workspace layout will replace the saved layout, discarding the other changes. Open terminals, files, and editor drafts will not be reloaded.",
                 ))
-                .footer(buttons.footer(crate::locale::text("Overwrite workspace"), IconName::Save))
+                .footer(buttons.danger(crate::locale::text("Overwrite workspace"), IconName::Save))
                 .on_ok(move |_, _, app| {
                     if let Some(entity) = entity.upgrade() {
                         entity.update(app, |root, cx| {

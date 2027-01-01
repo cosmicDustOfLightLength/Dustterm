@@ -214,6 +214,11 @@ impl SshConfigImportDialog {
                                     Button::new("ssh-config-select-all")
                                         .compact()
                                         .ghost()
+                                        .icon(if all_visible_selected {
+                                            IconName::Square
+                                        } else {
+                                            IconName::SquareCheck
+                                        })
                                         .label(if all_visible_selected {
                                             crate::locale::text("Clear all")
                                         } else {
@@ -372,6 +377,7 @@ impl SshConfigImportDialog {
                             Button::new("ssh-config-view-issues")
                                 .compact()
                                 .outline()
+                                .icon(IconName::Eye)
                                 .label(crate::locale::text(format!(
                                     "View skipped entries ({issues_count})"
                                 )))
@@ -395,6 +401,7 @@ impl SshConfigImportDialog {
                         Button::new("ssh-config-clear-filter")
                             .compact()
                             .outline()
+                            .icon(IconName::X)
                             .label(crate::locale::text("Clear filter"))
                             .on_click(cx.listener(|dialog, _: &ClickEvent, window, cx| {
                                 dialog.clear_filter(window, cx);
@@ -444,6 +451,7 @@ impl SshConfigImportDialog {
                         Button::new("ssh-config-clear-issues-filter")
                             .compact()
                             .outline()
+                            .icon(IconName::X)
                             .label(crate::locale::text("Clear filter"))
                             .on_click(cx.listener(|dialog, _: &ClickEvent, window, cx| {
                                 dialog.clear_filter(window, cx);
@@ -1015,6 +1023,7 @@ pub(super) fn render_dialog_footer(
                         .debug_selector(|| "ssh-config-cancel".into())
                         .compact()
                         .outline()
+                        .icon(IconName::X)
                         .label(crate::locale::text("Close"))
                         .disabled(close_blocked)
                         .on_click(move |_, window, app| {

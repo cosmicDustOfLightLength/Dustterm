@@ -235,6 +235,7 @@ impl RootView {
                         Button::new("ssh-drop-insert")
                             .compact()
                             .outline()
+                            .icon(gpui_kit::assets::IconName::ClipboardPaste)
                             .label(crate::locale::text("Insert paths"))
                             .on_click(cx.listener(|root, _, window, cx| {
                                 root.finish_ssh_drop(false, window, cx)
@@ -245,6 +246,7 @@ impl RootView {
                             .compact()
                             .outline()
                             .disabled(!can_upload)
+                            .icon(gpui_kit::assets::IconName::Upload)
                             .label(crate::locale::text("Upload to current directory"))
                             .on_click(cx.listener(|root, _, window, cx| {
                                 root.finish_ssh_drop(true, window, cx)

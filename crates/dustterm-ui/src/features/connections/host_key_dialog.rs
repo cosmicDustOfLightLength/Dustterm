@@ -5,6 +5,7 @@ use std::{cell::Cell, error::Error as _, rc::Rc};
 
 use gpui_kit::{
     App, Window,
+    assets::IconName,
     component::{
         WindowExt as _,
         button::{Button, ButtonVariants as _},
@@ -121,6 +122,7 @@ pub(crate) fn open_host_key_dialog(
     let callback = Rc::new(on_decision);
     // Enter must run `on_ok` below. Without this the first button, "Connect anyway", would get it.
     let focus = crate::dialog_focus::DialogFocus::new(cx);
+    let buttons = crate::dialog_focus::DialogButtons::new(cx);
     window.open_alert_dialog(cx, move |alert, window, cx| {
         let detail = div()
             .flex()
@@ -171,8 +173,10 @@ pub(crate) fn open_host_key_dialog(
             let cancel_callback = callback.clone();
             alert
                 .confirm()
-                .ok_text(crate::locale::text("Trust and continue"))
-                .cancel_text(crate::locale::text("Cancel"))
+                .footer(buttons.primary(
+                    crate::locale::text("Trust and continue"),
+                    IconName::ShieldCheck,
+                ))
                 .on_ok(move |_, window, cx| {
                     if !ok_decided.replace(true) {
                         ok_callback(HostKeyDecision::TrustAndContinue, window, cx);
@@ -203,6 +207,7 @@ pub(crate) fn open_host_key_dialog(
                         .child(
                             Button::new("host-key-connect-anyway")
                                 .danger()
+                                .icon(IconName::TriangleAlert)
                                 .label(crate::locale::text("Connect anyway"))
                                 .on_click(move |_, window, cx| {
                                     let first = !connect_decided.replace(true);
@@ -219,6 +224,7 @@ pub(crate) fn open_host_key_dialog(
                         .child(
                             Button::new("host-key-refuse")
                                 .primary()
+                                .icon(IconName::X)
                                 .label(crate::locale::text("Do not connect"))
                                 .on_click(|_, window, cx| window.close_dialog(cx)),
                         ),

@@ -6,7 +6,7 @@ The newest version is at the top. Dustterm also shows the notes of a new version
 
 ### Changed
 
-- Buttons in the snippets, workflows, command history, recordings, server tools, SFTP and the file editor have icons, and so do the ones that appear after an error, such as "Retry" or "Read back".
+- Buttons in the host list, questions, tabs, snippets, workflows, command history, recordings, server tools, SFTP and the file editor have icons, and so do the ones that appear after an error, such as "Retry" or "Read back".
 
 ## 0.1.17
 

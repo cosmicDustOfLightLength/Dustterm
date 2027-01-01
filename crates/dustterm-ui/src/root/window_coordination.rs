@@ -4,6 +4,7 @@ use std::{cell::RefCell, collections::BTreeSet, fmt, rc::Rc};
 
 use gpui_kit::{
     Context, Window,
+    assets::IconName,
     component::{
         WindowExt as _,
         button::{Button, ButtonVariants as _},
@@ -444,6 +445,7 @@ impl RootView {
                         .gap_2()
                         .child(
                             Button::new("secondary-close-cancel")
+                                .icon(IconName::X)
                                 .label(crate::locale::text("Cancel"))
                                 .on_click(move |_, window, app| {
                                     window.close_dialog(app);
@@ -453,6 +455,7 @@ impl RootView {
                         )
                         .child(
                             Button::new("secondary-close-merge")
+                                .icon(IconName::AppWindow)
                                 .label(crate::locale::text("Move to main window"))
                                 .on_click(move |_, window, app| {
                                     window.close_dialog(app);
@@ -463,6 +466,7 @@ impl RootView {
                         .child(
                             Button::new("secondary-close-sessions")
                                 .danger()
+                                .icon(IconName::SquareX)
                                 .label(crate::locale::text("Close sessions and window"))
                                 .on_click(move |_, window, app| {
                                     window.close_dialog(app);

@@ -233,7 +233,7 @@ impl LogsView {
         let theme = ThemeTokens::current(window, cx).for_tool_panel();
         let entity = cx.entity().clone();
         let expected_file = file_name.clone();
-        let buttons = crate::dialog_focus::DangerButtons::new(cx);
+        let buttons = crate::dialog_focus::DialogButtons::new(cx);
         window.open_alert_dialog(cx, move |alert, _, _| {
             let confirm_entity = entity.clone();
             let cancel_entity = entity.clone();
@@ -247,7 +247,7 @@ impl LogsView {
                     "Permanently delete \"{file_name}\"? This action cannot be undone."
                 )))
                 .confirm()
-                .footer(buttons.footer(crate::locale::text("Delete file"), IconName::Trash))
+                .footer(buttons.danger(crate::locale::text("Delete file"), IconName::Trash))
                 .on_ok(move |_, _, app| {
                     confirm_entity.update(app, |view, cx| {
                         view.confirm_delete_recording(&confirm_file, cx);

@@ -1362,6 +1362,7 @@ impl Render for WorkspaceTabs {
             let save_button = Button::new("workspace-name-save")
                 .compact()
                 .flex_none()
+                .icon(AssetIconName::Check)
                 .label(crate::locale::text("Save"));
             let save_button = if let Some(error) = self.name_error.clone() {
                 save_button.tooltip(error)
@@ -1416,6 +1417,7 @@ impl Render for WorkspaceTabs {
                     Button::new("workspace-name-cancel")
                         .compact()
                         .flex_none()
+                        .icon(AssetIconName::X)
                         .label(crate::locale::text("Cancel"))
                         .on_click(cx.listener(|tabs, _: &ClickEvent, _, cx| {
                             tabs.cancel_name_edit(cx);

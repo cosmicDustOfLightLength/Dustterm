@@ -45,13 +45,13 @@ impl DialogFocus {
     }
 }
 
-/// "Cancel" and a dangerous action with an icon; the buttons of the library itself have none.
-pub(crate) struct DangerButtons {
+/// "Cancel" and the action of a dialog with icons; the buttons of the library itself have none.
+pub(crate) struct DialogButtons {
     cancel: FocusHandle,
     confirm: FocusHandle,
 }
 
-impl DangerButtons {
+impl DialogButtons {
     /// Call once for each opening, outside the closure that builds the dialog.
     pub(crate) fn new(cx: &App) -> Self {
         Self {
@@ -60,8 +60,19 @@ impl DangerButtons {
         }
     }
 
-    /// They run `on_cancel` and `on_ok` of the dialog. "Cancel" comes first and so has the focus.
-    pub(crate) fn footer(&self, label: SharedString, icon: IconName) -> DialogFooter {
+    /// The action deletes or closes something.
+    pub(crate) fn danger(&self, label: SharedString, icon: IconName) -> DialogFooter {
+        self.footer(Button::new("ok").danger().icon(icon).label(label))
+    }
+
+    /// The action is the usual way to go on.
+    pub(crate) fn primary(&self, label: SharedString, icon: IconName) -> DialogFooter {
+        self.footer(Button::new("ok").primary().icon(icon).label(label))
+    }
+
+    /// They run `on_cancel` and `on_ok` of the dialog. "Cancel" comes first and so has the focus,
+    /// unless a `DialogFocus` takes it.
+    fn footer(&self, action: Button) -> DialogFooter {
         DialogFooter::new()
             .child(Self::button(
                 Button::new("cancel")
@@ -71,7 +82,7 @@ impl DangerButtons {
                 Cancel,
             ))
             .child(Self::button(
-                Button::new("ok").danger().icon(icon).label(label),
+                action,
                 &self.confirm,
                 Confirm { secondary: false },
             ))
