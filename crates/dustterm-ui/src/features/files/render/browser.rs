@@ -2380,6 +2380,7 @@ pub(super) fn render_empty_directory(
             Button::new(format!("files-empty-show-hidden-{side}"))
                 .compact()
                 .ghost()
+                .icon(IconName::Eye)
                 .label(locale::text("Show hidden items"))
                 .on_click(cx.listener(|pane, _: &ClickEvent, _, cx| pane.toggle_hidden_files(cx)))
         } else {

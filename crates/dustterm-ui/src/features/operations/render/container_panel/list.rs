@@ -637,6 +637,7 @@ fn render_host_read_error_state(
                 Button::new("container-empty-error-switch-runtime")
                     .compact()
                     .ghost()
+                    .icon(IconName::ArrowRightLeft)
                     .label(crate::locale::text(format!("Switch to {other_label}")))
                     .disabled(busy)
                     .on_click(cx.listener(move |view, _: &ClickEvent, _, cx| {
@@ -742,6 +743,7 @@ fn render_host_empty_state(
                 Button::new("container-empty-switch-runtime")
                     .compact()
                     .ghost()
+                    .icon(IconName::ArrowRightLeft)
                     .label(crate::locale::text(format!("Switch to {other_label}")))
                     .disabled(busy)
                     .on_click(cx.listener(move |view, _: &ClickEvent, _, cx| {

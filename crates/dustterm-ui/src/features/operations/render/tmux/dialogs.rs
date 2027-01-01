@@ -727,6 +727,7 @@ fn tmux_dialog_cancel_button(view: &OperationsView, cx: &mut Context<OperationsV
     Button::new("tmux-dialog-cancel")
         .compact()
         .ghost()
+        .icon(IconName::X)
         .label(label)
         .disabled(cancellation_requested)
         .on_click(cx.listener(|view, _: &ClickEvent, _, cx| tmux_dialog_dismiss(view, cx)))

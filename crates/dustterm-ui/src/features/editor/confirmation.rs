@@ -2,6 +2,7 @@
 
 use gpui_kit::{
     AnyElement, ClickEvent, Context, IntoElement,
+    assets::IconName,
     component::button::{Button, ButtonVariants as _},
     div,
     prelude::*,
@@ -62,6 +63,7 @@ impl FileEditorWorkspace {
                                     .compact()
                                     .flex_shrink_0()
                                     .danger()
+                                    .icon(IconName::Undo2)
                                     .label(crate::locale::text("Discard changes"))
                                     .on_click(cx.listener(
                                         move |workspace, _: &ClickEvent, _, cx| {
@@ -79,6 +81,7 @@ impl FileEditorWorkspace {
                                     .compact()
                                     .flex_shrink_0()
                                     .primary()
+                                    .icon(IconName::Save)
                                     .label(crate::locale::text("Save and close"))
                                     .on_click(cx.listener(
                                         move |workspace, _: &ClickEvent, _, cx| {
@@ -125,6 +128,7 @@ impl FileEditorWorkspace {
                                     .compact()
                                     .flex_shrink_0()
                                     .danger()
+                                    .icon(IconName::LogOut)
                                     .label(crate::locale::text("Discard and quit"))
                                     .on_click(cx.listener(
                                         move |workspace, _: &ClickEvent, _, cx| {
@@ -142,6 +146,7 @@ impl FileEditorWorkspace {
                                     .compact()
                                     .flex_shrink_0()
                                     .primary()
+                                    .icon(IconName::Save)
                                     .label(crate::locale::text("Save and quit"))
                                     .on_click(cx.listener(
                                         move |workspace, _: &ClickEvent, _, cx| {
@@ -187,6 +192,7 @@ impl FileEditorWorkspace {
                                 .compact()
                                 .flex_shrink_0()
                                 .danger()
+                                .icon(IconName::Save)
                                 .label(crate::locale::text("Overwrite file"))
                                 .on_click(cx.listener(move |workspace, _: &ClickEvent, _, cx| {
                                     workspace.confirm_overwrite(
@@ -245,6 +251,7 @@ impl FileEditorWorkspace {
                                     .flex_shrink_0()
                                     .when(continue_quit || close_after_readback, Button::primary)
                                     .when(!continue_quit && !close_after_readback, Button::danger)
+                                    .icon(IconName::RefreshCw)
                                     .label(label)
                                     .on_click(cx.listener(
                                         move |workspace, _: &ClickEvent, _, cx| {
@@ -268,6 +275,7 @@ fn cancel_button(cx: &mut Context<FileEditorWorkspace>) -> Button {
         .debug_selector(|| "file-editor-confirm-cancel".to_owned())
         .compact()
         .flex_shrink_0()
+        .icon(IconName::X)
         .label(crate::locale::text("Cancel"))
         .on_click(cx.listener(|workspace, _: &ClickEvent, _, cx| {
             workspace.cancel_confirmation(cx);

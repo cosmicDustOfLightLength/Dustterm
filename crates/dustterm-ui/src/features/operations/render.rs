@@ -409,6 +409,7 @@ impl OperationsView {
         let refresh = Button::new("operations-refresh")
             .compact()
             .ghost()
+            .icon(IconName::RefreshCw)
             .label(refresh_label)
             .on_click(cx.listener({
                 let container_refresh = container_refresh.clone();
@@ -496,6 +497,7 @@ impl OperationsView {
                         Button::new("operations-cancel-current-mutation")
                             .compact()
                             .ghost()
+                            .icon(IconName::X)
                             .label(if cancel_requested {
                                 crate::locale::text("Cancelling…")
                             } else {

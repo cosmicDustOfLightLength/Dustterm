@@ -349,6 +349,7 @@ impl OperationsView {
                                 .child(
                                     Button::new("container-delete-cancel")
                                         .ghost()
+                                        .icon(IconName::X)
                                         .label(crate::locale::text("Cancel"))
                                         .on_click(cx.listener(|view, _, _, cx| {
                                             view.cancel_root_confirmation(cx)

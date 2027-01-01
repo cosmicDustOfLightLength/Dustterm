@@ -2,6 +2,7 @@
 
 use gpui_kit::{
     AnyElement, ClickEvent, Context, IntoElement, Window,
+    assets::IconName,
     component::{
         Disableable,
         button::{Button, ButtonVariants},
@@ -563,6 +564,7 @@ impl OperationsView {
                                 Button::new("operations-root-confirm-cancel-mutation")
                                     .compact()
                                     .ghost()
+                                    .icon(IconName::X)
                                     .label(if cancel_mutation_requested {
                                         crate::locale::text("Cancelling…")
                                     } else {
@@ -578,6 +580,7 @@ impl OperationsView {
                             Button::new("operations-root-confirm-cancel")
                                 .compact()
                                 .ghost()
+                                .icon(IconName::X)
                                 .label(crate::locale::text("Cancel"))
                                 .disabled(self.busy)
                                 .on_click(cx.listener(|view, _: &ClickEvent, _, cx| {
@@ -588,6 +591,7 @@ impl OperationsView {
                             Button::new("operations-root-confirm-submit")
                                 .compact()
                                 .danger()
+                                .icon(IconName::Trash)
                                 .label(confirm_label)
                                 .disabled(self.busy)
                                 .on_click(cx.listener(|view, _: &ClickEvent, _, cx| {

@@ -578,6 +578,7 @@ impl FileEditorWorkspace {
                 Button::new("file-editor-cancel-save")
                     .compact()
                     .flex_shrink_0()
+                    .icon(gpui_kit::assets::IconName::X)
                     .label(if cancel_requested {
                         crate::locale::text("Waiting for save result…")
                     } else {
@@ -592,6 +593,7 @@ impl FileEditorWorkspace {
                     .compact()
                     .primary()
                     .flex_shrink_0()
+                    .icon(gpui_kit::assets::IconName::Save)
                     .label(save_label)
                     .disabled(true)
             }
@@ -617,6 +619,7 @@ impl FileEditorWorkspace {
                 .compact()
                 .primary()
                 .flex_shrink_0()
+                .icon(gpui_kit::assets::IconName::Save)
                 .label(save_label)
                 .disabled(!can_save)
                 .on_click(cx.listener(|workspace, _: &ClickEvent, _, cx| {
@@ -735,6 +738,7 @@ impl FileEditorWorkspace {
                         Button::new("file-editor-replace-current")
                             .compact()
                             .flex_shrink_0()
+                            .icon(gpui_kit::assets::IconName::Replace)
                             .label(crate::locale::text("Replace"))
                             .accessibility_label(crate::locale::text("Replace current match"))
                             .tooltip(crate::locale::text("Replace the current match"))
@@ -750,6 +754,7 @@ impl FileEditorWorkspace {
                         Button::new("file-editor-replace-all")
                             .compact()
                             .flex_shrink_0()
+                            .icon(gpui_kit::assets::IconName::ReplaceAll)
                             .label(crate::locale::text("Replace all"))
                             .accessibility_label(crate::locale::text("Replace all matches"))
                             .tooltip(crate::locale::text("Replace every match"))
@@ -916,6 +921,7 @@ impl FileEditorWorkspace {
                             Button::new("file-editor-retry-open")
                                 .compact()
                                 .flex_shrink_0()
+                                .icon(gpui_kit::assets::IconName::RefreshCw)
                                 .label(crate::locale::text("Retry"))
                                 .on_click(cx.listener(move |workspace, _: &ClickEvent, _, cx| {
                                     workspace.open_file(retry_endpoint.clone(), cx);
@@ -926,6 +932,7 @@ impl FileEditorWorkspace {
                         Button::new("file-editor-close-failed")
                             .compact()
                             .flex_shrink_0()
+                            .icon(gpui_kit::assets::IconName::X)
                             .label(crate::locale::text("Close file"))
                             .on_click(cx.listener(move |workspace, _: &ClickEvent, _, cx| {
                                 workspace.request_close(endpoint.clone(), cx);
@@ -966,6 +973,7 @@ impl FileEditorWorkspace {
                             .debug_selector(|| "rr-file-editor-reload-conflict".to_owned())
                             .compact()
                             .flex_shrink_0()
+                            .icon(gpui_kit::assets::IconName::RefreshCw)
                             .label(crate::locale::text("Reload remote"))
                             .on_click(cx.listener(move |workspace, _: &ClickEvent, _, cx| {
                                 workspace.request_reload(reload_endpoint.clone(), cx);
@@ -975,6 +983,7 @@ impl FileEditorWorkspace {
                         Button::new("file-editor-overwrite-conflict")
                             .compact()
                             .flex_shrink_0()
+                            .icon(gpui_kit::assets::IconName::Save)
                             .label(crate::locale::text("Confirm overwrite…"))
                             .on_click(cx.listener(move |workspace, _: &ClickEvent, _, cx| {
                                 workspace.request_overwrite(endpoint.clone(), cx);
@@ -1007,6 +1016,7 @@ impl FileEditorWorkspace {
                 Button::new("file-editor-readback-unknown-save")
                     .compact()
                     .flex_shrink_0()
+                    .icon(gpui_kit::assets::IconName::RefreshCw)
                     .label(crate::locale::text("Reload file…"))
                     .on_click(cx.listener(move |workspace, _: &ClickEvent, _, cx| {
                         workspace.request_reload(endpoint.clone(), cx);

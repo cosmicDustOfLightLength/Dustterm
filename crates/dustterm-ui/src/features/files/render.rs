@@ -394,6 +394,11 @@ fn render_status(
         Button::new("files-status-details")
             .compact()
             .ghost()
+            .icon(if expanded {
+                IconName::ChevronUp
+            } else {
+                IconName::ChevronDown
+            })
             .label(if expanded {
                 locale::text("Hide")
             } else {

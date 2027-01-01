@@ -499,6 +499,7 @@ impl OperationsView {
                                                 Button::new("operations-forward-cancel-mutation")
                                                     .compact()
                                                     .ghost()
+                                                    .icon(IconName::X)
                                                     .label(if mutation_cancel_requested {
                                                         crate::locale::text(
                                                             "Cancelling…",
@@ -1657,6 +1658,7 @@ impl OperationsView {
                     .line_height(relative(1.4))
                     .rounded(theme.control_radius)
                     .ghost()
+                    .icon(IconName::X)
                     .label(if cancel_mutation_requested {
                         crate::locale::text("Cancelling…")
                     } else {
@@ -1677,6 +1679,7 @@ impl OperationsView {
                     .line_height(relative(1.4))
                     .rounded(theme.control_radius)
                     .ghost()
+                    .icon(IconName::X)
                     .label(crate::locale::text("Cancel"))
                     .disabled(cancel_disabled)
                     .on_click(cx.listener(|view, _: &ClickEvent, _, cx| {
@@ -1694,6 +1697,7 @@ impl OperationsView {
                         .line_height(relative(1.4))
                         .rounded(theme.control_radius)
                         .secondary()
+                        .icon(IconName::Check)
                         .label(crate::locale::text("Dismiss review"))
                         .disabled(self.busy)
                         .on_click(cx.listener(|view, _: &ClickEvent, _, cx| {
@@ -1725,6 +1729,7 @@ impl OperationsView {
                         .line_height(relative(1.4))
                         .rounded(theme.control_radius)
                         .secondary()
+                        .icon(IconName::Save)
                         .label(crate::locale::text("Save only"))
                         .disabled(submit_disabled)
                         .on_click(cx.listener(|view, _: &ClickEvent, _, cx| {

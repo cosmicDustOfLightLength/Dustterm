@@ -310,7 +310,8 @@ fn render_transfer_conflict_dialog(
                     dialog_button_label(
                         Button::new("files-transfer-conflict-cancel")
                             .compact()
-                            .ghost(),
+                            .ghost()
+                            .icon(gpui_kit::assets::IconName::X),
                         locale::text("Cancel"),
                     )
                     .on_click(cx.listener(|pane, _: &ClickEvent, _, cx| {
@@ -468,7 +469,10 @@ fn render_name_dialog(
         )
         .child(dialog_footer(
             dialog_button_label(
-                Button::new("files-global-dialog-cancel").compact().ghost(),
+                Button::new("files-global-dialog-cancel")
+                    .compact()
+                    .ghost()
+                    .icon(gpui_kit::assets::IconName::X),
                 locale::text("Cancel"),
             )
             .disabled(busy)
@@ -554,7 +558,10 @@ fn render_permission_dialog(
         )
         .child(dialog_footer(
             dialog_button_label(
-                Button::new("files-global-dialog-cancel").compact().ghost(),
+                Button::new("files-global-dialog-cancel")
+                    .compact()
+                    .ghost()
+                    .icon(gpui_kit::assets::IconName::X),
                 locale::text("Cancel"),
             )
             .disabled(busy)
@@ -692,7 +699,10 @@ fn render_delete_dialog(
         )
         .child(dialog_footer(
             dialog_button_label(
-                Button::new("files-global-dialog-cancel").compact().ghost(),
+                Button::new("files-global-dialog-cancel")
+                    .compact()
+                    .ghost()
+                    .icon(gpui_kit::assets::IconName::X),
                 locale::text("Cancel"),
             )
             .on_click(cx.listener(|pane, _: &ClickEvent, _, cx| {
