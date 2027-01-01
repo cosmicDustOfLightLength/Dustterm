@@ -30,7 +30,7 @@ Dustterm is a native desktop terminal workbench built with Rust, GPUI, and GPUI 
 
 ### File transfers, built-in editor & remote ops
 
-- **SFTP workspace.** Browse current-session files in the sidebar or transfer between endpoints in the dual-pane SFTP workspace with cancel, retry, conflict handling, and transfer recovery records.
+- **SFTP workspace.** Browse current-session files in the sidebar or transfer between endpoints in the dual-pane SFTP workspace with cancel, retry, conflict handling, and transfer recovery records. Devices without SFTP, such as OpenWrt routers with Dropbear, work too: Dustterm then uses shell commands over SSH.
 - **Built-in native editor.** Open and edit local, SFTP, and container text/code files directly inside workspace tabs.
 - **Remote operations.** Monitor server resources and processes over SSH; manage Docker, Podman, and Compose (logs, YAML, exec shells, container files); manage tmux sessions and SSH port forwarding. Available actions depend on the connection type, remote tooling, and account permissions.
 

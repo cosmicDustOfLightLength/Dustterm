@@ -43,8 +43,8 @@ use russh::{
     },
 };
 use tokio::{
-    io::{AsyncRead, AsyncReadExt, AsyncWrite, ReadBuf},
-    sync::{Mutex, RwLock, mpsc},
+    io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, ReadBuf},
+    sync::{Mutex, OnceCell, RwLock, mpsc},
 };
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
@@ -52,6 +52,7 @@ use zeroize::Zeroizing;
 
 use super::{
     exec::{encode_exec_command, encode_shell_script},
+    sftp_over_shell::{self, ShellRunner},
     terminal::{SshTerminalOwner, make_ssh_terminal_transport},
 };
 
@@ -537,6 +538,8 @@ struct RusshPeerSession {
     disconnect_requested: AtomicBool,
     transport_cancel: CancellationToken,
     agent: StdMutex<Option<Arc<agent_forward::AgentForward>>>,
+    /// Whether the server has SFTP. Empty until it is known.
+    has_sftp: OnceCell<bool>,
 }
 
 #[derive(Debug)]
@@ -753,23 +756,27 @@ impl RemoteConnectionHandle for RusshPeer {
         _request: OpenSftpRequest,
         cancel: CancellationToken,
     ) -> AppResult<SftpChannelHandle> {
-        let mut channel = self.open_session_channel(&cancel).await?;
-        tokio::select! {
-            _ = cancel.cancelled() => { close_channel_best_effort(&mut channel).await; return Err(AppError::cancelled("The SSH SFTP request was cancelled")); }
-            result = tokio::time::timeout(self.operation_timeout, channel.request_subsystem(true, "sftp")) => match result {
-                Ok(Ok(())) => {},
-                Ok(Err(error)) => { close_channel_best_effort(&mut channel).await; return Err(russh_error("Sending the SSH SFTP subsystem request failed", error)); },
-                Err(_) => { close_channel_best_effort(&mut channel).await; return Err(AppError::timeout("SSH SFTP subsystem request send")); },
-            },
+        let known = self.target.has_sftp.get().copied();
+        if known == Some(false) {
+            return Ok(self.open_sftp_over_shell());
         }
-        let (channel, initial_data) =
-            await_subsystem_reply(channel, &cancel, self.operation_timeout).await?;
-        let stream = PrefixedPeerStream::new(
-            Box::new(channel.into_stream()),
-            initial_data,
-            Arc::new(self.clone_for_channel()),
-        );
-        Ok(SftpChannelHandle::new(Box::new(stream)))
+        if known.is_none() && self.forward_router.is_dropbear.load(Ordering::Acquire) {
+            let found =
+                self.sftp_server_answers(&cancel).await? || !self.has_file_commands(&cancel).await?;
+            let _ = self.target.has_sftp.set(found);
+            if !found {
+                return Ok(self.open_sftp_over_shell());
+            }
+        }
+        match self.open_sftp_subsystem(&cancel).await {
+            Err(error)
+                if matches!(error, AppError::CapabilityNotSupported { .. })
+                    && self.has_file_commands(&cancel).await? =>
+            {
+                Ok(self.open_sftp_over_shell())
+            }
+            result => result,
+        }
     }
 
     async fn open_tunnel(
@@ -1032,6 +1039,72 @@ impl RusshPeer {
         }
     }
 
+    async fn open_sftp_subsystem(&self, cancel: &CancellationToken) -> AppResult<SftpChannelHandle> {
+        let mut channel = self.open_session_channel(cancel).await?;
+        tokio::select! {
+            _ = cancel.cancelled() => { close_channel_best_effort(&mut channel).await; return Err(AppError::cancelled("The SSH SFTP request was cancelled")); }
+            result = tokio::time::timeout(self.operation_timeout, channel.request_subsystem(true, "sftp")) => match result {
+                Ok(Ok(())) => {},
+                Ok(Err(error)) => { close_channel_best_effort(&mut channel).await; return Err(russh_error("Sending the SSH SFTP subsystem request failed", error)); },
+                Err(_) => { close_channel_best_effort(&mut channel).await; return Err(AppError::timeout("SSH SFTP subsystem request send")); },
+            },
+        }
+        let (channel, initial_data) =
+            await_subsystem_reply(channel, cancel, self.operation_timeout).await?;
+        let stream = PrefixedPeerStream::new(
+            Box::new(channel.into_stream()),
+            initial_data,
+            Arc::new(self.clone_for_channel()),
+        );
+        Ok(SftpChannelHandle::new(Box::new(stream)))
+    }
+
+    /// Opens SFTP and waits for an answer to its first message.
+    ///
+    /// Dropbear agrees to SFTP before it looks for the program that does it. On OpenWrt that
+    /// program is missing, so the channel just ends.
+    async fn sftp_server_answers(&self, cancel: &CancellationToken) -> AppResult<bool> {
+        /// SSH_FXP_INIT for version 3.
+        const HELLO: [u8; 9] = [0, 0, 0, 5, 1, 0, 0, 0, 3];
+        let mut stream = self.open_sftp_subsystem(cancel).await?;
+        let mut answer = [0; 1];
+        let exchange = async {
+            stream.write_all(&HELLO).await?;
+            stream.flush().await?;
+            stream.read(&mut answer).await
+        };
+        tokio::select! {
+            _ = cancel.cancelled() => Err(AppError::cancelled("The SSH SFTP request was cancelled")),
+            result = tokio::time::timeout(self.operation_timeout, exchange) => match result {
+                // A failed write means that the channel has ended already.
+                Ok(read) => Ok(read.is_ok_and(|bytes| bytes > 0)),
+                Err(_) => Err(AppError::timeout("SSH SFTP answer")),
+            },
+        }
+    }
+
+    /// Whether files can be reached with commands instead. Some devices have no usual shell.
+    async fn has_file_commands(&self, cancel: &CancellationToken) -> AppResult<bool> {
+        let mut command = self
+            .open_exec_stream(sftp_over_shell::CHECK_COMMAND.to_owned(), cancel.child_token())
+            .await?;
+        let mut success = false;
+        while let Some(event) = command.next_event().await? {
+            if let CommandEvent::Exited { code, .. } = event {
+                success = code == Some(0);
+            }
+        }
+        if success {
+            tracing::info!("The server has no SFTP; its files are reached with shell commands");
+        }
+        Ok(success)
+    }
+
+    fn open_sftp_over_shell(&self) -> SftpChannelHandle {
+        let _ = self.target.has_sftp.set(false);
+        sftp_over_shell::open(Arc::new(self.clone_for_channel()))
+    }
+
     async fn open_exec_stream(
         &self,
         command: String,
@@ -1133,6 +1206,7 @@ struct ForwardRouter {
     state: StdMutex<ForwardRouterState>,
     host_key_policy: SshHostKeyPolicy,
     agent: Option<Arc<agent_forward::AgentForward>>,
+    is_dropbear: AtomicBool,
 }
 
 #[derive(Default)]
@@ -1141,6 +1215,17 @@ struct ForwardRouterState {
     retired: HashSet<u16>,
     pending: Option<mpsc::Sender<russh::Channel<Msg>>>,
     pending_blocked: bool,
+}
+
+#[async_trait]
+impl ShellRunner for RusshPeer {
+    async fn start(
+        &self,
+        command: String,
+        cancel: CancellationToken,
+    ) -> AppResult<CommandStreamHandle> {
+        self.open_exec_stream(command, cancel).await
+    }
 }
 
 impl ForwardRouter {
@@ -1310,6 +1395,20 @@ struct RusshHandler {
 
 impl client::Handler for RusshHandler {
     type Error = russh::Error;
+
+    async fn kex_done(
+        &mut self,
+        _shared_secret: Option<&[u8]>,
+        _names: &russh::Names,
+        session: &mut client::Session,
+    ) -> Result<(), Self::Error> {
+        let name = session.remote_sshid().to_ascii_lowercase();
+        self.forward_router.is_dropbear.store(
+            name.windows(8).any(|part| part == b"dropbear"),
+            Ordering::Release,
+        );
+        Ok(())
+    }
 
     async fn check_server_key(
         &mut self,
@@ -1634,6 +1733,7 @@ fn make_peer_session(
         disconnect_requested: AtomicBool::new(false),
         transport_cancel,
         agent: StdMutex::new(None),
+        has_sftp: OnceCell::new(),
     })
 }
 

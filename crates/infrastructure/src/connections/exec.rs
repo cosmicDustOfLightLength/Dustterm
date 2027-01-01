@@ -181,7 +181,7 @@ fn encode_powershell(request: &ExecRequest) -> Result<String, ExecEncodingError>
     Ok(pieces.join("; "))
 }
 
-fn quote_posix(value: &str) -> String {
+pub(super) fn quote_posix(value: &str) -> String {
     format!("'{}'", value.replace('\'', "'\\''"))
 }
 

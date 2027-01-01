@@ -2,6 +2,12 @@
 
 The newest version is at the top. Dustterm also shows the notes of a new version in **Settings → About → Updates**.
 
+## 0.1.19
+
+### Added
+
+- Files on routers and other devices without SFTP, such as OpenWrt with Dropbear. Dustterm notices that SFTP is missing and does the same with shell commands, so the file list, transfers, resuming and the editor work without installing anything on the router.
+
 ## 0.1.18
 
 ### Changed

@@ -1,6 +1,7 @@
 //! Adapters for remote connections.
 
 mod pool;
+mod sftp_over_shell;
 mod ssh;
 mod terminal;
 
