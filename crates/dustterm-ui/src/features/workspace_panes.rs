@@ -627,7 +627,8 @@ impl WorkspacePanes {
                 .flex()
                 .items_center()
                 .gap(px(2.))
-                .bg(theme.materials.terminal_header)
+                // The same as the selected host in the list on the left.
+                .bg(theme.selected)
                 .text_color(if active {
                     theme.foreground
                 } else {

@@ -4,6 +4,10 @@ The newest version is at the top. Dustterm also shows the notes of a new version
 
 ## 0.1.16
 
+### Changed
+
+- The bar above a terminal, with its title and buttons, has the colour of the selected host in the list.
+
 ### Fixed
 
 - Files can be sent to disks without hard links, such as FAT on a USB stick in a router, and to SFTP servers without the extensions of OpenSSH. A refused transfer does not leave `.kerminal-…` files behind.
