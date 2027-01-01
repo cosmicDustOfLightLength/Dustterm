@@ -2,6 +2,12 @@
 
 The newest version is at the top. Dustterm also shows the notes of a new version in **Settings → About → Updates**.
 
+## 0.1.16
+
+### Fixed
+
+- Files can be sent to disks without hard links, such as FAT on a USB stick in a router, and to SFTP servers without the extensions of OpenSSH. A refused transfer does not leave `.kerminal-…` files behind.
+
 ## 0.1.15
 
 ### Added

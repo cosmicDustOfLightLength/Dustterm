@@ -4021,7 +4021,6 @@ The serial terminal output is closed	Terminal portu szeregowego jest już zamkni
 The serial write direction is closed	Wysyłanie do portu szeregowego jest już zamknięte
 The server did not complete sign-in and still requires additional authentication ({methods}). This authentication method cannot continue.	Serwer nie zakończył logowania i wymaga dodatkowego uwierzytelnienia ({}). Tą metodą nie można kontynuować.
 The server did not complete sign-in and still requires additional authentication. This authentication method cannot continue.	Serwer nie zakończył logowania i wymaga dodatkowego uwierzytelnienia. Tą metodą nie można kontynuować.
-The server does not support safe atomic SFTP commits	Serwer nie obsługuje bezpiecznej podmiany plików przez SFTP
 The server key changed. The connection is waiting for your decision.	Klucz serwera się zmienił. Połączenie czeka na Twoją decyzję.
 The server key changed. The directory was not opened.	Klucz serwera się zmienił. Katalogu nie otwarto.
 The server key has changed	Klucz serwera się zmienił

@@ -123,13 +123,12 @@ impl SftpFileProvider {
         lock.lock_owned().await
     }
 
-    async fn replace_remote_file(
+    /// The session stays open, so one transfer can commit many files over it.
+    pub(super) async fn open_commit_session(
         &self,
         lease: &RemoteConnectionLease,
-        temporary: &RemotePath,
-        destination: &RemotePath,
-        cancellation: CancellationToken,
-    ) -> Result<(), RemoteCommitError> {
+        cancellation: &CancellationToken,
+    ) -> Result<RemoteCommitSession, RemoteCommitError> {
         let channel = lease
             .open_sftp(
                 OpenSftpRequest {
@@ -140,47 +139,13 @@ impl SftpFileProvider {
             .await
             .map_err(RemoteCommitError::Application)?;
         let session = RawSftpSession::new(channel);
-        let version = initialize_raw_sftp_session(&session, &cancellation)
+        let version = initialize_raw_sftp_session(&session, cancellation)
             .await
             .map_err(map_raw_sftp_initialization_error)?;
-        if !version.extensions.contains_key(POSIX_RENAME_EXTENSION) {
-            let _ = session.close_session();
-            return Err(RemoteCommitError::Unsupported);
-        }
-        if cancellation.is_cancelled() {
-            let _ = session.close_session();
-            return Err(RemoteCommitError::Application(AppError::cancelled(
-                "Committing the SFTP file was cancelled",
-            )));
-        }
-
-        let payload = match encode_posix_rename(temporary.as_str(), destination.as_str()) {
-            Ok(payload) => payload,
-            Err(error) => {
-                let _ = session.close_session();
-                return Err(RemoteCommitError::Application(error));
-            }
-        };
-        let result = session.extended(POSIX_RENAME_EXTENSION, payload).await;
-        let close_result = session.close_session();
-        match result {
-            Ok(Packet::Status(status)) if status.status_code == StatusCode::Ok => {
-                if let Err(error) = close_result {
-                    tracing::warn!(error_kind = ?sftp_error_kind(&error), "Closing the channel after the SFTP commit failed");
-                }
-                Ok(())
-            }
-            Ok(Packet::Status(status)) => {
-                Err(RemoteCommitError::NotCommitted(SftpError::Status(status)))
-            }
-            Ok(_) => Err(RemoteCommitError::CommitUnknown(
-                SftpError::UnexpectedPacket,
-            )),
-            Err(SftpError::Status(status)) => {
-                Err(RemoteCommitError::NotCommitted(SftpError::Status(status)))
-            }
-            Err(error) => Err(RemoteCommitError::CommitUnknown(error)),
-        }
+        Ok(RemoteCommitSession {
+            posix_rename: version.extensions.contains_key(POSIX_RENAME_EXTENSION),
+            session,
+        })
     }
 
     pub(super) async fn commit_staged_file(
@@ -191,67 +156,113 @@ impl SftpFileProvider {
         mode: RemoteCommitMode,
         cancellation: CancellationToken,
     ) -> Result<(), RemoteCommitError> {
+        let session = self.open_commit_session(lease, &cancellation).await?;
+        let result = if cancellation.is_cancelled() {
+            Err(RemoteCommitError::Application(AppError::cancelled(
+                "Committing the SFTP file was cancelled",
+            )))
+        } else {
+            session.commit(temporary, destination, mode).await
+        };
+        if let Err(error) = session.session.close_session()
+            && result.is_ok()
+        {
+            tracing::warn!(error_kind = ?sftp_error_kind(&error), "Closing the channel after the SFTP commit failed");
+        }
+        result
+    }
+}
+
+/// Puts finished files in their place. Uses only renames: hard links are missing on FAT disks and
+/// on many servers.
+pub(super) struct RemoteCommitSession {
+    session: RawSftpSession,
+    posix_rename: bool,
+}
+
+impl RemoteCommitSession {
+    pub(super) async fn commit(
+        &self,
+        temporary: &RemotePath,
+        destination: &RemotePath,
+        mode: RemoteCommitMode,
+    ) -> Result<(), RemoteCommitError> {
         match mode {
             RemoteCommitMode::CreateNew => {
-                let channel = lease
-                    .open_sftp(
-                        OpenSftpRequest {
-                            lane: ChannelLane::Bulk,
-                        },
-                        cancellation.clone(),
-                    )
-                    .await
-                    .map_err(RemoteCommitError::Application)?;
-                let session = match initialize_sftp_client(
-                    channel,
-                    &cancellation,
-                    SftpClientConfig::default(),
-                )
-                .await
-                {
-                    Ok(session) => session,
-                    Err(SftpClientInitializationError::Cancelled) => {
-                        return Err(RemoteCommitError::Application(AppError::cancelled(
-                            "Initializing the SFTP file commit was cancelled",
+                // The plain rename must not replace a file, but not every server keeps to that.
+                match self.session.lstat(destination.as_str()).await {
+                    Ok(_) => {
+                        return Err(RemoteCommitError::Application(AppError::conflict(
+                            "The target to create already exists",
                         )));
                     }
-                    Err(SftpClientInitializationError::Protocol(error)) => {
-                        return Err(RemoteCommitError::NotCommitted(error));
-                    }
-                };
-                if cancellation.is_cancelled() {
-                    let _ = session.close().await;
-                    return Err(RemoteCommitError::Application(AppError::cancelled(
-                        "Committing the SFTP file was cancelled",
-                    )));
+                    Err(SftpError::Status(status))
+                        if status.status_code == StatusCode::NoSuchFile => {}
+                    Err(error) => return Err(RemoteCommitError::NotCommitted(error)),
                 }
-                let result = match session
-                    .hardlink(temporary.as_str(), destination.as_str())
+                self.rename(temporary.as_str(), destination.as_str()).await
+            }
+            RemoteCommitMode::ReplaceExisting if self.posix_rename => {
+                let payload = encode_posix_rename(temporary.as_str(), destination.as_str())
+                    .map_err(RemoteCommitError::Application)?;
+                match self
+                    .session
+                    .extended(POSIX_RENAME_EXTENSION, payload)
                     .await
                 {
-                    Ok(true) => {
-                        cleanup_remote_temporary(&session, temporary.as_str()).await;
-                        Ok(())
-                    }
-                    Ok(false) => Err(RemoteCommitError::Unsupported),
-                    Err(SftpError::Status(status)) => {
+                    Ok(Packet::Status(status)) if status.status_code == StatusCode::Ok => Ok(()),
+                    Ok(Packet::Status(status)) => {
                         Err(RemoteCommitError::NotCommitted(SftpError::Status(status)))
                     }
-                    Err(error) => Err(RemoteCommitError::CommitUnknown(error)),
-                };
-                let close_result = session.close().await;
-                if let Err(error) = close_result
-                    && result.is_ok()
-                {
-                    tracing::warn!(error_kind = ?sftp_error_kind(&error), "Closing the channel after the SFTP create failed");
+                    Ok(_) => Err(RemoteCommitError::CommitUnknown(
+                        SftpError::UnexpectedPacket,
+                    )),
+                    Err(error) => Err(rename_error(error)),
                 }
-                result
             }
             RemoteCommitMode::ReplaceExisting => {
-                self.replace_remote_file(lease, temporary, destination, cancellation)
-                    .await
+                self.replace_in_steps(temporary, destination).await
             }
         }
+    }
+
+    /// For servers that cannot replace a file in one step: the old file waits under another name
+    /// until the new one is in place.
+    async fn replace_in_steps(
+        &self,
+        temporary: &RemotePath,
+        destination: &RemotePath,
+    ) -> Result<(), RemoteCommitError> {
+        let previous = format!("{}.{}.old", destination.as_str(), Uuid::new_v4().simple());
+        self.rename(destination.as_str(), &previous).await?;
+        if let Err(error) = self.rename(temporary.as_str(), destination.as_str()).await {
+            return Err(
+                match self.session.rename(previous, destination.as_str()).await {
+                    Ok(_) => error,
+                    Err(restore) => RemoteCommitError::CommitUnknown(restore),
+                },
+            );
+        }
+        if let Err(error) = self.session.remove(previous).await {
+            tracing::warn!(error_kind = ?sftp_error_kind(&error), "The replaced file could not be removed");
+        }
+        Ok(())
+    }
+
+    async fn rename(&self, from: &str, to: &str) -> Result<(), RemoteCommitError> {
+        self.session
+            .rename(from, to)
+            .await
+            .map(|_| ())
+            .map_err(rename_error)
+    }
+}
+
+/// A refusal by the server changed nothing; after any other error the result is not known.
+fn rename_error(error: SftpError) -> RemoteCommitError {
+    match error {
+        SftpError::Status(_) => RemoteCommitError::NotCommitted(error),
+        error => RemoteCommitError::CommitUnknown(error),
     }
 }
 
@@ -391,7 +402,6 @@ pub(super) enum RemoteCommitMode {
 
 pub(super) enum RemoteCommitError {
     Application(AppError),
-    Unsupported,
     NotCommitted(SftpError),
     CommitUnknown(SftpError),
 }
@@ -981,7 +991,6 @@ fn encode_posix_rename(source: &str, destination: &str) -> AppResult<Vec<u8>> {
 fn map_remote_commit_error(error: RemoteCommitError) -> AppError {
     match error {
         RemoteCommitError::Application(error) => error,
-        RemoteCommitError::Unsupported => AppError::unsupported("The server does not support safe atomic SFTP commits"),
         RemoteCommitError::NotCommitted(error) => map_sftp_error(error),
         RemoteCommitError::CommitUnknown(error) => {
             AppError::outcome_unknown_with_source("The result of the SFTP commit is unknown; read the target again to confirm", error)

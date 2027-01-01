@@ -508,7 +508,7 @@ impl EndpointSession {
                     },
                 )
                 .await
-                .map_err(super::super::sftp::map_sftp_error),
+                .or_else(accept_refused_attributes),
             _ => Err(AppError::unsupported("The permission endpoint does not match the access channel")),
         }
     }
@@ -540,7 +540,7 @@ impl EndpointSession {
                         },
                     )
                     .await
-                    .map_err(super::super::sftp::map_sftp_error)
+                    .or_else(accept_refused_attributes)
             }
             _ => Err(AppError::unsupported("The modification time endpoint does not match the access channel")),
         }
@@ -744,9 +744,6 @@ impl EndpointSession {
                         RemoteCommitError::NotCommitted(error) => {
                             CommitFailure::Known(super::super::sftp::map_sftp_error(error))
                         }
-                        RemoteCommitError::Unsupported => CommitFailure::Known(
-                            AppError::unsupported("The server does not support safe file commits"),
-                        ),
                         RemoteCommitError::Application(error) => CommitFailure::Known(error),
                     })
             }
@@ -793,6 +790,22 @@ impl EndpointSession {
                 "A directory commit must stay on the same file system",
             ))),
         }
+    }
+}
+
+/// FAT disks and some servers have no permissions or times to change; the content still counts.
+fn accept_refused_attributes(error: SftpError) -> AppResult<()> {
+    match error {
+        SftpError::Status(status)
+            if matches!(
+                status.status_code,
+                StatusCode::PermissionDenied | StatusCode::OpUnsupported
+            ) =>
+        {
+            tracing::warn!("The server refused to change the permissions or the time of a file");
+            Ok(())
+        }
+        error => Err(super::super::sftp::map_sftp_error(error)),
     }
 }
 

@@ -1174,10 +1174,11 @@ impl SftpTransferBackend {
                             Some(destination.clone()),
                         )
                     })?;
-                Err(Box::new(transfer_error(
+                // After a refusal a retry starts anew, so no partial file has to stay behind.
+                Err(Box::new(verification_error(
                     error,
                     Some(final_checkpoint),
-                    Some(destination),
+                    &destination,
                 )))
             }
         }
