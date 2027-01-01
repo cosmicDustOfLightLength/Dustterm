@@ -19,7 +19,7 @@ exclude = [
 ]
 
 [workspace.package]
-version = "0.1.19"
+version = "0.1.20"
 edition = "2024"
 rust-version = "1.101"
 authors = ["cosmicDustOfLightLength"]
@@ -27,11 +27,11 @@ license = "GPL-3.0-or-later"
 repository = "https://github.com/cosmicDustOfLightLength/Dustterm.git"
 
 [workspace.dependencies]
-dustterm-domain = { path = "crates/domain", version = "0.1.19" }
-dustterm-application = { path = "crates/application", version = "0.1.19" }
-dustterm-terminal = { path = "crates/terminal", version = "0.1.19" }
-dustterm-infrastructure = { path = "crates/infrastructure", version = "0.1.19" }
-dustterm-ui = { path = "crates/dustterm-ui", version = "0.1.19" }
+dustterm-domain = { path = "crates/domain", version = "0.1.20" }
+dustterm-application = { path = "crates/application", version = "0.1.20" }
+dustterm-terminal = { path = "crates/terminal", version = "0.1.20" }
+dustterm-infrastructure = { path = "crates/infrastructure", version = "0.1.20" }
+dustterm-ui = { path = "crates/dustterm-ui", version = "0.1.20" }
 
 async-trait = "0.1"
 anyhow = "1"
