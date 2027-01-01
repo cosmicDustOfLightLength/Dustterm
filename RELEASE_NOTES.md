@@ -4,6 +4,10 @@ The newest version is at the top. Dustterm also shows the notes of a new version
 
 ## 0.1.16
 
+### Added
+
+- A [privacy policy](https://github.com/cosmicDustOfLightLength/Dustterm/blob/master/PRIVACY.md): what Dustterm stores on your computer, and what it sends and where.
+
 ### Changed
 
 - The bar above a terminal, with its title and buttons, has the colour of the selected host in the list.
