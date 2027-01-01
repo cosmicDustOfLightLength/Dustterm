@@ -166,6 +166,10 @@ impl DesktopComposition {
             AppError::infrastructure_with_source("Initializing the Dustterm configuration root failed", source)
         })?;
         let storage = configuration.storage_coordinator();
+        if let Err(error) = storage.keep_private() {
+            // Some disks have no permissions, and a folder of another user cannot be changed.
+            tracing::warn!(event = "DATA_FOLDER_NOT_PRIVATE", %error);
+        }
         let writable = configuration.recovery_state().mode == ConfigurationMode::ReadWrite;
 
         let configuration_repository: Arc<dyn ConfigurationRepository> =

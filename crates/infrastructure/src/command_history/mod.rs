@@ -58,6 +58,15 @@ pub(super) fn open_inner(
         schema::initialize_current(&mut connection)?;
         connection
     };
+    // SQLite gives new -wal and -shm files the permissions of the first one; old ones may be open.
+    for name in ["command.sqlite", "command.sqlite-wal", "command.sqlite-shm"] {
+        let file = database_file.with_file_name(name);
+        if file.exists()
+            && let Err(error) = crate::vault::restrict_to_owner(&file)
+        {
+            tracing::warn!(event = "COMMAND_HISTORY_NOT_PRIVATE", %error);
+        }
+    }
     configure_connection(&connection)?;
     drop(_storage_guard);
     Ok(Arc::new(SqliteCommandHistoryInner {

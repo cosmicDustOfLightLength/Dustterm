@@ -16,6 +16,10 @@ The newest version is at the top. Dustterm also shows the notes of a new version
 - A file can replace one that is a symbolic link at the target: the link stays and the file behind it changes.
 - Files sent over SFTP no longer have the year 1970 as the time of their last reading.
 
+### Security
+
+- On Linux and macOS only you can open the data folder of Dustterm. Until now other users of the same computer could read the command history and the list of hosts there, if they had access to your home directory. Passwords and keys were closed to them before.
+
 ## 0.1.15
 
 ### Added

@@ -45,6 +45,20 @@ impl StorageCoordinator {
         self.root.as_path()
     }
 
+    /// Closes the data folder to the other users of the computer. On Windows it lies in the
+    /// user's profile, which is closed already.
+    pub fn keep_private(&self) -> io::Result<()> {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt as _;
+            let mode = fs::metadata(self.root())?.permissions().mode();
+            if mode & 0o077 != 0 {
+                fs::set_permissions(self.root(), fs::Permissions::from_mode(0o700))?;
+            }
+        }
+        Ok(())
+    }
+
     pub fn lock(&self) -> Result<StorageLock<'_>, StorageLockError> {
         let root_lease = acquire_root_lease_shared(self.root())?;
         self.lock_inner(Some(root_lease))
