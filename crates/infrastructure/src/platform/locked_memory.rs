@@ -35,9 +35,9 @@ impl LockedKey {
         Ok(locked)
     }
 
-    pub(crate) fn as_bytes(&self) -> &[u8] {
+    pub(crate) fn as_bytes(&self) -> &[u8; KEY_BYTES] {
         // SAFETY: `new` wrote these bytes and the page lives as long as `self`.
-        unsafe { std::slice::from_raw_parts(self.page.as_ptr(), KEY_BYTES) }
+        unsafe { self.page.cast::<[u8; KEY_BYTES]>().as_ref() }
     }
 }
 
@@ -174,7 +174,7 @@ mod tests {
     #[test]
     fn the_key_is_kept_and_not_printed() {
         let key = LockedKey::new(&[7; 32]).unwrap();
-        assert_eq!(key.as_bytes(), [7; 32]);
+        assert_eq!(key.as_bytes(), &[7; 32]);
         assert_eq!(format!("{key:?}"), "LockedKey(..)");
     }
 

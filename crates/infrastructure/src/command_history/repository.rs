@@ -21,7 +21,7 @@ use rusqlite::{Connection, OptionalExtension, Row, params, types::Type};
 use tokio::task;
 use uuid::Uuid;
 
-use crate::storage::StorageCoordinator;
+use crate::{storage::StorageCoordinator, vault::VaultStore};
 
 use super::{CommandHistoryInitError, SqliteCommandHistoryInner, open_inner};
 
@@ -38,6 +38,12 @@ pub struct SqliteCommandHistoryRepository {
 impl CommandHistoryRepository for SqliteCommandHistoryRepository {
     fn availability(&self) -> CommandHistoryAvailability {
         self.availability
+    }
+
+    fn older_commands_locked(&self) -> bool {
+        self.inner
+            .as_ref()
+            .is_some_and(|inner| inner.cipher.earlier_locked())
     }
 
     async fn list(
@@ -95,16 +101,32 @@ impl CommandHistoryRepository for SqliteCommandHistoryRepository {
 }
 
 impl SqliteCommandHistoryRepository {
+    /// For a vault without a master password or a security key.
     pub fn open(storage: StorageCoordinator) -> Result<Self, CommandHistoryInitError> {
-        let inner = open_inner(storage)?;
+        let vault = VaultStore::open(storage.clone());
+        Self::open_with_vault(storage, vault)
+    }
+
+    /// The vault holds the key of the encrypted commands.
+    pub fn open_with_vault(
+        storage: StorageCoordinator,
+        vault: VaultStore,
+    ) -> Result<Self, CommandHistoryInitError> {
+        let inner = open_inner(storage, vault)?;
         Ok(Self {
             inner: Some(inner),
             availability: CommandHistoryAvailability::Available,
         })
     }
 
+    /// For a vault without a master password or a security key.
     pub fn open_or_unavailable(storage: StorageCoordinator) -> Self {
-        match Self::open(storage) {
+        let vault = VaultStore::open(storage.clone());
+        Self::open_with_vault_or_unavailable(storage, vault)
+    }
+
+    pub fn open_with_vault_or_unavailable(storage: StorageCoordinator, vault: VaultStore) -> Self {
+        match Self::open_with_vault(storage, vault) {
             Ok(repository) => repository,
             Err(error) => Self {
                 inner: None,
@@ -151,22 +173,24 @@ impl SqliteCommandHistoryRepository {
             .map(str::to_lowercase)
             .map(|value| like_contains_pattern(&value));
         let limit = request.limit.unwrap_or(DEFAULT_LIMIT).clamp(1, MAX_LIMIT) as i64;
+        self.require_inner()?.follow_vault();
         let connection = self.lock_connection()?;
         let mut statement = connection
             .prepare(
-                "SELECT id, command, source, target, session_id, pane_id, tab_id, profile_id, remote_host_id, cwd, shell, created_at
+                "SELECT id, opened(command) AS command, source, target, session_id, pane_id, tab_id, profile_id, remote_host_id, opened(cwd), shell, created_at
                  FROM command_history
                  WHERE (?1 IS NULL OR source = ?1)
                    AND (?2 IS NULL OR target = ?2)
                    AND (?3 IS NULL OR pane_id = ?3)
                    AND (?4 IS NULL OR remote_host_id = ?4)
                    AND (?5 IS NULL OR session_id = ?5)
-                   AND (?6 IS NULL OR lower(command) LIKE ?6 ESCAPE '\\'
-                     OR lower(coalesce(cwd, '')) LIKE ?6 ESCAPE '\\'
+                   AND (?6 IS NULL OR lower(opened(command)) LIKE ?6 ESCAPE '\\'
+                     OR lower(coalesce(opened(cwd), '')) LIKE ?6 ESCAPE '\\'
                      OR lower(coalesce(shell, '')) LIKE ?6 ESCAPE '\\'
                      OR lower(coalesce(remote_host_id, '')) LIKE ?6 ESCAPE '\\'
                      OR lower(coalesce(pane_id, '')) LIKE ?6 ESCAPE '\\')
-                   AND (?7 IS NULL OR substr(CAST(command AS BLOB), 1, length(CAST(?7 AS BLOB))) = CAST(?7 AS BLOB))
+                   AND (?7 IS NULL OR substr(CAST(opened(command) AS BLOB), 1, length(CAST(?7 AS BLOB))) = CAST(?7 AS BLOB))
+                   AND opened(command) IS NOT NULL
                  ORDER BY created_at DESC, rowid DESC LIMIT ?8",
             )
             .map_err(|source| map_sqlite_error("Preparing the command history query failed", source))?;
@@ -209,6 +233,7 @@ impl SqliteCommandHistoryRepository {
         .map_err(|_| AppError::invalid("The history context is too long"))?;
 
         let inner = self.require_inner()?;
+        inner.follow_vault();
         let _storage_guard = inner
             .storage
             .lock()
@@ -227,7 +252,7 @@ impl SqliteCommandHistoryRepository {
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
                 params![
                     entry_id,
-                    normalized.command,
+                    inner.cipher.sealed(&normalized.command),
                     source_as_str(draft.source),
                     target_as_str(draft.target),
                     draft.session_id.as_ref().map(SessionId::as_str),
@@ -235,7 +260,7 @@ impl SqliteCommandHistoryRepository {
                     draft.tab_id.as_ref().map(TabId::as_str),
                     draft.profile_id,
                     draft.remote_host_id.as_ref().map(HostId::as_str),
-                    draft.cwd,
+                    inner.cipher.sealed_option(draft.cwd.as_deref()),
                     draft.shell,
                 ],
             )
@@ -311,7 +336,7 @@ fn query_history_by_id(
 ) -> Result<Option<CommandHistoryEntry>, rusqlite::Error> {
     connection
         .query_row(
-            "SELECT id, command, source, target, session_id, pane_id, tab_id, profile_id, remote_host_id, cwd, shell, created_at
+            "SELECT id, opened(command), source, target, session_id, pane_id, tab_id, profile_id, remote_host_id, opened(cwd), shell, created_at
              FROM command_history WHERE id = ?1",
             [entry_id],
             history_from_row,

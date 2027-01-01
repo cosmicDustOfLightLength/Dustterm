@@ -266,21 +266,7 @@ async fn legacy_v1_migrates_transactionally_and_online_backup_contains_rows() {
     assert_eq!(result.target_schema_version, 3);
     assert_eq!(database_digest(&source_file), before);
 
-    let repository =
-        SqliteCommandHistoryRepository::open(StorageCoordinator::new(root.path().to_path_buf()))
-            .expect("open explicitly migrated v3 database");
-    assert_eq!(
-        repository.schema_version().expect("schema after migration"),
-        3
-    );
-    let entries = repository
-        .list(CommandHistoryListRequest::default())
-        .await
-        .expect("read migrated command");
-    assert_eq!(entries.len(), 1);
-    assert_eq!(entries[0].id, "legacy-command");
-    assert_eq!(entries[0].target, CommandHistoryTarget::Container);
-
+    // Opening the history encrypts the commands, so the rows are compared before it.
     let connection = Connection::open(&database_file).expect("open migrated database");
     assert_eq!(table_rows(&connection, HISTORY_TABLES), original_rows);
     for (table, expected) in [
@@ -305,6 +291,21 @@ async fn legacy_v1_migrates_transactionally_and_online_backup_contains_rows() {
         .expect("check v3 snippet table");
     assert_eq!(preferences, 1);
     drop(connection);
+
+    let repository =
+        SqliteCommandHistoryRepository::open(StorageCoordinator::new(root.path().to_path_buf()))
+            .expect("open explicitly migrated v3 database");
+    assert_eq!(
+        repository.schema_version().expect("schema after migration"),
+        3
+    );
+    let entries = repository
+        .list(CommandHistoryListRequest::default())
+        .await
+        .expect("read migrated command");
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0].id, "legacy-command");
+    assert_eq!(entries[0].target, CommandHistoryTarget::Container);
 
     let backup_file = root.path().join("manual-backup.sqlite");
     repository
@@ -620,7 +621,6 @@ async fn explicit_migration_preserves_current_rows_and_rejects_existing_destinat
         .expect("seed current snippet data");
     let mut tables = HISTORY_TABLES.to_vec();
     tables.extend(["snippet_preferences", "snippet_usage_receipts"]);
-    let original_rows = table_rows(&source, &tables);
     drop(source);
     let repository = SqliteCommandHistoryRepository::open(StorageCoordinator::new(source_root))
         .expect("ordinary open allows unrelated tables and columns");
@@ -633,6 +633,9 @@ async fn explicit_migration_preserves_current_rows_and_rejects_existing_destinat
         1
     );
     drop(repository);
+    let source = Connection::open(&source_file).expect("read the encrypted rows");
+    let original_rows = table_rows(&source, &tables);
+    drop(source);
     let before_source = database_digest(&source_file);
     let destination = root.path().join("copy.sqlite");
     let result = migrate_legacy_command_history(&source_file, &destination)

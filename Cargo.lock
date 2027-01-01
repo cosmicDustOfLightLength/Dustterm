@@ -2038,6 +2038,7 @@ dependencies = [
  "bssh-russh-sftp",
  "chacha20poly1305",
  "chrono",
+ "curve25519-dalek",
  "dirs 7.0.0",
  "dustterm-application",
  "dustterm-domain",

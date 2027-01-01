@@ -67,6 +67,9 @@ impl RootView {
         });
         if self.key_vault_unlocked != unlocked {
             self.key_vault_unlocked = unlocked;
+            if let Some(logs) = self.logs_view.clone() {
+                logs.update(cx, |logs, cx| logs.key_vault_changed(cx));
+            }
             cx.notify();
         }
     }

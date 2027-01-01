@@ -3753,6 +3753,7 @@ The kept tab does not exist	Karty, która miała pozostać, nie ma
 The key document cannot be empty.	Dokument klucza nie może być pusty.
 The key stays in memory as long as Dustterm runs. Open connections are never closed.	Klucz zostaje w pamięci tak długo, jak działa Dustterm. Otwarte połączenia nie są rozłączane.
 The key vault is locked	Magazyn kluczy jest zablokowany
+The key vault is locked, so only the commands since the start of Dustterm are shown.	Magazyn kluczy jest zablokowany, więc widać tylko polecenia od uruchomienia programu.
 The key vault is locked. Click to unlock it.	Magazyn kluczy jest zablokowany. Kliknij, żeby odblokować.
 The key vault is unlocked and locks in {time}. Click to lock it.	Magazyn kluczy jest odblokowany, zablokuje się za {time}. Kliknij, żeby zablokować.
 The key vault is unlocked until Dustterm closes. Click to lock it.	Magazyn kluczy jest odblokowany do zamknięcia programu. Kliknij, żeby zablokować.

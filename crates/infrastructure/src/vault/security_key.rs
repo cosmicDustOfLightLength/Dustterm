@@ -400,13 +400,24 @@ pub(super) fn is_valid_key_file(source: &[u8]) -> bool {
 impl VaultStore {
     /// The vault key of this file; `Locked` when it has to be opened first.
     pub(super) fn load_key(&self, source: &[u8]) -> Result<VaultKeyFile, VaultError> {
+        self.open_key_of(source, true)
+    }
+
+    /// `is_use`: starts the time until the vault locks by itself again.
+    pub(super) fn open_key_of(
+        &self,
+        source: &[u8],
+        is_use: bool,
+    ) -> Result<VaultKeyFile, VaultError> {
         let Some(file) = ProtectedKeyFile::parse(source)? else {
             return parse_key_bytes(source);
         };
         let mut open = self.lock.open_key();
         match open.as_mut() {
             Some(open) if open.file == *file.main_key() && self.lock.time_left(open).is_some() => {
-                open.last_used = Instant::now();
+                if is_use {
+                    open.last_used = Instant::now();
+                }
                 Ok(file.with_key(&open.key))
             }
             _ => {
@@ -467,7 +478,7 @@ impl VaultStore {
         self.lock.changes.send_replace(());
     }
 
-    pub(super) fn lock_changes_sync(&self) -> tokio::sync::watch::Receiver<()> {
+    pub(crate) fn lock_changes_sync(&self) -> tokio::sync::watch::Receiver<()> {
         self.lock.changes.subscribe()
     }
 

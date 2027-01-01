@@ -1,6 +1,7 @@
 //! Command history in SQLite, with backups.
 
 mod backup;
+mod cipher;
 mod error;
 mod legacy_migration;
 mod repository;
@@ -22,15 +23,36 @@ use std::{
 use dustterm_application::commands::CommandHistoryUnavailableReason;
 use rusqlite::{Connection, OpenFlags};
 
-use crate::storage::StorageCoordinator;
+use crate::{storage::StorageCoordinator, vault::VaultStore};
 
 pub(super) struct SqliteCommandHistoryInner {
     pub connection: Mutex<Connection>,
     pub storage: StorageCoordinator,
+    pub cipher: cipher::HistoryCipher,
+}
+
+impl SqliteCommandHistoryInner {
+    /// Call it before the locks for the work itself are taken. A failure leaves the history
+    /// usable: text that could not be encrypted now is encrypted at the next start.
+    pub(super) fn follow_vault(&self) {
+        let Some(public) = self.cipher.follow_vault() else {
+            return;
+        };
+        let Ok(_storage_guard) = self.storage.lock() else {
+            return;
+        };
+        let Ok(mut connection) = self.connection.lock() else {
+            return;
+        };
+        if let Err(error) = self.cipher.encrypt_old_entries(&mut connection, public) {
+            tracing::warn!(event = "COMMAND_HISTORY_NOT_ENCRYPTED", %error);
+        }
+    }
 }
 
 pub(super) fn open_inner(
     storage: StorageCoordinator,
+    vault: VaultStore,
 ) -> Result<Arc<SqliteCommandHistoryInner>, CommandHistoryInitError> {
     let database_file = storage.root().join("data").join("command.sqlite");
     let _storage_guard = storage
@@ -68,10 +90,13 @@ pub(super) fn open_inner(
         }
     }
     configure_connection(&connection)?;
+    let cipher = cipher::HistoryCipher::new(vault);
+    cipher.attach(&connection)?;
     drop(_storage_guard);
     Ok(Arc::new(SqliteCommandHistoryInner {
         connection: Mutex::new(connection),
         storage,
+        cipher,
     }))
 }
 
@@ -114,6 +139,8 @@ fn configure_connection(connection: &Connection) -> Result<(), rusqlite::Error> 
     connection.busy_timeout(Duration::from_secs(5))?;
     connection.pragma_update(None, "journal_mode", "WAL")?;
     connection.pragma_update(None, "foreign_keys", "ON")?;
+    // A deleted command is overwritten in the file, not only left out.
+    connection.pragma_update(None, "secure_delete", "ON")?;
     Ok(())
 }
 

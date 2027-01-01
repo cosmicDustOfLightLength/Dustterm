@@ -322,8 +322,9 @@ impl DesktopComposition {
             .set_auto_reconnect_enabled(auto_reconnect_enabled)
             .await?;
 
-        let command_history = Arc::new(SqliteCommandHistoryRepository::open_or_unavailable(
+        let command_history = Arc::new(SqliteCommandHistoryRepository::open_with_vault_or_unavailable(
             storage.clone(),
+            vault.as_ref().clone(),
         ));
         let history_repository: Arc<dyn CommandHistoryRepository> = command_history.clone();
         let suggestion_feedback_repository: Arc<dyn CommandSuggestionFeedbackRepository> =

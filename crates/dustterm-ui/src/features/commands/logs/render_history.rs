@@ -768,6 +768,9 @@ impl Render for LogsView {
                                 .child(crate::locale::text(message)),
                         )
                     })
+                    .when(self.commands.older_history_locked(), |card| {
+                        card.child(super::super::render::locked_history_note(theme))
+                    })
                     .child(
                         div()
                             .id("logs-history-list")

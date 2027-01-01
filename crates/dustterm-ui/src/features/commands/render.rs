@@ -21,7 +21,7 @@ use dustterm_domain::sessions::SessionTarget;
 mod composer;
 #[path = "render/history.rs"]
 mod history;
-pub(super) use history::history_unavailable_message;
+pub(super) use history::{history_unavailable_message, locked_history_note};
 #[path = "render/snippet_advanced.rs"]
 mod snippet_advanced;
 #[path = "render/snippets.rs"]

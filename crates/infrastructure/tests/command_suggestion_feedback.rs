@@ -18,6 +18,9 @@ use uuid::Uuid;
 
 const DAY_MS: i64 = 86_400_000;
 
+/// Commands are stored encrypted: version, public key, nonce and check sum come on top.
+const ENCRYPTION: usize = 1 + 32 + 24 + 16;
+
 struct TestRoot(PathBuf);
 
 impl TestRoot {
@@ -120,7 +123,7 @@ async fn accepted_and_dismissed_feedback_write_minimal_audit_pairs() {
 
     let accepted = connection
         .query_row(
-            "SELECT action, provider, target, replacement_text, input, remote_host_id
+            "SELECT action, provider, target, length(replacement_text), length(input), remote_host_id
              FROM command_suggestion_feedback WHERE action = 'accepted'",
             [],
             |row| {
@@ -128,8 +131,8 @@ async fn accepted_and_dismissed_feedback_write_minimal_audit_pairs() {
                     row.get::<_, String>(0)?,
                     row.get::<_, String>(1)?,
                     row.get::<_, String>(2)?,
-                    row.get::<_, String>(3)?,
-                    row.get::<_, String>(4)?,
+                    row.get::<_, u32>(3)? as usize,
+                    row.get::<_, u32>(4)? as usize,
                     row.get::<_, String>(5)?,
                 ))
             },
@@ -141,15 +144,15 @@ async fn accepted_and_dismissed_feedback_write_minimal_audit_pairs() {
             "accepted".to_owned(),
             "remotePath".to_owned(),
             "ssh".to_owned(),
-            "/srv/app".to_owned(),
-            "/srv".to_owned(),
+            ENCRYPTION + "/srv/app".len(),
+            ENCRYPTION + "/srv".len(),
             "host-01".to_owned(),
         )
     );
 
     let audit = connection
         .query_row(
-            "SELECT provider, target, decision, reason, metadata_json, cwd, path
+            "SELECT provider, target, decision, reason, metadata_json, length(cwd), path
              FROM command_suggestion_audit_events WHERE event_kind = 'feedback' AND provider = 'remotePath'",
             [],
             |row| {
@@ -159,7 +162,7 @@ async fn accepted_and_dismissed_feedback_write_minimal_audit_pairs() {
                     row.get::<_, String>(2)?,
                     row.get::<_, String>(3)?,
                     row.get::<_, String>(4)?,
-                    row.get::<_, String>(5)?,
+                    row.get::<_, u32>(5)? as usize,
                     row.get::<_, Option<String>>(6)?,
                 ))
             },
@@ -170,7 +173,7 @@ async fn accepted_and_dismissed_feedback_write_minimal_audit_pairs() {
     assert_eq!(audit.2, "recorded");
     assert_eq!(audit.3, "feedback-recorded");
     assert_eq!(audit.4, r#"{"action":"accepted"}"#);
-    assert_eq!(audit.5, "/srv/app");
+    assert_eq!(audit.5, ENCRYPTION + "/srv/app".len());
     assert_eq!(audit.6, None, "candidate text is not copied to audit path");
     let audit_json: String = connection
         .query_row(
@@ -245,23 +248,20 @@ async fn snippet_feedback_discards_expanded_command_text() {
     let connection = Connection::open(root.database_file()).expect("read database");
     let row = connection
         .query_row(
-            "SELECT replacement_text, input, source_id FROM command_suggestion_feedback",
+            "SELECT length(replacement_text), length(input), source_id FROM command_suggestion_feedback",
             [],
             |row| {
                 Ok((
-                    row.get::<_, String>(0)?,
-                    row.get::<_, String>(1)?,
+                    row.get::<_, u32>(0)? as usize,
+                    row.get::<_, u32>(1)? as usize,
                     row.get::<_, Option<String>>(2)?,
                 ))
             },
         )
         .expect("read snippet feedback");
-    assert_eq!(row.0, "@snippet:snippet-01");
-    assert_eq!(row.1, "@snippet");
+    assert_eq!(row.0, ENCRYPTION + "@snippet:snippet-01".len());
+    assert_eq!(row.1, ENCRYPTION + "@snippet".len());
     assert_eq!(row.2.as_deref(), Some("snippet-01"));
-    let all_rows = format!("{row:?}");
-    assert!(!all_rows.contains("manual-secret"));
-    assert!(!all_rows.contains("echo"));
 }
 
 #[tokio::test]

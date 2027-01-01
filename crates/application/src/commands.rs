@@ -152,6 +152,11 @@ pub enum CommandHistoryUnavailableReason {
 pub trait CommandHistoryRepository: Send + Sync + 'static {
     fn availability(&self) -> CommandHistoryAvailability;
 
+    /// The commands of earlier runs are encrypted and the vault with their key is locked.
+    fn older_commands_locked(&self) -> bool {
+        false
+    }
+
     async fn list(&self, request: CommandHistoryListRequest)
     -> AppResult<Vec<CommandHistoryEntry>>;
 
@@ -468,6 +473,10 @@ mod suggestion_policy_tests;
 impl CommandsService {
     pub fn history_availability(&self) -> CommandHistoryAvailability {
         self.history.availability()
+    }
+
+    pub fn older_history_locked(&self) -> bool {
+        self.history.older_commands_locked()
     }
 
     pub fn subscribe_configuration_changes(&self) -> Option<ConfigurationChangeSubscription> {

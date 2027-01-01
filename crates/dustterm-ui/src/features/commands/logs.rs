@@ -725,6 +725,13 @@ impl LogsView {
         }
     }
 
+    /// The commands of earlier runs can be read only while the vault is open.
+    pub fn key_vault_changed(&mut self, cx: &mut Context<Self>) {
+        if self.active {
+            self.reload_history(cx);
+        }
+    }
+
     pub(super) fn reload_history(&mut self, cx: &mut Context<Self>) {
         self.reload_history_with(cx, HistoryStatusPolicy::Replace);
     }

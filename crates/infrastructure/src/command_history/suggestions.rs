@@ -54,6 +54,7 @@ impl SqliteCommandHistoryRepository {
         let audit_id = Uuid::new_v4().to_string();
 
         let inner = self.require_inner()?;
+        inner.follow_vault();
         let _storage_guard = inner
             .storage
             .lock()
@@ -78,14 +79,14 @@ impl SqliteCommandHistoryRepository {
                     action_as_str(feedback.action),
                     provider_as_str(feedback.provider),
                     target_as_str(feedback.target),
-                    feedback.replacement_text,
-                    feedback.input,
+                    inner.cipher.sealed(&feedback.replacement_text),
+                    inner.cipher.sealed(&feedback.input),
                     feedback.source_id,
                     feedback.session_id,
                     feedback.pane_id,
                     feedback.profile_id,
                     feedback.remote_host_id,
-                    feedback.cwd,
+                    inner.cipher.sealed_option(feedback.cwd.as_deref()),
                     feedback.shell,
                     now,
                 ],
@@ -104,7 +105,7 @@ impl SqliteCommandHistoryRepository {
                     provider_as_str(feedback.provider),
                     target_as_str(feedback.target),
                     feedback.remote_host_id,
-                    feedback.cwd,
+                    inner.cipher.sealed_option(feedback.cwd.as_deref()),
                     feedback.pane_id,
                     feedback.session_id,
                     action_metadata(feedback.action),

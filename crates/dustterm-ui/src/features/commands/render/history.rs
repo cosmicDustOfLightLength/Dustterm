@@ -197,6 +197,9 @@ impl CommandsView {
                     ),
             );
 
+        if self.commands.older_history_locked() {
+            content = content.child(locked_history_note(theme));
+        }
         if let Some(message) = unavailable_message {
             content = content.child(
                 div()
@@ -269,6 +272,22 @@ impl CommandsView {
 
         content
     }
+}
+
+/// Says why commands from earlier runs are missing from the list.
+pub(in crate::features::commands) fn locked_history_note(theme: ThemeTokens) -> impl IntoElement {
+    div()
+        .w_full()
+        .flex_shrink_0()
+        .px(theme.metrics.panel_padding)
+        .py(theme.metrics.gap)
+        .border_b_1()
+        .border_color(theme.border)
+        .text_color(theme.muted)
+        .text_size(theme.text_xs)
+        .child(crate::locale::text(
+            "The key vault is locked, so only the commands since the start of Dustterm are shown.",
+        ))
 }
 
 pub(in crate::features::commands) fn history_unavailable_message(
