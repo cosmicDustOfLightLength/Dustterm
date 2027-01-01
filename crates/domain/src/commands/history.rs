@@ -111,26 +111,7 @@ impl NormalizedCommandHistory {
     }
 
     pub fn sensitive_skip_reason(&self) -> Option<&'static str> {
-        let lower = self.command.to_ascii_lowercase();
-        let markers = [
-            "password",
-            "passwd",
-            "api_key",
-            "apikey",
-            "access_token",
-            "auth_token",
-            "secret",
-            "private_key",
-            "authorization:",
-            "bearer ",
-            "-----begin",
-            "ssh-rsa ",
-            "id_rsa",
-            "id_ed25519",
-        ];
-        markers
-            .iter()
-            .any(|marker| lower.contains(marker))
+        super::secrets::has_secret(&self.command)
             .then_some("History skipped because the command may contain credentials")
     }
 }

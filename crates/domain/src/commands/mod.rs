@@ -2,6 +2,7 @@
 
 pub mod broadcast;
 pub mod history;
+mod secrets;
 pub mod snippet;
 pub mod suggestion;
 pub mod workflow;
