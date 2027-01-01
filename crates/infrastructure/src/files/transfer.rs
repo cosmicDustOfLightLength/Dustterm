@@ -44,9 +44,7 @@ use tokio::{
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
-use super::{
-    OLD_TEMPORARY_PREFIX, TEMPORARY_PREFIX, sftp::SftpFileProvider, strip_temporary_prefix,
-};
+use super::{TEMPORARY_PREFIX, sftp::SftpFileProvider};
 use crate::storage::AtomicCommitError;
 
 mod endpoint_session;
@@ -3132,14 +3130,10 @@ fn staging_marker_sibling(endpoint: &FileEndpoint, token: &str) -> AppResult<Fil
     if !valid_staging_token(token) {
         return Err(AppError::invalid("The staging token format is invalid"));
     }
-    let prefix = if endpoint_name(endpoint)?.starts_with(OLD_TEMPORARY_PREFIX) {
-        OLD_TEMPORARY_PREFIX
-    } else {
-        TEMPORARY_PREFIX
-    };
+    endpoint_name(endpoint)?;
     sibling_child(
         &endpoint_parent(endpoint)?,
-        &format!("{prefix}owner-{token}.marker"),
+        &format!("{TEMPORARY_PREFIX}owner-{token}.marker"),
     )
 }
 
@@ -3151,10 +3145,9 @@ fn valid_staging_token(token: &str) -> bool {
 }
 
 fn checkpoint_owner_matches(staging: &FileEndpoint, owner: &TransferId) -> bool {
-    let prefix = format!("transfer-{}-", safe_owner(owner.as_str()));
+    let prefix = format!("{TEMPORARY_PREFIX}transfer-{}-", safe_owner(owner.as_str()));
     endpoint_name(staging).is_ok_and(|name| {
-        strip_temporary_prefix(&name)
-            .and_then(|name| name.strip_prefix(&prefix))
+        name.strip_prefix(&prefix)
             .and_then(|nonce| nonce.strip_suffix(".partial"))
             .is_some_and(valid_staging_token)
     })

@@ -480,7 +480,6 @@ fn read_staging_intent(root: &Path, path: &Path) -> AppResult<ResolvedStagingInt
 
 fn valid_staging_file_name(name: &str) -> bool {
     name.strip_prefix(STAGING_PATH_PREFIX)
-        .or_else(|| name.strip_prefix(super::old_names::OLD_STAGING_PREFIX))
         .and_then(|rest| rest.strip_suffix(STAGING_PATH_SUFFIX))
         .is_some_and(|id| Uuid::parse_str(id).is_ok_and(|uuid| uuid.simple().to_string() == id))
 }

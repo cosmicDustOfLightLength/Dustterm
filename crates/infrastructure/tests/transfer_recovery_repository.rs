@@ -120,33 +120,6 @@ async fn recovery_round_trip_preserves_exact_target_and_ownership() {
 }
 
 #[tokio::test]
-async fn records_of_an_older_version_stay_readable() {
-    let temporary = tempfile::tempdir().expect("isolated fixture");
-    let mut expected = record(temporary.path());
-    let old = FileEndpoint::Local {
-        path: temporary.path().join(format!(
-            ".kerminal-transfer-{}-{}.partial",
-            expected.staging_ownership[0].staging_owner.as_str(),
-            "c".repeat(32)
-        )),
-    };
-    expected.checkpoint.as_mut().expect("checkpoint").staging_destination = old.clone();
-    expected.staging_ownership[0].staging_destination = old;
-    let repository = JsonTransferRecoveryRepository::new(temporary.path());
-    repository
-        .upsert(expected.clone(), CancellationToken::new())
-        .await
-        .expect("save recovery");
-    assert_eq!(
-        repository
-            .list(CancellationToken::new())
-            .await
-            .expect("read recovery"),
-        vec![expected]
-    );
-}
-
-#[tokio::test]
 async fn streaming_checkpoint_without_full_digest_round_trips() {
     let temporary = tempfile::tempdir().expect("isolated fixture");
     let mut expected = record(temporary.path());

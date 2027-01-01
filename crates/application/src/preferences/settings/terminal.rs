@@ -12,7 +12,6 @@ use crate::{AppError, AppResult};
 #[serde(rename_all = "camelCase")]
 pub enum TerminalColorScheme {
     #[default]
-    #[serde(alias = "kerminal")]
     Dustterm,
     TokyoNight,
     Solarized,

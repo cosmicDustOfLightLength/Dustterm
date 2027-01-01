@@ -1096,24 +1096,6 @@ fn long_unicode_local_path_has_a_bounded_marker() -> AppResult<()> {
     Ok(())
 }
 
-/// Written by version 0.1.18; such a transfer has to go on after an update.
-#[test]
-fn a_transfer_of_an_older_version_keeps_its_names() -> AppResult<()> {
-    let owner = TransferId::new();
-    let (nonce, token) = ("c".repeat(32), "a".repeat(32));
-    let staging = FileEndpoint::Local {
-        path: PathBuf::from("/shared").join(format!(
-            ".kerminal-transfer-{}-{nonce}.partial",
-            owner.as_str()
-        )),
-    };
-    assert!(checkpoint_owner_matches(&staging, &owner));
-    assert!(!checkpoint_owner_matches(&staging, &TransferId::new()));
-    let marker = staging_marker_sibling(&staging, &token)?;
-    assert_eq!(endpoint_name(&marker)?, format!(".kerminal-owner-{token}.marker"));
-    Ok(())
-}
-
 #[test]
 fn concurrent_stage_names_remain_unique_for_the_same_owner_and_target() {
     let destination = FileEndpoint::Local {

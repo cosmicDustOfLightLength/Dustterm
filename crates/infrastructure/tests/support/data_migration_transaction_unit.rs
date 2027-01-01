@@ -12,7 +12,7 @@ use uuid::Uuid;
 use super::super::{DataMigrationRepository, FileDataMigrationRepository};
 use super::*;
 
-const OLD_GUIDE: &str = "<!-- kerminal-generated-config-guide revision=6 sha256=3a90084d134543b593563393d78cb7cfa6a049914434ed270dfd45bcfdd50315 -->\n# Old guide\nold text\n";
+const OLD_GUIDE: &str = "<!-- dustterm-generated-config-guide revision=6 sha256=3a90084d134543b593563393d78cb7cfa6a049914434ed270dfd45bcfdd50315 -->\n# Old guide\nold text\n";
 const LEGACY_V1_SCHEMA: &str = include_str!("../../../../tests/fixtures/command_history/v1.sql");
 const LEGACY_V2_MIGRATION: &str =
     include_str!("../../../../tests/fixtures/command_history/v2-from-v1.sql");

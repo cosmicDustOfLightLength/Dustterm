@@ -115,8 +115,6 @@ pub(crate) fn allow_backup_and_initialize(
 fn has_dustterm_ownership_evidence(root: &Path) -> bool {
     const OWNERSHIP_FILES: &[&str] = &[
         ".dustterm-format.toml",
-        // Before the first start of a version after 0.1.18.
-        ".kerminal-format.toml",
         "hosts/groups.toml",
         "vault/vault.json",
         "workspace/workspace.json",

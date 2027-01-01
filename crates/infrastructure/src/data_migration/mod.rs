@@ -4,7 +4,6 @@ mod configuration;
 mod inspection;
 mod journal;
 mod marker;
-mod old_names;
 mod operational_state;
 mod profile_hosts;
 mod profile_import;
@@ -29,8 +28,6 @@ use dustterm_application::{
         StartupRecoverySummary,
     },
 };
-
-pub use old_names::adopt_present_names;
 
 use crate::storage::{RootLease, StorageCoordinator, StorageLock};
 use zeroize::Zeroize;
@@ -262,13 +259,7 @@ impl FileDataMigrationRepository {
         if source.starts_with(&target) || target.starts_with(&source) {
             return Err(AppError::invalid("The import source and target cannot be the same or contain each other"));
         }
-        // Only the folder of Dustterm gets the present names, never a folder to import from.
-        let old_marker = source.join(old_names::OLD_MARKER);
-        let source_marker = if old_marker.exists() {
-            marker::read_marker_file(&old_marker)?
-        } else {
-            marker::read_marker_detailed(&source)?
-        };
+        let source_marker = marker::read_marker_detailed(&source)?;
         if source_marker.protected_unclassifiable {
             return Err(AppError::invalid("The format marker of the import source exceeds the safe read range"));
         }

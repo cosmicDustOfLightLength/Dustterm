@@ -2,6 +2,12 @@
 
 The newest version is at the top. Dustterm also shows the notes of a new version in **Settings → About → Updates**.
 
+## 0.1.20
+
+### Removed
+
+- The step that renamed the files and folders of versions up to 0.1.18. An update straight from those versions keeps hosts, passwords and settings, but adds entries for the local shells and leaves the old folders behind. Passwords that version 0.1.16 set aside come back only with 0.1.17, 0.1.18 or 0.1.19, so start one of them first when they are missing.
+
 ## 0.1.19
 
 ### Added

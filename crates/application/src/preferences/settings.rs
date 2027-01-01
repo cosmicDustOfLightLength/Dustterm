@@ -184,9 +184,7 @@ pub enum ThemeMode {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum AppColorScheme {
-    // Settings copied from Kerminal use its name for this palette.
     #[default]
-    #[serde(alias = "kerminal")]
     Dustterm,
     #[serde(rename = "jetbrains")]
     JetBrains,

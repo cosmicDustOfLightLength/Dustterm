@@ -628,7 +628,6 @@ fn has_dustterm_recovery_history(root: &Path) -> AppResult<bool> {
 
 fn is_orphan_staging_residue(name: &str) -> bool {
     name.strip_prefix(".dustterm-quarantine-")
-        .or_else(|| name.strip_prefix(super::old_names::OLD_STAGING_PREFIX))
         .and_then(|rest| rest.strip_suffix(".staging"))
         .is_some_and(|id| !id.is_empty())
 }

@@ -753,7 +753,7 @@ fn staging_name_matches(endpoint: &FileEndpoint, owner: &TransferId, allow_child
             .remote_path()
             .and_then(|path| path.as_str().rsplit('/').next()),
     };
-    let Some(name) = name.and_then(super::strip_temporary_prefix) else {
+    let Some(name) = name.and_then(|name| name.strip_prefix(super::TEMPORARY_PREFIX)) else {
         return false;
     };
     let owner: String = owner

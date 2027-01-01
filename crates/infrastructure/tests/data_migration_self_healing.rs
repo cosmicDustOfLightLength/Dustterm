@@ -834,7 +834,7 @@ fn data_migration_mixed_anomalies_single_upgrade_self_heals_and_is_idempotent() 
         bad_host
     );
 
-    // Agent files left by the original Kerminal are neither migrated nor archived.
+    // Agent files left by the first versions are neither migrated nor archived.
     for (relative, contents) in [
         (
             "agents/sessions/mixed-valid-session/session.toml",
@@ -1015,7 +1015,7 @@ fn current_root_configuration_and_window_self_heal_and_leave_agent_files_alone()
     assert!(!root.path().join("settings.toml").exists());
     assert!(!root.path().join("hosts/bad.toml").exists());
     assert!(!root.path().join("window-state.json").exists());
-    // This build has no agents: files left by the original Kerminal are never touched.
+    // This build has no agents: files left by the first versions are never touched.
     assert_eq!(
         fs::read(root.path().join("agents/sessions/bad/session.toml")).unwrap(),
         b"{broken session"

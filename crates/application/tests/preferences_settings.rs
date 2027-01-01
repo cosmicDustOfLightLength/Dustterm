@@ -148,7 +148,7 @@ fn effective_tool_rail_placement_preserves_each_tools_stored_choice() {
     );
 }
 
-/// Settings saved by the original Kerminal still load; the removed agent tool and MCP keys vanish.
+/// Settings of the first versions still load; the removed agent tool and MCP keys vanish.
 #[test]
 fn settings_from_the_original_dustterm_drop_the_removed_agent_tool() -> AppResult<()> {
     let mut old: toml::Value =

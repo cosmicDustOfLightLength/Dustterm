@@ -574,7 +574,6 @@ pub(super) fn is_managed_path(path: &str) -> bool {
         || path == "secrets/vault.toml"
         || path == "secrets/vault-key.toml"
         || path == "dustterm-config.md"
-        || path == "kerminal-config.md"
         || path == "window-state.json"
         || path == "workspace/session.json"
         || path == "data/port-forwards/definitions.json"
@@ -591,7 +590,7 @@ pub(super) fn is_managed_path(path: &str) -> bool {
         {
             file.ends_with(".toml") && *file != ".toml" && *file != "groups.toml"
         }
-        // Receipts written by the original Kerminal may list its agent sessions; they stay readable.
+        // Receipts of the first versions may list agent sessions; they stay readable.
         ["agents", "sessions", id, file] if !id.is_empty() => {
             matches!(*file, "session.toml" | "provider.toml")
         }

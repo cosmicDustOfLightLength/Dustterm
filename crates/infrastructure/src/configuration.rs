@@ -42,8 +42,6 @@ pub(crate) use validation::is_builtin_host_type;
 
 pub(crate) const CONFIG_GUIDE_MARKER_PREFIX: &str =
     "<!-- dustterm-generated-config-guide revision=";
-/// The start of guides from versions up to 0.1.18.
-const OLD_CONFIG_GUIDE_MARKER_PREFIX: &str = "<!-- kerminal-generated-config-guide revision=";
 
 #[derive(Clone)]
 pub struct ConfigurationStore {
@@ -910,9 +908,7 @@ pub(crate) fn config_guide_marker(contents: &[u8]) -> Option<(u32, String)> {
     let source = std::str::from_utf8(contents).ok()?;
     let (header, body) = source.split_once('\n')?;
     let header = header.strip_suffix('\r').unwrap_or(header);
-    let metadata = header
-        .strip_prefix(CONFIG_GUIDE_MARKER_PREFIX)
-        .or_else(|| header.strip_prefix(OLD_CONFIG_GUIDE_MARKER_PREFIX))?;
+    let metadata = header.strip_prefix(CONFIG_GUIDE_MARKER_PREFIX)?;
     let metadata = metadata.strip_suffix(" -->")?;
     let (revision, expected_digest) = metadata.split_once(" sha256=")?;
     let revision = revision.parse::<u32>().ok()?;

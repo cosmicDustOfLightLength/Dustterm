@@ -53,11 +53,8 @@ pub(super) fn read_marker(root: &Path) -> AppResult<MarkerRead> {
 }
 
 pub(super) fn read_marker_detailed(root: &Path) -> AppResult<MarkerReadDetails> {
-    read_marker_file(&root.join(MARKER_FILE_NAME))
-}
-
-pub(super) fn read_marker_file(path: &Path) -> AppResult<MarkerReadDetails> {
-    let metadata = match fs::symlink_metadata(path) {
+    let path = root.join(MARKER_FILE_NAME);
+    let metadata = match fs::symlink_metadata(&path) {
         Ok(metadata) => metadata,
         Err(error) if error.kind() == io::ErrorKind::NotFound => {
             return Ok(MarkerReadDetails {
@@ -81,7 +78,7 @@ pub(super) fn read_marker_file(path: &Path) -> AppResult<MarkerReadDetails> {
         });
     }
     if metadata.len() > MAX_MARKER_BYTES {
-        let file = fs::File::open(path).map_err(|source| {
+        let file = fs::File::open(&path).map_err(|source| {
             AppError::infrastructure_with_source("Reading the user data format marker failed", source)
         })?;
         let mut probe = Vec::new();
